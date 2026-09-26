@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../Utils/app_routes.dart';
+import '../widgets/achievements_section.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/free_trial_button.dart';
 
 class ProfileScreen extends StatelessWidget {
+  // If you manage theme state higher up, you can accept them as parameters here.
+  // For now, we will handle passing arguments to the settings route.
   const ProfileScreen({super.key});
 
   @override
@@ -79,115 +83,20 @@ class ProfileScreen extends StatelessWidget {
               icon: Icons.settings_outlined,
               label: 'Your Settings',
               onTap: () {
-
+                Navigator.pushNamed(context, AppRoutes.settings);
               },
             ),
             const SizedBox(height: 16),
             _ProfileActionButton(
-              icon: Icons.history_rounded,
+              icon: Icons.notifications_outlined,
               label: 'Activity',
-              onTap: () {
-
-              },
+              onTap: () {},
             ),
 
             const SizedBox(height: 40),
 
-            // 4. Achievements Section Header
-            Row(
-              children: [
-                Icon(
-                  Icons.emoji_events_outlined,
-                  size: 22,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'Achievements',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // 5. Calendar / Activity Contribution Section
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? Colors.white.withValues(alpha: 0.03)
-                    : Colors.black.withValues(alpha: 0.02),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isDarkMode
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06),
-                  width: 1.0,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Activity Calendar',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.8,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '2026',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Simple grid representation mimicking a streak/calendar grid
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7, // 7 days a week
-                          crossAxisSpacing: 6,
-                          mainAxisSpacing: 6,
-                          childAspectRatio: 1.0,
-                        ),
-                    itemCount: 28,
-                    // Example: 4 weeks of blocks
-                    itemBuilder: (context, index) {
-                      // Mock active vs inactive days
-                      final bool isActive = index % 3 == 0 || index % 5 == 0;
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? Colors.amber.withValues(alpha: 0.8)
-                              : (isDarkMode
-                                    ? Colors.white.withValues(alpha: 0.06)
-                                    : Colors.black.withValues(alpha: 0.05)),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+            // 4. Clean modular Achievements Section
+            const AchievementsSection(),
           ],
         ),
       ),
@@ -217,10 +126,11 @@ class _ProfileActionButton extends StatelessWidget {
         : Colors.black.withValues(alpha: 0.08);
 
     final foregroundColor = theme.colorScheme.onSurface.withValues(alpha: 0.8);
+    final iconColor = theme.colorScheme.onSurface.withValues(alpha: 0.55);
 
     return SizedBox(
       width: double.infinity,
-      height: 72.0,
+      height: 75.0,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
@@ -233,7 +143,7 @@ class _ProfileActionButton extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 28, color: foregroundColor),
+            Icon(icon, size: 28, color: iconColor),
             const SizedBox(width: 16),
             Text(
               label,

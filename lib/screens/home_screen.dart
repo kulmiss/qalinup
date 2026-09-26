@@ -46,6 +46,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: HomeTopNavBar(
+        onSearchTap: () {
+          Navigator.pushNamed(context, AppRoutes.search);
+        },
         onProfileTap: () {
           Navigator.pushNamed(context, AppRoutes.profile);
         },
@@ -146,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-          // Tab 1: Create View Placeholder
+          // Tab 1 Placeholder (Handled by bottom sheet intercept)
           const Center(
             child: Text(
               'Create Screen',

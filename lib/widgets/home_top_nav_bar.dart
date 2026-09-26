@@ -40,7 +40,7 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
       // 2. FREE TRIAL & PROFILE PICTURE ON THE FAR RIGHT
       trailing: [
         // Reusable Free Trial Button
-        FreeTrialButton(onTap: onFreeTrialTap, height: 50.0),
+        FreeTrialButton(onTap: onFreeTrialTap, height: 50.0, ),
 
         const SizedBox(width: 8),
 

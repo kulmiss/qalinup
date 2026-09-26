@@ -4,12 +4,14 @@ class FreeTrialButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double height;
   final double fontSize;
+  final String text; // Editable text parameter
 
   const FreeTrialButton({
     super.key,
     this.onTap,
     this.height = 50.0,
-    this.fontSize = 14.0,
+    this.fontSize = 16.5,
+    this.text = 'Free trial', // Default text
   });
 
   @override
@@ -21,15 +23,13 @@ class FreeTrialButton extends StatelessWidget {
           color: Colors.amber,
           borderRadius: BorderRadius.circular(38),
           child: InkWell(
-            onTap: onTap ?? () {
-
-            },
+            onTap: onTap ?? () {},
             borderRadius: BorderRadius.circular(38),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Center(
                 child: Text(
-                  'Free trial',
+                  text,
                   style: TextStyle(
                     color: const Color(0xFF191C32),
                     fontWeight: FontWeight.bold,

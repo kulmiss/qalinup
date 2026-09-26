@@ -3,8 +3,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class Constants {
   // ------ 1. CORE APP & IDENTITY ------
-  static String appName = dotenv.get('APP_NAME', fallback: 'Class Project');
-  static String appNameStill = dotenv.get('APP_NAME', fallback: 'Class Project');
+  static String appName = dotenv.get('APP_NAME', fallback: 'Ilays');
+  static String appNameStill = dotenv.get('APP_NAME', fallback: 'Ilays');
   static int gradeId = int.tryParse(dotenv.get('GRADE_ID', fallback: '0')) ?? 0;
   static String packageName = "";
   static String firebaseTopic = "the_new_class_lite_topics";

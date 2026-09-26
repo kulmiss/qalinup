@@ -36,6 +36,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: 'Hurme',
+      // Root font family enforcement
       splashFactory: InkRipple.splashFactory,
       scaffoldBackgroundColor: const Color(0xFFE9EDF2),
 
@@ -57,6 +58,7 @@ class AppTheme {
         iconTheme: const IconThemeData(color: Colors.white),
         actionsIconTheme: const IconThemeData(color: Colors.white),
         titleTextStyle: const TextStyle(
+          fontFamily: 'Hurme',
           color: Colors.white,
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -112,7 +114,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(
+            fontFamily: 'Hurme',
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
 
@@ -124,7 +130,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(
+            fontFamily: 'Hurme',
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
 
@@ -135,7 +145,11 @@ class AppTheme {
             borderRadius: BorderRadius.circular(20),
           ),
           side: BorderSide(color: colorScheme.outlineVariant),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(
+            fontFamily: 'Hurme',
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
 
@@ -173,23 +187,27 @@ class AppTheme {
       // --- TYPOGRAPHY ---
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.bold,
           color: Color(0xFF111827),
         ),
         headlineMedium: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.bold,
           color: Color(0xFF111827),
         ),
         titleLarge: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.w700,
           color: Color(0xFF111827),
         ),
         titleMedium: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.w600,
           color: Color(0xFF1F2937),
         ),
-        bodyLarge: TextStyle(color: Color(0xFF1F2937)),
-        bodyMedium: TextStyle(color: Color(0xFF4B5563)),
+        bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFF1F2937)),
+        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFF4B5563)),
       ),
     );
   }
@@ -214,11 +232,8 @@ class AppTheme {
 
       surfaceContainerLowest: const Color(0xFF06031A),
       surfaceContainerLow: Constants.bgColor,
-      // Scaffold / Main BG
       surfaceContainer: const Color(0xFF191C32),
-      // Cards & Elements (Popped)
       surfaceContainerHigh: const Color(0xFF232742),
-      // Hover / Active states
       surfaceContainerHighest: const Color(0xFF2E3354),
 
       error: Colors.redAccent,
@@ -229,6 +244,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       fontFamily: 'Hurme',
+      // Root font family enforcement
       splashFactory: InkRipple.splashFactory,
 
       scaffoldBackgroundColor: Constants.bgColor,
@@ -248,9 +264,10 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        iconTheme: IconThemeData(color: Colors.white),
-        actionsIconTheme: IconThemeData(color: Colors.white),
-        titleTextStyle: TextStyle(
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: const TextStyle(
+          fontFamily: 'Hurme',
           color: Colors.white,
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -266,15 +283,10 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: Constants.cardColor,
-        // Distinct Quizlet card pop against #0B062D
         shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: Color(0xFF1E293B),
-            // Clean defining stroke
-            width: 1,
-          ),
+          side: const BorderSide(color: Color(0xFF1E293B), width: 1),
         ),
       ),
 
@@ -314,7 +326,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(
+            fontFamily: 'Hurme',
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
 
@@ -326,7 +342,11 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(
+            fontFamily: 'Hurme',
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
 
@@ -337,7 +357,11 @@ class AppTheme {
             borderRadius: BorderRadius.circular(16),
           ),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(
+            fontFamily: 'Hurme',
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
 
@@ -375,20 +399,27 @@ class AppTheme {
       // --- TYPOGRAPHY ---
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.bold,
           color: Colors.white,
         ),
         headlineMedium: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.bold,
           color: Colors.white,
         ),
-        titleLarge: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+        titleLarge: TextStyle(
+          fontFamily: 'Hurme',
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
         titleMedium: TextStyle(
+          fontFamily: 'Hurme',
           fontWeight: FontWeight.w600,
           color: Color(0xFFF9FAFB),
         ),
-        bodyLarge: TextStyle(color: Color(0xFFE2E8F0)),
-        bodyMedium: TextStyle(color: Color(0xFF94A3B8)),
+        bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFFE2E8F0)),
+        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFF94A3B8)),
       ),
     );
   }
