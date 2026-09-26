@@ -17,6 +17,16 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     {
         parent::boot();
 
+        Nova::footer(function ($request) {
+            return '
+        <footer class="py-4 px-6">
+            <p class="text-center text-sm leading-5 text-gray-500">
+                © ' . now()->year . ' Kulmiss. All rights reserved.❤️
+            </p>
+        </footer>
+    ';
+        });
+
         //
     }
 
@@ -32,6 +42,20 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
                 // Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
             ])
             ->register();
+
+        \Laravel\Fortify\Fortify::authenticateUsing(function ($request) {
+            $user = \App\Models\User::where('email', $request->email)->first();
+
+            if (
+                $user &&
+                \Illuminate\Support\Facades\Hash::check($request->password, $user->password) &&
+                (int) $user->is_admin === 1
+            ) {
+                return $user;
+            }
+
+            return null;
+        });
     }
 
     /**
@@ -54,9 +78,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     protected function gate(): void
     {
         Gate::define('viewNova', function (User $user) {
-            return in_array($user->email, [
-                //
-            ]);
+            return (int) $user->is_admin === 1;
         });
     }
 

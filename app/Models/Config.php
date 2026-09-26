@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+
+class Config extends Model
+{
+    use HasFactory;
+
+    private const CACHE_TTL = 3600;
+
+    protected $table = 'configs';
+
+    protected $fillable = [
+        'key',
+        'value',
+        'description',
+    ];
+
+    protected $casts = [
+        'value'      => 'string',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
+    protected static function booted()
+    {
+        // Fires on both create and update
+        static::saved(function (self $config) {
+            self::flushCacheFor($config);
+
+            Log::info("Config saved [{$config->key}] → {$config->value}");
+        });
+
+        static::deleted(function (self $config) {
+            self::flushCacheFor($config);
+
+            Log::warning("Config deleted [{$config->key}]");
+        });
+    }
+
+    /**
+     * Clear every possible cache key used by the trait / middleware / model.
+     * Also clears broader "all configs" style keys just in case.
+     */
+    private static function flushCacheFor(self $config): void
+    {
+        $key = $config->key;
+
+        // Specific key caches
+        Cache::forget('config:' . $key);
+        Cache::forget('config:global:' . $key);
+        Cache::forget($key . '_global');
+        Cache::forget('config.' . $key);
+        Cache::forget($key);
+
+        // Broader / list-style caches (in case you cache the whole table)
+        Cache::forget('configs:all');
+        Cache::forget('config:all');
+        Cache::forget('configs');
+    }
+
+    private static function cacheKey(string $key): string
+    {
+        return 'config:global:' . $key;
+    }
+
+    public static function get(string $key, mixed $default = null): mixed
+    {
+        $cached = Cache::remember(
+            self::cacheKey($key),
+            self::CACHE_TTL,
+            function () use ($key) {
+                $value = static::where('key', $key)->value('value');
+                return $value ?? '__missing__';
+            }
+        );
+
+        return $cached === '__missing__' ? $default : $cached;
+    }
+
+    public static function getInt(string $key, int $default = 0): int
+    {
+        $value = self::get($key);
+        return $value !== null ? (int) $value : $default;
+    }
+
+    public static function getBool(string $key, bool $default = false): bool
+    {
+        $value = self::get($key);
+        if ($value === null) {
+            return $default;
+        }
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public static function getJson(string $key, array $default = []): array
+    {
+        $value = self::get($key);
+        if ($value === null) {
+            return $default;
+        }
+
+        $decoded = json_decode($value, true);
+        if (!is_array($decoded)) {
+            Log::warning('[CONFIG] Value is not valid JSON.', ['key' => $key]);
+            return $default;
+        }
+
+        return $decoded;
+    }
+}
