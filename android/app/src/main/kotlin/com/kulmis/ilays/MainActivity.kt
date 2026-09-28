@@ -1,4 +1,4 @@
-package com.kulmis.ilays.ilays_flutter
+package com.kulmis.ilays
 
 import io.flutter.embedding.android.FlutterActivity
 

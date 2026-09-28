@@ -199,6 +199,118 @@ class ApiService {
   }
 
   // =========================
+  // MULTIPART POST (file uploads)
+  // =========================
+
+  /// Same headers, auth and error handling as [post], but sends
+  /// multipart/form-data so files can be attached.
+  Future<dynamic> postMultipart(
+    String endpoint, {
+    Map<String, String> fields = const {},
+    Map<String, File> files = const {},
+    bool requireAuth = false,
+    Duration? timeout,
+  }) async {
+    final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
+    final headers = await _getHeaders(token ?? "", requireAuth: requireAuth)
+      // MultipartRequest sets its own Content-Type with the boundary.
+      ..remove("Content-Type");
+
+    final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
+
+    try {
+      AppLogger.i("MULTIPART POST Request: $url", _tag);
+
+      final request = http.MultipartRequest('POST', url)
+        ..headers.addAll(headers)
+        ..fields.addAll(fields);
+
+      for (final entry in files.entries) {
+        request.files.add(
+          await http.MultipartFile.fromPath(entry.key, entry.value.path),
+        );
+      }
+
+      // Uploads get a longer default timeout than JSON posts.
+      final streamed = await request.send().timeout(
+        timeout ?? const Duration(seconds: 60),
+      );
+      final response = await http.Response.fromStream(streamed);
+
+      return _processResponse(response);
+    } on SocketException {
+      throw ApiException("No internet connection.");
+    } on TimeoutException {
+      throw ApiException("Upload timed out.");
+    } catch (e, stack) {
+      if (_isConnectionDrop(e)) {
+        AppLogger.w("Connection dropped during MULTIPART $endpoint: $e", _tag);
+        throw ApiException("Connection lost. The post may not have saved.");
+      }
+
+      await _logError(e, stack, "MULTIPART $endpoint");
+      rethrow;
+    }
+  }
+
+  Future<dynamic> delete(
+    String endpoint, {
+    bool requireAuth = false,
+    Duration? timeout,
+  }) async {
+    final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
+    final headers = await _getHeaders(token ?? "", requireAuth: requireAuth);
+    final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
+
+    try {
+      AppLogger.i("DELETE Request: $url", _tag);
+      final response = await http
+          .delete(url, headers: headers)
+          .timeout(timeout ?? requestTimeout);
+      return _processResponse(response);
+    } on SocketException {
+      throw ApiException("No internet connection.");
+    } on TimeoutException {
+      throw ApiException("Connection timed out.");
+    } catch (e, stack) {
+      if (_isConnectionDrop(e)) {
+        throw ApiException("Connection lost. The request may not have saved.");
+      }
+      await _logError(e, stack, "DELETE $endpoint");
+      rethrow;
+    }
+  }
+
+  Future<dynamic> put(
+    String endpoint,
+    Map<String, dynamic> body, {
+    bool requireAuth = false,
+    Duration? timeout,
+  }) async {
+    final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
+    final headers = await _getHeaders(token ?? "", requireAuth: requireAuth);
+    final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
+
+    try {
+      AppLogger.i("PUT Request: $url", _tag);
+      final response = await http
+          .put(url, headers: headers, body: jsonEncode(body))
+          .timeout(timeout ?? requestTimeout);
+      return _processResponse(response);
+    } on SocketException {
+      throw ApiException("No internet connection.");
+    } on TimeoutException {
+      throw ApiException("Connection timed out.");
+    } catch (e, stack) {
+      if (_isConnectionDrop(e)) {
+        throw ApiException("Connection lost. The request may not have saved.");
+      }
+      await _logError(e, stack, "PUT $endpoint");
+      rethrow;
+    }
+  }
+
+  // =========================
   // AUTH & TRIAL
   // =========================
 

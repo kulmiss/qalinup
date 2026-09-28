@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
-import '../services/config_service.dart';
 import '../widgets/home_top_nav_bar.dart';
 import '../widgets/home_bottom_nav_bar.dart';
+import 'collection_screen.dart';
+import 'discover_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,167 +13,151 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
-  bool _loading = false;
-  String? _error;
+  int _previousIndex = 0;
+
+  static const _fadeDuration = Duration(milliseconds: 400);
+  static const _fadeCurve = Curves.easeOut;
+
+  late final AnimationController _fade;
+  late final Animation<double> _fadeIn;
 
   @override
   void initState() {
     super.initState();
-    _refresh();
+
+    _fade =
+        AnimationController(vsync: this, duration: _fadeDuration, value: 1.0)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed && mounted) setState(() {});
+          });
+
+    _fadeIn = CurvedAnimation(parent: _fade, curve: _fadeCurve);
   }
 
-  Future<void> _refresh() async {
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  void _onTabSelected(int index) {
+    if (index == _currentIndex) return;
     setState(() {
-      _loading = true;
-      _error = null;
+      _previousIndex = _currentIndex;
+      _currentIndex = index;
     });
+    _fade.forward(from: 0);
+  }
 
-    try {
-      await ConfigService.fetchConfigList();
-    } catch (e) {
-      _error = e.toString();
-    }
+  // ---------------- Fade-stack (keeps state like IndexedStack) ----------------
+  Widget _buildFadeStack(List<Widget> pages) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
 
-    if (mounted) {
-      setState(() => _loading = false);
-    }
+    final order = [
+      for (var i = 0; i < pages.length; i++)
+        if (i != _currentIndex) i,
+      _currentIndex,
+    ];
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final i in order)
+          KeyedSubtree(key: ValueKey(i), child: _buildPage(i, pages[i], bg)),
+      ],
+    );
+  }
+
+  Widget _buildPage(int i, Widget page, Color bg) {
+    final isCurrent = i == _currentIndex;
+    final isPrevious = i == _previousIndex && _fade.isAnimating;
+
+    return Offstage(
+      offstage: !isCurrent && !isPrevious,
+      child: TickerMode(
+        enabled: isCurrent,
+        child: IgnorePointer(
+          ignoring: !isCurrent,
+          child: FadeTransition(
+            opacity: isCurrent ? _fadeIn : kAlwaysCompleteAnimation,
+            child: RepaintBoundary(
+              child: ColoredBox(color: bg, child: page),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final allConfigs = ConfigService.all;
+    final topBar = HomeTopNavBar(
+      onSearchTap: () {
+        Navigator.pushNamed(context, AppRoutes.search);
+      },
+      onProfileTap: () {
+        Navigator.pushNamed(context, AppRoutes.profile);
+      },
+    );
+
+    final barHeight =
+        topBar.preferredSize.height + MediaQuery.paddingOf(context).top;
+
+    Widget underBar(Widget child) => Padding(
+      padding: EdgeInsets.only(top: barHeight),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        child: child,
+      ),
+    );
+
+    final pages = <Widget>[
+      // Tab 0: Discover feed (other users' public posts + sets)
+      underBar(const DiscoverScreen()),
+
+      // Tab 1: Placeholder (handled by bottom sheet intercept)
+      underBar(
+        const Center(
+          child: Text(
+            'Create Screen',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ),
+
+      // Tab 2: Collection
+      const SafeArea(bottom: false, child: CollectionScreen()),
+    ];
+
+    final showAppBar = _currentIndex != 2;
 
     return Scaffold(
-      appBar: HomeTopNavBar(
-        onSearchTap: () {
-          Navigator.pushNamed(context, AppRoutes.search);
-        },
-        onProfileTap: () {
-          Navigator.pushNamed(context, AppRoutes.profile);
-        },
-      ),
-      body: IndexedStack(
-        index: _currentIndex,
+      body: Stack(
         children: [
-          // Tab 0: Home view
-          _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Error: $_error',
-                          style: const TextStyle(color: Colors.red),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _refresh,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : allConfigs.isEmpty
-              ? const Center(child: Text('No configs found'))
-              : RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: allConfigs.length,
-                    itemBuilder: (context, index) {
-                      final entry = allConfigs.entries.elementAt(index);
-                      final key = entry.key;
-                      final value = entry.value ?? '—';
-                      final group = ConfigService.getGroup(key);
-                      final isGroup = group.isNotEmpty;
-
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        elevation: 2,
-                        child: ExpansionTile(
-                          title: Text(
-                            key,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          subtitle: isGroup
-                              ? Text('${group.length} fields')
-                              : Text(
-                                  value.length > 60
-                                      ? '${value.substring(0, 60)}...'
-                                      : value,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                          children: [
-                            if (isGroup)
-                              ...group.entries.map((e) {
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    e.key,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                  subtitle: Text(e.value),
-                                );
-                              })
-                            else
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  0,
-                                  16,
-                                  16,
-                                ),
-                                child: SelectableText(
-                                  value,
-                                  style: const TextStyle(fontSize: 14),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-          // Tab 1 Placeholder (Handled by bottom sheet intercept)
-          const Center(
-            child: Text(
-              'Create Screen',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-            ),
-          ),
-
-          // Tab 2: Collection View Placeholder
-          const Center(
-            child: Text(
-              'Collection Screen',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+          Positioned.fill(child: _buildFadeStack(pages)),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              ignoring: !showAppBar,
+              child: AnimatedOpacity(
+                opacity: showAppBar ? 1.0 : 0.0,
+                duration: _fadeDuration,
+                curve: _fadeCurve,
+                child: RepaintBoundary(child: topBar),
+              ),
             ),
           ),
         ],
       ),
       bottomNavigationBar: HomeBottomNavBar(
         currentIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
+        onDestinationSelected: _onTabSelected,
       ),
     );
   }

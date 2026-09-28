@@ -68,7 +68,10 @@ class HomeBottomNavBar extends StatelessWidget {
                   icon: Icons.post_add_rounded,
                   title: 'Post',
                   onTap: () {
-                    Navigator.pop(context);
+                    Navigator.pop(
+                      context,
+                    ); // Close the bottom sheet or drawer first
+                    Navigator.pushNamed(context, AppRoutes.createPost);
 
                   },
                 ),

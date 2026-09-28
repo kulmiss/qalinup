@@ -1,0 +1,995 @@
+import 'package:flutter/material.dart';
+
+import '../Utils/app_logger.dart';
+import '../models/post.dart';
+import '../models/study_set.dart';
+import '../services/api_service.dart';
+import '../widgets/post_card.dart';
+import 'create_post_screen.dart';
+import 'create_set_screen.dart';
+import 'study_set_detail_screen.dart';
+
+// ---------------- Palette (light + dark) ----------------
+class _Pal {
+  final Color bg,
+      card,
+      text,
+      subtext,
+      accent,
+      pill,
+      pillText,
+      border,
+      searchBg,
+      track,
+      tabBorder;
+
+  const _Pal({
+    required this.bg,
+    required this.card,
+    required this.text,
+    required this.subtext,
+    required this.accent,
+    required this.pill,
+    required this.pillText,
+    required this.border,
+    required this.searchBg,
+    required this.track,
+    required this.tabBorder,
+  });
+
+  static _Pal of(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark
+        ? const _Pal(
+            bg: Color(0xFF0A092D),
+            card: Color(0xFF2E3856),
+            text: Colors.white,
+            subtext: Color(0xFFB6BAD4),
+            accent: Color(0xFF4255FF),
+            pill: Color(0xFF3E4A6E),
+            pillText: Color(0xFFE2E4F0),
+            border: Color(0xFF2E3856),
+            searchBg: Color(0xFF2E3856),
+            track: Color(0xFF2E3856),
+            tabBorder: Colors.white,
+          )
+        : const _Pal(
+            bg: Color(0xFFF6F7FB),
+            card: Colors.white,
+            text: Color(0xFF282E3E),
+            subtext: Color(0xFF586380),
+            accent: Color(0xFF4255FF),
+            pill: Color(0xFFEDEFFF),
+            pillText: Color(0xFF2E3856),
+            border: Color(0xFFD9DDE8),
+            searchBg: Colors.white,
+            track: Color(0xFFE3E6F0),
+            tabBorder: Color(0xFF4255FF),
+          );
+  }
+}
+
+// ---------------- Screen ----------------
+class CollectionScreen extends StatefulWidget {
+  const CollectionScreen({super.key});
+
+  @override
+  State<CollectionScreen> createState() => _CollectionScreenState();
+}
+
+class _CollectionScreenState extends State<CollectionScreen>
+    with SingleTickerProviderStateMixin {
+  static const _tag = 'CollectionScreen';
+
+  late final TabController _tabs;
+  static const _tabLabels = ['Flashcard sets', 'Posts'];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: _tabLabels.length, vsync: this)
+      ..addListener(() {
+        // Fires twice per switch; log only once it has settled.
+        if (!_tabs.indexIsChanging) {
+          AppLogger.i('Tab switched to "${_tabLabels[_tabs.index]}"', _tag);
+        }
+      });
+    AppLogger.i('Collection screen opened', _tag);
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+    final anim = _tabs.animation!;
+
+    return ColoredBox(
+      color: p.bg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(
+              'Your library',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: p.text,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: SizedBox(
+              height: 42,
+              child: TabBar(
+                controller: _tabs,
+                // No sliding indicator — each tab draws its own border.
+                indicator: const BoxDecoration(),
+                labelPadding: EdgeInsets.zero,
+                dividerColor: Colors.transparent,
+                overlayColor: WidgetStateProperty.all(Colors.transparent),
+                labelColor: p.text,
+                unselectedLabelColor: p.subtext,
+                labelStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+                tabs: [
+                  for (var i = 0; i < _tabLabels.length; i++)
+                    AnimatedBuilder(
+                      animation: anim,
+                      builder: (context, child) {
+                        // Switches instantly — no fading, no sliding.
+                        final selected = anim.value.round() == i;
+                        return Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: selected ? Colors.transparent : p.track,
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: selected
+                                  ? p.tabBorder
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: child,
+                        );
+                      },
+                      child: Text(_tabLabels[i]),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: const [_StudySetsTab(), _PostsTab()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- Study sets tab ----------------
+class _StudySetsTab extends StatefulWidget {
+  const _StudySetsTab();
+
+  @override
+  State<_StudySetsTab> createState() => _StudySetsTabState();
+}
+
+class _StudySetsTabState extends State<_StudySetsTab>
+    with AutomaticKeepAliveClientMixin {
+  static const _tag = 'StudySetsTab';
+
+  List<StudySet> _sets = [];
+  bool _loading = true;
+  String? _error;
+  String _query = '';
+  String _filter = 'all';
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    // Full-screen spinner only on first load; pull-to-refresh keeps the list.
+    if (!refresh) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+
+    AppLogger.i(refresh ? 'Refreshing study sets' : 'Loading study sets', _tag);
+
+    try {
+      // Always fresh: these are the user's own, editable sets, so a
+      // 10-min cached list could show edits or deletions undone.
+      // (ApiService still falls back to cache when offline.)
+      final res = await ApiService().get(
+        'study-sets',
+        requireAuth: true,
+        forceRefresh: true,
+      );
+      final list = (res as List)
+          .map((e) => StudySet.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      AppLogger.i('Loaded ${list.length} study sets', _tag);
+
+      if (mounted) {
+        setState(() {
+          _sets = list;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      AppLogger.e('Study sets load failed (refresh: $refresh): $e', tag: _tag);
+      if (!mounted) return;
+      if (refresh && _sets.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't refresh. Try again.")),
+        );
+      } else {
+        setState(() => _error = e.toString());
+      }
+    } finally {
+      if (mounted && !refresh) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _editSet(StudySet set) async {
+    AppLogger.i('Opening editor for set ${set.id}', _tag);
+    final result = await Navigator.push<Object?>(
+      context,
+      MaterialPageRoute(builder: (_) => CreateSetScreen(set: set)),
+    );
+    if (!mounted) return;
+
+    if (result is StudySet) {
+      AppLogger.i('Set ${result.id} updated in list', _tag);
+      setState(() {
+        _sets = [for (final s in _sets) s.id == result.id ? result : s];
+      });
+    } else if (result is SetDeleted) {
+      AppLogger.i('Set ${result.id} deleted from editor', _tag);
+      setState(() => _sets = _sets.where((s) => s.id != result.id).toList());
+    }
+  }
+
+  Future<void> _deleteSet(StudySet set) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete set?'),
+        content: Text(
+          '"${set.title}" and all its flashcards will be deleted. '
+          'This can\'t be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    // Optimistic: remove now, put it back if the server refuses.
+    final index = _sets.indexWhere((s) => s.id == set.id);
+    setState(() => _sets = [..._sets]..removeAt(index));
+    AppLogger.i('Deleting set ${set.id}', _tag);
+
+    try {
+      await ApiService().delete('study-sets/${set.id}', requireAuth: true);
+      AppLogger.i('Set ${set.id} deleted', _tag);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Study set deleted')));
+    } catch (e) {
+      AppLogger.e('Delete set ${set.id} failed: $e', tag: _tag);
+      if (!mounted) return;
+      setState(() => _sets = [..._sets]..insert(index, set));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Couldn't delete: $e")));
+    }
+  }
+
+  /// Groups sets under "Today", "This week", "This month", "Older".
+  Map<String, List<StudySet>> _grouped(List<StudySet> sets) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final out = <String, List<StudySet>>{};
+
+    for (final s in sets) {
+      final d = s.createdAt?.toLocal();
+      String label;
+      if (d == null) {
+        label = 'Older';
+      } else if (!d.isBefore(today)) {
+        label = 'Today';
+      } else if (today.difference(d).inDays < 7) {
+        label = 'This week';
+      } else if (d.year == now.year && d.month == now.month) {
+        label = 'This month';
+      } else {
+        label = 'Older';
+      }
+      out.putIfAbsent(label, () => []).add(s);
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final p = _Pal.of(context);
+
+    if (_loading) {
+      return Center(child: CircularProgressIndicator(color: p.accent));
+    }
+
+    if (_error != null) {
+      return _EmptyState(
+        icon: Icons.wifi_off_rounded,
+        title: 'Couldn\'t load your sets',
+        subtitle: _error!,
+        action: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: p.accent),
+          onPressed: _load,
+          child: const Text('Try again'),
+        ),
+      );
+    }
+
+    final q = _query.toLowerCase();
+    final filtered = _sets
+        .where((s) => _filter == 'all' || s.visibleTo == _filter)
+        .where((s) => q.isEmpty || s.title.toLowerCase().contains(q))
+        .toList();
+    final groups = _grouped(filtered);
+
+    return RefreshIndicator(
+      color: p.accent,
+      onRefresh: () => _load(refresh: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _FilterDropdown(
+              value: _filter,
+              onChanged: (v) {
+                AppLogger.i('Filter changed to "$v"', _tag);
+                setState(() => _filter = v);
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SearchField(onChanged: (v) => setState(() => _query = v)),
+          const SizedBox(height: 12),
+          if (_sets.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 60),
+              child: _EmptyState(
+                icon: Icons.style_rounded,
+                title: 'No flashcard sets yet',
+                subtitle: 'Sets you create will show up here.',
+              ),
+            )
+          else if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(
+                  'No matching sets',
+                  style: TextStyle(color: p.subtext),
+                ),
+              ),
+            )
+          else
+            for (final entry in groups.entries) ...[
+              _SectionHeader(entry.key),
+              for (final s in entry.value) ...[
+                _StudySetCard(
+                  set: s,
+                  onEdit: () => _editSet(s),
+                  onDelete: () => _deleteSet(s),
+                ),
+                const SizedBox(height: 4),
+              ],
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- Posts tab ----------------
+class _PostsTab extends StatefulWidget {
+  const _PostsTab();
+
+  @override
+  State<_PostsTab> createState() => _PostsTabState();
+}
+
+class _PostsTabState extends State<_PostsTab>
+    with AutomaticKeepAliveClientMixin {
+  static const _tag = 'PostsTab';
+
+  List<Post> _posts = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    if (!refresh) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+
+    AppLogger.i(refresh ? 'Refreshing posts' : 'Loading posts', _tag);
+
+    try {
+      // Always fresh: these are the user's own, editable posts, so a
+      // 10-min cached list could show edits or deletions undone.
+      // (ApiService still falls back to cache when offline.)
+      final res = await ApiService().get(
+        'posts',
+        requireAuth: true,
+        forceRefresh: true,
+      );
+      final list = (res as List)
+          .map((e) => Post.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      AppLogger.i('Loaded ${list.length} posts', _tag);
+
+      if (mounted) {
+        setState(() {
+          _posts = list;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      AppLogger.e('Posts load failed (refresh: $refresh): $e', tag: _tag);
+      if (!mounted) return;
+      if (refresh && _posts.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't refresh. Try again.")),
+        );
+      } else {
+        setState(() => _error = e.toString());
+      }
+    } finally {
+      if (mounted && !refresh) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openComposer() async {
+    AppLogger.i('Opening post composer', _tag);
+    final post = await Navigator.push<Post>(
+      context,
+      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+    );
+    // Show the new post straight away, no refetch needed.
+    if (post != null && mounted) {
+      AppLogger.i('Post ${post.id} created, added to top of list', _tag);
+      setState(() => _posts = [post, ..._posts]);
+    } else {
+      AppLogger.i('Post composer closed without posting', _tag);
+    }
+  }
+
+  Future<void> _editPost(Post post) async {
+    AppLogger.i('Opening editor for post ${post.id}', _tag);
+    final updated = await Navigator.push<Post>(
+      context,
+      MaterialPageRoute(builder: (_) => CreatePostScreen(post: post)),
+    );
+    if (updated != null && mounted) {
+      AppLogger.i('Post ${updated.id} updated in list', _tag);
+      setState(() {
+        _posts = [for (final p in _posts) p.id == updated.id ? updated : p];
+      });
+    }
+  }
+
+  Future<void> _deletePost(Post post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete post?'),
+        content: const Text('This can\'t be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    // Optimistic: remove now, put it back if the server refuses.
+    final index = _posts.indexWhere((p) => p.id == post.id);
+    setState(() => _posts = [..._posts]..removeAt(index));
+    AppLogger.i('Deleting post ${post.id}', _tag);
+
+    try {
+      await ApiService().delete('posts/${post.id}', requireAuth: true);
+      AppLogger.i('Post ${post.id} deleted', _tag);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Post deleted')));
+    } catch (e) {
+      AppLogger.e('Delete post ${post.id} failed: $e', tag: _tag);
+      if (!mounted) return;
+      setState(() => _posts = [..._posts]..insert(index, post));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Couldn't delete: $e")));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final p = _Pal.of(context);
+
+    if (_loading) {
+      // Skeleton feed instead of a bare spinner.
+      return ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: const [
+          PostCardSkeleton(),
+          SizedBox(height: 14),
+          PostCardSkeleton(withImage: false),
+          SizedBox(height: 14),
+          PostCardSkeleton(),
+        ],
+      );
+    }
+
+    if (_error != null) {
+      return _EmptyState(
+        icon: Icons.wifi_off_rounded,
+        title: 'Couldn\'t load your posts',
+        subtitle: _error!,
+        action: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: p.accent),
+          onPressed: _load,
+          child: const Text('Try again'),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: p.accent,
+      onRefresh: () => _load(refresh: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          _ComposerPrompt(onTap: _openComposer),
+          const SizedBox(height: 16),
+          if (_posts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: _EmptyState(
+                icon: Icons.article_outlined,
+                title: 'No posts yet',
+                subtitle: 'Share your first post with your class.',
+              ),
+            )
+          else
+            for (final post in _posts) ...[
+              PostCard(
+                key: ValueKey(post.id),
+                post: post,
+                onEdit: () => _editPost(post),
+                onDelete: () => _deletePost(post),
+              ),
+              const SizedBox(height: 14),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "What's on your mind?" bar that opens the composer.
+class _ComposerPrompt extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ComposerPrompt({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+
+    return Material(
+      color: p.card,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.accent.withValues(alpha: 0.12),
+                ),
+                child: Icon(Icons.edit_rounded, color: p.accent, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.track,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    'Share something with your class…',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.subtext,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onTap,
+                icon: Icon(Icons.image_outlined, color: p.accent),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------- Pieces ----------------
+class _SearchField extends StatelessWidget {
+  final ValueChanged<String> onChanged;
+
+  const _SearchField({required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+    return TextField(
+      onChanged: onChanged,
+      style: TextStyle(color: p.text),
+      decoration: InputDecoration(
+        hintText: 'Search',
+        hintStyle: TextStyle(color: p.subtext),
+        prefixIcon: Icon(Icons.search_rounded, color: p.subtext),
+        filled: false,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: p.subtext, width: 2.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: p.accent, width: 3),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterDropdown extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  const _FilterDropdown({required this.value, required this.onChanged});
+
+  static const _options = {
+    'all': 'All',
+    'everyone': 'Public',
+    'just_me': 'Only me',
+    'people_with_link': 'Anyone with link',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+
+    return PopupMenuButton<String>(
+      initialValue: value,
+      onSelected: onChanged,
+      color: p.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      position: PopupMenuPosition.under,
+      itemBuilder: (_) => [
+        for (final e in _options.entries)
+          PopupMenuItem(
+            value: e.key,
+            child: Text(
+              e.value,
+              style: TextStyle(
+                color: p.text,
+                fontWeight: e.key == value ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _options[value]!,
+              style: TextStyle(
+                color: p.text,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.filter_list_rounded, color: p.subtext, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String label;
+
+  const _SectionHeader(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 10),
+      child: Row(
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              color: p.subtext,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Divider(color: p.border, thickness: 1.5)),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudySetCard extends StatelessWidget {
+  final StudySet set;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _StudySetCard({
+    required this.set,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+    final terms =
+        '${set.flashcardsCount} ${set.flashcardsCount == 1 ? 'term' : 'terms'}';
+    final meta = TextStyle(
+      fontSize: 13,
+      color: p.subtext,
+      fontWeight: FontWeight.w700,
+    );
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          AppLogger.i('Opening study set ${set.id}', 'StudySetCard');
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => StudySetDetailScreen(set: set)),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: p.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.style_outlined,
+                  color: Colors.cyan,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      set.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: p.text,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Flashcard set · $terms · by ${set.authorName ?? 'You'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: meta,
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                icon: Icon(Icons.more_vert_rounded, color: p.subtext),
+                color: p.card,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 18, color: p.text),
+                        const SizedBox(width: 10),
+                        Text('Edit set', style: TextStyle(color: p.text)),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: Colors.redAccent,
+                        ),
+                        SizedBox(width: 10),
+                        Text(
+                          'Delete set',
+                          style: TextStyle(color: Colors.redAccent),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? action;
+
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _Pal.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 56, color: p.accent),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: p.text,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: p.subtext),
+            ),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ],
+        ),
+      ),
+    );
+  }
+}

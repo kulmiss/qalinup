@@ -1,42 +1,406 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-class LoginScreen extends StatelessWidget {
+import '../Services/api_service.dart';
+import '../Utils/shared_prefs_keys.dart';
+import '../Utils/app_logger.dart';
+import '../Utils/app_toast.dart';
+import '../Utils/app_routes.dart';
+
+// import '../services/push_service.dart'; // uncomment if you have it
+
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  static const String tag = "LOGIN_SCREEN";
+
+  bool isLoading = false;
+  bool _googleSignInReady = false;
+
+  final GoogleSignIn signIn = GoogleSignIn.instance;
+  final FlutterSecureStorage secureStorage = const FlutterSecureStorage();
+
+  @override
+  void initState() {
+    super.initState();
+    initializeGoogleSignIn();
+  }
+
+  // ---------------------------------------------------------------------------
+  // GOOGLE SIGN IN INIT
+  // ---------------------------------------------------------------------------
+
+  Future<void> initializeGoogleSignIn() async {
+    try {
+      AppLogger.d("Initializing Google Sign-In...", tag);
+
+      await signIn.initialize(
+        serverClientId: '1013560111866-s9ee5dptvb12a94pmf5er6tgaacn6qam.apps.googleusercontent.com', // ← your server client id
+      );
+
+      if (!mounted) return;
+
+      setState(() => _googleSignInReady = true);
+      AppLogger.i("Google Sign-In initialized successfully", tag);
+    } catch (e, stackTrace) {
+      _googleSignInReady = false;
+      AppLogger.e(
+        "Google Sign-In initialization failed",
+        tag: tag,
+        error: e,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // SIGN IN FLOW
+  // ---------------------------------------------------------------------------
+
+  Future<void> signInWithGoogle() async {
+    if (isLoading) return;
+
+    if (!_googleSignInReady) {
+      if (mounted) {
+        AppToast.warning(
+          context,
+          "Please wait",
+          description: "Google Sign-In is still initializing. Try again.",
+        );
+      }
+      return;
+    }
+
+    try {
+      setState(() => isLoading = true);
+
+      // 1. Google Authentication
+      final GoogleSignInAccount googleUser = await signIn.authenticate();
+      AppLogger.i("Google account selected: ${googleUser.email}", tag);
+
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception("Google ID token is missing");
+      }
+
+      // 2. Firebase Authentication
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      final UserCredential userCredential = await FirebaseAuth.instance
+          .signInWithCredential(credential);
+
+      final firebaseUser = userCredential.user;
+      if (firebaseUser == null) {
+        throw Exception("Firebase user is null");
+      }
+
+      AppLogger.i("Firebase login success: ${firebaseUser.email}", tag);
+
+      // 3. Send to Laravel
+      final data = await ApiService().post("auth/login", {
+        'name': firebaseUser.displayName,
+        'email': firebaseUser.email,
+        'uid': firebaseUser.uid,
+        'photo': firebaseUser.photoURL,
+      });
+
+      AppLogger.i("Laravel Response: $data", tag);
+
+      if (data is! Map) {
+        throw Exception("Invalid backend response");
+      }
+
+      final Map<String, dynamic> response = Map<String, dynamic>.from(data);
+
+      // 4. Check backend status
+      final bool backendStatus = _parseBool(response['status']);
+      if (!backendStatus) {
+        throw Exception(
+          response['message']?.toString() ?? "Backend authentication failed",
+        );
+      }
+
+      // 5. Save token
+      final dynamic rawToken = response['token'];
+      if (rawToken == null || rawToken.toString().trim().isEmpty) {
+        throw Exception("Token missing from backend response");
+      }
+
+      await secureStorage.write(
+        key: SharedPrefsKeys.authToken,
+        value: rawToken.toString(),
+      );
+
+      AppLogger.i("Laravel token saved securely", tag);
+
+      // Optional: register push notifications
+      // await PushService.register();
+
+      if (!mounted) return;
+
+      setState(() => isLoading = false);
+
+      // 6. Navigate
+      Navigator.pushReplacementNamed(context, AppRoutes.initializer);
+    } catch (e, stackTrace) {
+      if (mounted) setState(() => isLoading = false);
+
+      AppLogger.e(
+        "Google Sign-In failed",
+        tag: tag,
+        error: e,
+        stackTrace: stackTrace,
+      );
+
+      if (!mounted) return;
+
+      AppToast.error(
+        context,
+        "Sign-in Unsuccessful",
+        description: e.toString(),
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // APPLE SIGN IN (COMING SOON)
+  // ---------------------------------------------------------------------------
+
+  void signInWithApple() {
+    AppToast.info(
+      context,
+      "Coming Soon",
+      description: "Apple Sign-In will be available in a future update.",
+    );
+  }
+
+  bool _parseBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is int) return value == 1;
+    if (value is String) {
+      final v = value.trim().toLowerCase();
+      return v == 'true' || v == '1' || v == 'yes';
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // UI
+  // ---------------------------------------------------------------------------
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Login'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const TextField(
-              decoration: InputDecoration(
-                labelText: 'Email',
-                border: OutlineInputBorder(),
-              ),
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Icon
+                Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        colorScheme.primary.withValues(alpha: 0.9),
+                        colorScheme.primary.withValues(alpha: 0.65),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colorScheme.primary.withValues(alpha: 0.35),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.auto_stories_rounded,
+                    size: 52,
+                    color: Colors.white,
+                  ),
+                ),
+
+                const SizedBox(height: 36),
+
+                Text(
+                  'The best way to study.\nSign up for free.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  child: Text(
+                    'Join millions of students using Ilays to learn faster and remember longer.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      height: 1.45,
+                      color: colorScheme.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 48),
+
+                // Google Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton(
+                    onPressed: (isLoading || !_googleSignInReady)
+                        ? null
+                        : signInWithGoogle,
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? colorScheme.surfaceContainerHigh
+                          : Colors.white,
+                      side: BorderSide(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.15)
+                            : Colors.grey.shade300,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: isLoading
+                        ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                        : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.g_mobiledata_rounded,
+                          size: 28,
+                          color: isDark ? Colors.white : Colors.redAccent,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          _googleSignInReady
+                              ? 'Continue with Google'
+                              : 'Preparing Google...',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Apple Button (Coming Soon)
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton(
+                    onPressed: isLoading ? null : signInWithApple,
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? colorScheme.surfaceContainerHigh
+                          : Colors.white,
+                      side: BorderSide(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.15)
+                            : Colors.grey.shade300,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.apple_rounded,
+                          size: 26,
+                          color: colorScheme.onSurface,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Continue with Apple',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Terms
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'By continuing, you agree to our ',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: colorScheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'Terms of Service',
+                          style: TextStyle(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const TextSpan(text: ' and '),
+                        TextSpan(
+                          text: 'Privacy Policy',
+                          style: TextStyle(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const TextSpan(text: '.'),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            const TextField(
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                // Handle login action here
-              },
-              child: const Text('Login'),
-            ),
-          ],
+          ),
         ),
       ),
     );

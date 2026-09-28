@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
 
 import 'Utils/app_routes.dart';
+import 'Utils/constants.dart';
+import 'Utils/app_logger.dart';
+import 'Utils/shared_prefs_manager.dart';
+import 'Utils/app_theme.dart';
 import 'services/config_service.dart';
-import '../Utils/constants.dart';
-import '../Utils/app_logger.dart';
-import '../Utils/shared_prefs_manager.dart';
-import '../Utils/app_theme.dart';
+import 'Providers/user_provider.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +24,15 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // 1. Load environment variables
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    AppLogger.i("Firebase initialized successfully", "MAIN");
+  } catch (e) {
+    AppLogger.e("Firebase initialization failed: $e");
+  }
+
   try {
     await dotenv.load(fileName: ".env");
     AppLogger.i(".env loaded", "MAIN");
@@ -28,10 +40,8 @@ void main() async {
     AppLogger.w("Warning: .env file could not be loaded: $e", "MAIN");
   }
 
-  // 2. Initialize Shared Preferences (or storage)
   await SharedPrefsManager.init();
 
-  // 3. Initialize Hive + open all required boxes
   try {
     await Hive.initFlutter();
 
@@ -48,18 +58,12 @@ void main() async {
     AppLogger.e("Hive initialization failed: $e");
   }
 
-  // 4. Initialize ConfigService
   await ConfigService.init();
 
-  // 5. Read saved theme from preferences
   final initialTheme = _themeModeFromString(SharedPrefsManager.themeMode);
 
   runApp(MyApp(initialThemeMode: initialTheme));
 }
-
-// =========================================================
-// THEME HELPERS
-// =========================================================
 
 ThemeMode _themeModeFromString(String value) {
   switch (value) {
@@ -83,10 +87,6 @@ String _themeModeToString(ThemeMode mode) {
       return 'system';
   }
 }
-
-// =========================================================
-// ROOT APP
-// =========================================================
 
 class MyApp extends StatefulWidget {
   final ThemeMode initialThemeMode;
@@ -122,17 +122,18 @@ class MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Ilays App',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: _themeMode,
-
-      // 2. Setup named routes configuration
-      initialRoute: AppRoutes.home,
-      routes: AppRoutes.routes,
-      navigatorObservers: [AppRoutes.routeObserver],
+    return MultiProvider(
+      providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
+      child: MaterialApp(
+        title: 'Ilays App',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: _themeMode,
+        initialRoute: AppRoutes.initializer,
+        routes: AppRoutes.routes,
+        navigatorObservers: [AppRoutes.routeObserver],
+      ),
     );
   }
 }

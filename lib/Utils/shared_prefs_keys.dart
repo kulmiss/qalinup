@@ -57,6 +57,7 @@ class SharedPrefsKeys {
   static const String userEmail = 'user_email';
   static const String userPhone = 'user_phone';
   static const String userPhoto = 'user_photo';
+  static const String userUid = 'user_uid';
   static const String userId = 'user_id';
   static const String userDescription = 'user_description';
   static const String userStatus = 'user_status';
@@ -125,6 +126,7 @@ class SharedPrefsKeys {
     userPhone,
     userPhoto,
     userId,
+    userUid,
     userDescription,
     userStatus,
     userCreatedAt,

@@ -1,19 +1,25 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-
-import '../Utils/app_routes.dart';
-import '../widgets/achievements_section.dart';
-import '../widgets/custom_app_bar.dart';
-import '../widgets/free_trial_button.dart';
+import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
+import 'package:ilays_flutter/Utils/app_routes.dart';
+import 'package:ilays_flutter/widgets/achievements_section.dart';
+import 'package:ilays_flutter/widgets/custom_app_bar.dart';
+import 'package:ilays_flutter/widgets/free_trial_button.dart';
+import 'package:provider/provider.dart';
 
 class ProfileScreen extends StatelessWidget {
-  // If you manage theme state higher up, you can accept them as parameters here.
-  // For now, we will handle passing arguments to the settings route.
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
+
+    // Watch user data reactively from UserProvider
+    final userProvider = context.watch<UserProvider>();
+    final String photoUrl = userProvider.photo;
+    final String name = userProvider.name;
+    final String email = userProvider.email;
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -53,20 +59,54 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       color: const Color(0xFF191C32),
                     ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.person_rounded,
-                        size: 50,
-                        color: Colors.white,
-                      ),
+                    child: ClipOval(
+                      child: photoUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: photoUrl,
+                              fit: BoxFit.cover,
+                              width: 90,
+                              height: 90,
+                              placeholder: (context, url) => const Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              errorWidget: (context, url, error) => const Icon(
+                                Icons.person_rounded,
+                                size: 50,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.person_rounded,
+                              size: 50,
+                              color: Colors.white,
+                            ),
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // 2. Email Address
+                  // 2. Name (if available)
+                  if (name.isNotEmpty) ...[
+                    Text(
+                      name,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+
+                  // 3. Email Address
                   Text(
-                    'user@example.com',
+                    email.isNotEmpty ? email : 'user@example.com',
                     style: theme.textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
@@ -78,7 +118,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
 
-            // 3. Very Big Vertical Action Buttons
+            // 4. Very Big Vertical Action Buttons
             _ProfileActionButton(
               icon: Icons.settings_outlined,
               label: 'Your Settings',
@@ -95,7 +135,7 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 40),
 
-            // 4. Clean modular Achievements Section
+            // 5. Clean modular Achievements Section
             const AchievementsSection(),
           ],
         ),
