@@ -2,6 +2,8 @@
 
 return [
 
+    'play_store_url' => env('PLAY_STORE_URL', 'https://play.google.com/store'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

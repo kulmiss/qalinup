@@ -20,10 +20,19 @@ class StudySet extends Model
     ];
 
     protected $casts = [
+        'auto_hidden_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
+
+    /** Topics come with every set automatically. */
+    protected $with = ['topics'];
+
+    public function topics()
+    {
+        return $this->belongsToMany(\App\Models\Topic::class);
+    }
 
     // Relationships
     public function user(): BelongsTo
@@ -34,5 +43,16 @@ class StudySet extends Model
     public function flashcards(): HasMany
     {
         return $this->hasMany(Flashcard::class)->orderBy('position');
+    }
+
+    /** Only content whose author isn't hidden (e.g. admins). */
+    public function scopeFromVisibleAuthors($query)
+    {
+        return $query->whereHas('user', fn($q) => $q->visibleToPublic());
+    }
+
+    public function reports()
+    {
+        return $this->morphMany(\App\Models\Report::class, 'reportable');
     }
 }

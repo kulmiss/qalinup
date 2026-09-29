@@ -68,7 +68,7 @@ class User extends Resource
                 ->updateRules($this->optionalPasswordRules()),
 
             HasMany::make('Posts', 'posts', Post::class),
-            HasMany::make('Study Sets', 'study_sets', StudySet::class),
+            HasMany::make('Study Sets', 'studySets', StudySet::class),
         ];
     }
 

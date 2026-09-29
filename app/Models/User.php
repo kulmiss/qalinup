@@ -66,4 +66,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Post::class);
     }
+
+    /** Users that may appear publicly (feed, search, creators, profiles). */
+    public function scopeVisibleToPublic($query)
+    {
+        return $query->where(fn($q) => $q->where('is_admin', false)->orWhereNull('is_admin'));
+    }
 }

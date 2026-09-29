@@ -68,4 +68,11 @@ trait ResolvesAppConfig
         return is_string($value)
             && in_array(strtolower(trim($value)), ['1', 'true', 'yes', 'on'], true);
     }
+
+    protected function configInt(string $key, int $default, int $ttl = 600): int
+    {
+        $value = $this->configValue($key, $ttl);
+
+        return is_numeric($value) ? (int) $value : $default;
+    }
 }

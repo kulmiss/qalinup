@@ -4,14 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Post;
+use App\Models\PostImage;
+use App\Models\PostLike;
 use App\Support\ApiLogging;
+use App\Support\ResolvesAppConfig;
+use App\Support\ResolvesTopics;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class PostController extends Controller
 {
-    use ApiLogging;
+    // ResolvesTopics gives: maxTopics(), topicLength(), topicRules(),
+    // resolveTopics() — shared with StudySetController.
+    use ApiLogging, ResolvesAppConfig, ResolvesTopics;
 
     /** Author fields sent with every post. */
     private const AUTHOR = 'user:id,name,photo';
@@ -19,60 +26,275 @@ class PostController extends Controller
     /** Allowed visibility values — same set as study sets. */
     private const VISIBILITY = 'everyone,just_me,people_with_link';
 
+    private const IMAGE_RULE = 'image|mimes:jpg,jpeg,png,webp|max:5120';
+
+    // configs key for the photo limit, and its fallback
+    private const MAX_IMAGES_KEY     = 'post_max_images';
+    private const DEFAULT_MAX_IMAGES = 4;
+
+    // ---------------- Limits ----------------
+
+    private function maxImages(): int
+    {
+        return max(1, $this->configInt(self::MAX_IMAGES_KEY, self::DEFAULT_MAX_IMAGES));
+    }
+
+    // ---------------- Helpers ----------------
+
+    /** Store uploaded files; returns their paths in order. */
+    private function storeImages(array $files): array
+    {
+        $paths = [];
+        foreach ($files as $file) {
+            $paths[] = $file->store('posts', 'public');
+        }
+        return $paths;
+    }
+
+    private function deleteFiles(array $paths): void
+    {
+        if ($paths) {
+            Storage::disk('public')->delete($paths);
+        }
+    }
+
+    private function fullPost(Post $post, int $viewerId): Post
+    {
+        return Post::withLikeInfo($viewerId)
+            ->with(self::AUTHOR)
+            ->find($post->id);
+    }
+
+    // ---------------- Create ----------------
+
     /**
-     * Create a post (text, image, or both).
-     * POST /api/v1/posts  — multipart/form-data: body?, image?, visible_to?
+     * Create a post (text, photos, or both).
+     * POST /api/v1/posts — multipart: body?, images[]?, topics[]?, visible_to?
      */
     public function store(Request $request)
     {
+        $maxImages = $this->maxImages();
+        [$topicRules, $topicMessages] = $this->topicRules();
+
         $validator = Validator::make($request->all(), [
-            'body'       => 'nullable|string|max:1000|required_without:image',
-            'image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|required_without:body',
+            'body'       => 'nullable|string|max:1000',
+            'images'     => "nullable|array|max:{$maxImages}",
+            'images.*'   => self::IMAGE_RULE,
             'visible_to' => 'nullable|in:' . self::VISIBILITY,
-        ]);
+        ] + $topicRules, [
+            'images.max' => "You can add up to {$maxImages} photos.",
+        ] + $topicMessages);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation failed',
+                'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
         }
 
-        $path = null;
+        $files = $request->file('images', []);
+        if (!$request->filled('body') && count($files) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A post needs text or at least one photo.',
+            ], 422);
+        }
+
+        $me = $request->user()->id;
+
+        $topicIds = $this->resolveTopics($request->input('topics', []), $me);
+        if (is_string($topicIds)) {
+            return response()->json(['success' => false, 'message' => $topicIds], 422);
+        }
+
+        $paths = [];
 
         try {
-            if ($request->hasFile('image')) {
-                $path = $request->file('image')->store('posts', 'public');
-            }
+            $paths = $this->storeImages($files);
 
-            $post = Post::create([
-                'user_id'    => $request->user()->id,
-                'body'       => $request->filled('body') ? trim($request->body) : null,
-                'image_path' => $path,
-                'visible_to' => $request->input('visible_to', 'everyone'),
-            ]);
+            $post = DB::transaction(function () use ($request, $me, $paths, $topicIds) {
+                $post = Post::create([
+                    'user_id'    => $me,
+                    'body'       => $request->filled('body') ? trim($request->body) : null,
+                    'image_path' => $paths[0] ?? null, // mirror of the first photo
+                    'visible_to' => $request->input('visible_to', 'everyone'),
+                ]);
+
+                foreach ($paths as $pos => $path) {
+                    PostImage::create([
+                        'post_id'  => $post->id,
+                        'path'     => $path,
+                        'position' => $pos,
+                    ]);
+                }
+
+                $post->topics()->sync($topicIds);
+
+                return $post;
+            });
 
             $this->note($request, 'POST_STORE', 'Post created', [
                 'post_id'    => $post->id,
-                'has_image'  => $path !== null,
+                'images'     => count($paths),
+                'topics'     => count($topicIds),
                 'visible_to' => $post->visible_to,
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Post created successfully',
-                'data'    => $post->load(self::AUTHOR),
+                'data'    => $this->fullPost($post, $me),
             ], 201);
         } catch (\Throwable $e) {
-            // Don't leave an orphaned image if the row failed to save.
-            if ($path) {
-                Storage::disk('public')->delete($path);
-            }
+            // Don't leave orphaned files if the rows failed to save.
+            $this->deleteFiles($paths);
 
             return $this->fail($request, 'POST_STORE', $e, [], 'Failed to create post');
         }
     }
+
+    // ---------------- Update ----------------
+
+    /**
+     * Update the user's own post.
+     * POST /api/v1/posts/{id} — multipart:
+     *   body?, visible_to?,
+     *   images[]? (new photos, appended),
+     *   keep_images_sent=1 + keep_image_ids[] (existing photos to keep, in order),
+     *   topics_sent=1 + topics[] (the full new topic list)
+     */
+    public function update(Request $request, $id)
+    {
+        $maxImages = $this->maxImages();
+        [$topicRules, $topicMessages] = $this->topicRules();
+
+        $validator = Validator::make($request->all(), [
+            'body'             => 'nullable|string|max:1000',
+            'images'           => "nullable|array|max:{$maxImages}",
+            'images.*'         => self::IMAGE_RULE,
+            'keep_image_ids'   => 'nullable|array',
+            'keep_image_ids.*' => 'integer',
+            'visible_to'       => 'nullable|in:' . self::VISIBILITY,
+        ] + $topicRules, $topicMessages);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $me = $request->user()->id;
+
+        // Owner-only: someone else's post looks like it doesn't exist.
+        $post = Post::where('user_id', $me)->find($id);
+        if (!$post) {
+            return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+        }
+
+        $topicIds = null; // null = leave topics as they are
+        if ($request->boolean('topics_sent')) {
+            $topicIds = $this->resolveTopics($request->input('topics', []), $me);
+            if (is_string($topicIds)) {
+                return response()->json(['success' => false, 'message' => $topicIds], 422);
+            }
+        }
+
+        $existing = $post->images; // ordered
+        $files    = $request->file('images', []);
+
+        // Which existing photos stay, in the order the app sent them.
+        // Without keep_images_sent, all existing photos are kept.
+        if ($request->boolean('keep_images_sent')) {
+            $keep = collect($request->input('keep_image_ids', []))
+                ->map(fn($v) => $existing->firstWhere('id', (int) $v))
+                ->filter()
+                ->values();
+        } else {
+            $keep = $existing->values();
+        }
+
+        if ($keep->count() + count($files) > $maxImages) {
+            return response()->json([
+                'success' => false,
+                'message' => "You can add up to {$maxImages} photos.",
+            ], 422);
+        }
+
+        $body = $request->has('body')
+            ? ($request->filled('body') ? trim($request->body) : null)
+            : $post->body;
+
+        if ($body === null && $keep->isEmpty() && count($files) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A post needs text or at least one photo.',
+            ], 422);
+        }
+
+        $newPaths = [];
+
+        try {
+            $newPaths = $this->storeImages($files);
+            $dropped  = $existing->whereNotIn('id', $keep->pluck('id'));
+
+            DB::transaction(function () use ($post, $request, $body, $keep, $newPaths, $dropped, $topicIds) {
+                // Removed photos.
+                PostImage::whereIn('id', $dropped->pluck('id'))->delete();
+
+                // Kept photos, in their new order.
+                foreach ($keep as $pos => $img) {
+                    $img->update(['position' => $pos]);
+                }
+
+                // New photos, after the kept ones.
+                $start = $keep->count();
+                foreach ($newPaths as $n => $path) {
+                    PostImage::create([
+                        'post_id'  => $post->id,
+                        'path'     => $path,
+                        'position' => $start + $n,
+                    ]);
+                }
+
+                $post->update([
+                    'body'       => $body,
+                    'image_path' => $keep->first()?->path ?? ($newPaths[0] ?? null),
+                    'visible_to' => $request->input('visible_to', $post->visible_to),
+                ]);
+
+                if ($topicIds !== null) {
+                    $post->topics()->sync($topicIds);
+                }
+            });
+
+            // Only delete old files once the rows are safely saved.
+            $this->deleteFiles($dropped->pluck('path')->all());
+
+            $this->note($request, 'POST_UPDATE', 'Post updated', [
+                'post_id'    => $post->id,
+                'kept'       => $keep->count(),
+                'added'      => count($newPaths),
+                'removed'    => $dropped->count(),
+                'topics'     => $topicIds === null ? 'unchanged' : count($topicIds),
+                'visible_to' => $post->visible_to,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Post updated successfully',
+                'data'    => $this->fullPost($post, $me),
+            ]);
+        } catch (\Throwable $e) {
+            $this->deleteFiles($newPaths);
+
+            return $this->fail($request, 'POST_UPDATE', $e, [], 'Failed to update post');
+        }
+    }
+
+    // ---------------- My posts ----------------
 
     /**
      * List the authenticated user's posts, newest first.
@@ -81,15 +303,17 @@ class PostController extends Controller
     public function index(Request $request)
     {
         try {
+            $me      = $request->user()->id;
             $perPage = min((int) $request->query('per_page', 20), 50);
 
             // Optional filter; ignored if it isn't one of the allowed values.
-            $visibleTo = $request->query('visible_to');
+            $visibleTo   = $request->query('visible_to');
             $validFilter = in_array($visibleTo, explode(',', self::VISIBILITY), true);
 
             $posts = Post::query()
-                ->where('user_id', $request->user()->id)
+                ->where('user_id', $me)
                 ->when($validFilter, fn($q) => $q->where('visible_to', $visibleTo))
+                ->withLikeInfo($me)
                 ->with(self::AUTHOR)
                 ->latest()
                 ->paginate($perPage);
@@ -109,89 +333,11 @@ class PostController extends Controller
         }
     }
 
-    /**
-     * Update the user's own post.
-     * POST /api/v1/posts/{id}  — multipart: body?, image?, remove_image?, visible_to?
-     * (POST, not PUT: PHP doesn't parse multipart bodies on PUT.)
-     */
-    public function update(Request $request, $id)
-    {
-        $validator = Validator::make($request->all(), [
-            'body'         => 'nullable|string|max:1000',
-            'image'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
-            'remove_image' => 'nullable|boolean',
-            'visible_to'   => 'nullable|in:' . self::VISIBILITY,
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors'  => $validator->errors(),
-            ], 422);
-        }
-
-        // Owner-only: someone else's post looks like it doesn't exist.
-        $post = Post::where('user_id', $request->user()->id)->find($id);
-        if (!$post) {
-            return response()->json(['success' => false, 'message' => 'Post not found'], 404);
-        }
-
-        $newPath = null;
-        $oldPath = $post->image_path;
-
-        try {
-            if ($request->hasFile('image')) {
-                $newPath = $request->file('image')->store('posts', 'public');
-            }
-
-            $body = $request->has('body')
-                ? ($request->filled('body') ? trim($request->body) : null)
-                : $post->body;
-
-            $imagePath = $newPath
-                ?? ($request->boolean('remove_image') ? null : $oldPath);
-
-            if ($body === null && $imagePath === null) {
-                if ($newPath) Storage::disk('public')->delete($newPath);
-                return response()->json([
-                    'success' => false,
-                    'message' => 'A post needs text or an image.',
-                ], 422);
-            }
-
-            $post->update([
-                'body'       => $body,
-                'image_path' => $imagePath,
-                'visible_to' => $request->input('visible_to', $post->visible_to),
-            ]);
-
-            // Old file is only deleted once the row has saved.
-            if ($oldPath && $oldPath !== $imagePath) {
-                Storage::disk('public')->delete($oldPath);
-            }
-
-            $this->note($request, 'POST_UPDATE', 'Post updated', [
-                'post_id'       => $post->id,
-                'image_changed' => $oldPath !== $imagePath,
-                'visible_to'    => $post->visible_to,
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Post updated successfully',
-                'data'    => $post->load(self::AUTHOR),
-            ]);
-        } catch (\Throwable $e) {
-            if ($newPath) {
-                Storage::disk('public')->delete($newPath);
-            }
-            return $this->fail($request, 'POST_UPDATE', $e, [], 'Failed to update post');
-        }
-    }
+    // ---------------- Delete ----------------
 
     /**
-     * Delete the user's own post (soft delete).
+     * Delete the user's own post (soft delete — files are kept so a
+     * moderator/restore can bring it back).
      * DELETE /api/v1/posts/{id}
      */
     public function destroy(Request $request, $id)
@@ -213,6 +359,57 @@ class PostController extends Controller
             ]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'POST_DELETE', $e, [], 'Failed to delete post');
+        }
+    }
+
+    // ---------------- Likes ----------------
+
+    /** POST /api/v1/posts/{id}/like — idempotent. */
+    public function like(Request $request, $id)
+    {
+        return $this->setLike($request, $id, true);
+    }
+
+    /** DELETE /api/v1/posts/{id}/like — idempotent. */
+    public function unlike(Request $request, $id)
+    {
+        return $this->setLike($request, $id, false);
+    }
+
+    private function setLike(Request $request, $id, bool $like)
+    {
+        try {
+            $me = $request->user()->id;
+
+            // You can like anything you can see: public/link posts,
+            // or your own private ones. Hidden authors' posts don't exist.
+            $post = Post::where(fn($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
+                ->where(fn($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
+                ->find($id);
+
+            if (!$post) {
+                return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+            }
+
+            if ($like) {
+                PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]);
+            } else {
+                PostLike::where('post_id', $post->id)->where('user_id', $me)->delete();
+            }
+
+            $this->debug($request, 'POST_LIKE', $like ? 'Post liked' : 'Post unliked', [
+                'post_id' => $post->id,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data'    => [
+                    'liked'       => $like,
+                    'likes_count' => $post->likes()->count(),
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return $this->fail($request, 'POST_LIKE', $e, [], 'Failed to update like');
         }
     }
 }

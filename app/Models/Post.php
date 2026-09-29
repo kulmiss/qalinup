@@ -14,14 +14,62 @@ class Post extends Model
 
     protected $appends = ['image_url'];
 
-    // image_path must be visible — the app builds the URL from it.
-    protected $hidden = [];
+    // image_path must stay visible — the app builds the URL from it.
+    protected $hidden = ['auto_hidden_at'];
+
+    /** Photos and topics come with every post automatically. */
+    protected $with = ['images', 'topics'];
+
+    protected $casts = [
+        'auto_hidden_at' => 'datetime',
+    ];
+
+    // ---------------- Relations ----------------
 
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
+    public function images()
+    {
+        return $this->hasMany(PostImage::class)->orderBy('position');
+    }
+
+    public function topics()
+    {
+        return $this->belongsToMany(Topic::class);
+    }
+
+    public function likes()
+    {
+        return $this->hasMany(PostLike::class);
+    }
+
+    public function reports()
+    {
+        return $this->morphMany(Report::class, 'reportable');
+    }
+
+    // ---------------- Scopes ----------------
+
+    /** Only content whose author isn't hidden (e.g. admins). */
+    public function scopeFromVisibleAuthors($query)
+    {
+        return $query->whereHas('user', fn($q) => $q->visibleToPublic());
+    }
+
+    /** Adds likes_count and liked_by_me (for the given viewer) to each post. */
+    public function scopeWithLikeInfo($query, int $viewerId)
+    {
+        return $query
+            ->withCount('likes')
+            ->withExists(['likes as liked_by_me' => fn($q) => $q->where('user_id', $viewerId)]);
+    }
+
+    // ---------------- Accessors ----------------
+
+    /** Full URL of the first photo (legacy single-image field). */
     public function getImageUrlAttribute(): ?string
     {
         if (!$this->image_path) {
