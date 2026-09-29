@@ -3,15 +3,24 @@ import 'package:flutter/material.dart';
 import '../Utils/app_logger.dart';
 import '../models/feed_item.dart';
 import '../models/post.dart';
+import '../models/topic.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
+import '../services/topic_service.dart';
+import '../widgets/custom_app_bar.dart';
+import '../widgets/feed_set_card.dart';
 import '../widgets/post_card.dart';
+import '../widgets/topic_picker.dart';
 import 'create_post_screen.dart';
 import 'user_profile_screen.dart';
 
-/// Endless, posts-only feed of everyone's public posts — for scrolling.
+/// Endless feed of everyone's public posts. With a topic selected it shows
+/// everything tagged with it: posts AND flashcard sets.
 class PostsFeedScreen extends StatefulWidget {
-  const PostsFeedScreen({super.key});
+  /// Opens already filtered, e.g. after tapping #ExamTips on a post.
+  final Topic? initialTopic;
+
+  const PostsFeedScreen({super.key, this.initialTopic});
 
   @override
   State<PostsFeedScreen> createState() => _PostsFeedScreenState();
@@ -19,20 +28,26 @@ class PostsFeedScreen extends StatefulWidget {
 
 class _PostsFeedScreenState extends State<PostsFeedScreen> {
   static const _tag = 'PostsFeedScreen';
-  static const _accent = Color(0xFF4255FF);
 
   final _scroll = ScrollController();
 
-  List<Post> _posts = [];
+  List<Topic> _topics = [];
+  Topic? _filter; // selected topic; null = All
+
+  List<FeedItem> _items = [];
   String? _nextBefore;
   bool _loading = true;
   bool _loadingMore = false;
   bool _showToTop = false;
   String? _error;
 
+  /// Ignores responses that arrive after the filter changed.
+  int _requestId = 0;
+
   @override
   void initState() {
     super.initState();
+    _filter = widget.initialTopic;
     _scroll.addListener(() {
       // Prefetch well before the bottom so scrolling never waits.
       if (_scroll.position.extentAfter < 1200) _loadMore();
@@ -40,7 +55,13 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       final show = _scroll.offset > 1500;
       if (show != _showToTop) setState(() => _showToTop = show);
     });
-    AppLogger.i('Posts feed opened', _tag);
+    AppLogger.i(
+      'Posts feed opened${_filter != null ? " (#${_filter!.slug})" : ""}',
+      _tag,
+    );
+    TopicService.popular().then((list) {
+      if (mounted) setState(() => _topics = list);
+    });
     _load();
   }
 
@@ -51,44 +72,48 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
   }
 
   Future<FeedPage> _fetch({String? before}) async {
-    final cursor =
-    before == null ? '' : '&before=${Uri.encodeQueryComponent(before)}';
+    final params = <String>[
+      // "All" = posts only; a topic = its posts and its sets.
+      'type=${_filter == null ? 'posts' : 'all'}',
+      if (_filter != null) 'topic=${Uri.encodeQueryComponent(_filter!.slug)}',
+      if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
+    ];
     final res = await ApiService().get(
-      'feed?type=posts$cursor',
+      'feed?${params.join('&')}',
       requireAuth: true,
       forceRefresh: true,
     );
     return FeedPage.fromJson(Map<String, dynamic>.from(res));
   }
 
-  List<Post> _postsOf(FeedPage page) => [
-    for (final i in page.items)
-      if (i.post != null) i.post!,
-  ];
-
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
     if (!refresh) {
       setState(() {
         _loading = true;
         _error = null;
       });
     }
-    AppLogger.i(refresh ? 'Refreshing posts feed' : 'Loading posts feed', _tag);
+    AppLogger.i(
+      '${refresh ? "Refreshing" : "Loading"} posts feed '
+      '(tag: ${_filter?.slug ?? "all"})',
+      _tag,
+    );
 
     try {
       final page = await _fetch();
-      final posts = _postsOf(page);
-      AppLogger.i('Posts feed: ${posts.length} posts', _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return; // filter changed meanwhile
+      final items = page.items;
+      AppLogger.i('Posts feed: ${items.length} items', _tag);
       setState(() {
-        _posts = posts;
+        _items = items;
         _nextBefore = page.nextBefore;
         _error = null;
       });
     } catch (e) {
       AppLogger.e('Posts feed load failed: $e', tag: _tag);
-      if (!mounted) return;
-      if (refresh && _posts.isNotEmpty) {
+      if (!mounted || id != _requestId) return;
+      if (refresh && _items.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Couldn't refresh. Try again.")),
         );
@@ -96,22 +121,25 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
         setState(() => _error = e.toString());
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _loadMore() async {
     if (_loadingMore || _loading || _nextBefore == null) return;
+    final id = _requestId;
     setState(() => _loadingMore = true);
 
     try {
       final page = await _fetch(before: _nextBefore);
-      final seen = _posts.map((p) => p.id).toSet();
-      final fresh = _postsOf(page).where((p) => !seen.contains(p.id));
-      AppLogger.i('Posts feed: +${fresh.length} posts', _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
+      final seen = _items.map((i) => i.key).toSet();
+      final fresh = page.items.where((i) => !seen.contains(i.key));
+      AppLogger.i('Posts feed: +${fresh.length} items', _tag);
       setState(() {
-        _posts = [..._posts, ...fresh];
+        _items = [..._items, ...fresh];
         _nextBefore = page.nextBefore;
       });
     } catch (e) {
@@ -119,6 +147,18 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
+  }
+
+  void _selectTopic(Topic? t) {
+    if (t == _filter) return;
+    AppLogger.i('Filter: ${t?.slug ?? "all"}', _tag);
+    setState(() {
+      _filter = t;
+      _items = [];
+      _nextBefore = null;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _load();
   }
 
   void _openProfile(UserSummary? user, int userId) {
@@ -144,12 +184,60 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     }
   }
 
+  void _scrollToTop() {
+    AppLogger.i('Back to top', _tag);
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  // ---------------- UI ----------------
+
+  Widget _filterChips() {
+    // A tag opened from a post shows first, even if it isn't trending.
+    final list = [
+      if (_filter != null && !_topics.contains(_filter)) _filter!,
+      ..._topics,
+    ];
+
+    return SizedBox(
+      height: 42,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+        children: [
+          TopicChip(
+            topic: null,
+            selected: _filter == null,
+            onTap: () => _selectTopic(null),
+          ),
+          for (final t in list) ...[
+            const SizedBox(width: 8),
+            TopicChip(
+              topic: t,
+              selected: _filter == t,
+              onTap: () => _selectTopic(t),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = dark ? const Color(0xFF0A092D) : const Color(0xFFF6F7FB);
-    final text = dark ? Colors.white : const Color(0xFF282E3E);
-    final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
+    // Everything comes from AppTheme, so this screen follows the
+    // light/dark switch automatically.
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final bg = theme.scaffoldBackgroundColor;
+    final text = scheme.onSurface;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final accent = scheme.primary;
 
     Widget body;
     if (_loading) {
@@ -171,7 +259,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off_rounded, size: 56, color: _accent),
+              Icon(Icons.wifi_off_rounded, size: 56, color: accent),
               const SizedBox(height: 14),
               Text(
                 "Couldn't load posts",
@@ -181,9 +269,18 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              const SizedBox(height: 6),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: subtext),
+              ),
               const SizedBox(height: 16),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _accent),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: scheme.onPrimary,
+                ),
                 onPressed: _load,
                 child: const Text('Try again'),
               ),
@@ -193,25 +290,27 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       );
     } else {
       body = RefreshIndicator(
-        color: _accent,
+        color: accent,
+        backgroundColor: theme.cardTheme.color ?? scheme.surface,
         onRefresh: () => _load(refresh: true),
         child: ListView.builder(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
-          itemCount: _posts.length + 1,
+          itemCount: _items.length + 1,
           itemBuilder: (context, i) {
-            if (i == _posts.length) {
-              if (_posts.isEmpty) {
+            if (i == _items.length) {
+              if (_items.isEmpty) {
                 return Padding(
                   padding: const EdgeInsets.only(top: 80),
                   child: Column(
                     children: [
-                      const Icon(Icons.article_outlined,
-                          size: 56, color: _accent),
+                      Icon(Icons.article_outlined, size: 56, color: accent),
                       const SizedBox(height: 12),
                       Text(
-                        'No posts yet',
+                        _filter == null
+                            ? 'No posts yet'
+                            : 'Nothing in ${_filter!.hashtag} yet',
                         style: TextStyle(
                           color: text,
                           fontSize: 18,
@@ -223,10 +322,10 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                 );
               }
               if (_loadingMore) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
-                    child: CircularProgressIndicator(color: _accent),
+                    child: CircularProgressIndicator(color: accent),
                   ),
                 );
               }
@@ -247,14 +346,21 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
               return const SizedBox(height: 40);
             }
 
-            final p = _posts[i];
+            final item = _items[i];
             return Padding(
-              key: ValueKey(p.id),
+              key: ValueKey(item.key),
               padding: const EdgeInsets.only(bottom: 14),
-              child: PostCard(
-                post: p,
-                onAuthorTap: () => _openProfile(p.user, p.userId),
-              ),
+              child: item.type == 'post'
+                  ? PostCard(
+                      post: item.post!,
+                      onAuthorTap: () =>
+                          _openProfile(item.post!.user, item.post!.userId),
+                    )
+                  : FeedSetCard(
+                      set: item.set!,
+                      onAuthorTap: () =>
+                          _openProfile(item.set!.user, item.set!.userId),
+                    ),
             );
           },
         ),
@@ -263,42 +369,37 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
 
     return Scaffold(
       backgroundColor: bg,
-      appBar: AppBar(
+      appBar: CustomAppBar(
         backgroundColor: bg,
-        foregroundColor: text,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Posts',
-          style: TextStyle(
-            color: text,
-            fontWeight: FontWeight.w800,
-            fontSize: 20,
-          ),
-        ),
-        actions: [
+        showBackButton: true,
+        title: Text(_filter == null ? 'Posts' : _filter!.hashtag),
+        trailing: [
+          // Fades in once you've scrolled a while.
           AnimatedOpacity(
             opacity: _showToTop ? 1 : 0,
             duration: const Duration(milliseconds: 200),
-            child: IconButton(
-              tooltip: 'Back to top',
-              icon: const Icon(Icons.vertical_align_top_rounded),
-              onPressed: _showToTop
-                  ? () => _scroll.animateTo(
-                0,
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeOutCubic,
-              )
-                  : null,
+            child: IgnorePointer(
+              ignoring: !_showToTop,
+              child: AppBarCircularButton(
+                icon: Icons.vertical_align_top_rounded,
+                iconSize: 20,
+                tooltip: 'Back to top',
+                onPressed: _scrollToTop,
+              ),
             ),
           ),
         ],
       ),
-      body: body,
+      body: Column(
+        children: [
+          _filterChips(),
+          Expanded(child: body),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _openComposer,
-        backgroundColor: _accent,
-        foregroundColor: Colors.white,
+        backgroundColor: accent,
+        foregroundColor: scheme.onPrimary,
         tooltip: 'New post',
         child: const Icon(Icons.edit_rounded),
       ),

@@ -1,14 +1,23 @@
 import '../Utils/constants.dart';
+import 'topic.dart';
 import 'user_summary.dart';
 
 class Post {
   final int id;
   final int userId;
   final String? body;
-  final String? imagePath;
+  final String? imagePath; // legacy single image (= first photo)
   final String visibleTo; // everyone | just_me | people_with_link
   final DateTime? createdAt;
   final UserSummary? user;
+  final int likesCount;
+  final bool likedByMe;
+
+  /// All photos, in order. Empty for text-only posts.
+  final List<PostImage> images;
+
+  /// Topic tags (#ExamTips, #Biology, …).
+  final List<Topic> topics;
 
   Post({
     required this.id,
@@ -18,10 +27,22 @@ class Post {
     this.visibleTo = 'everyone',
     this.createdAt,
     this.user,
+    this.likesCount = 0,
+    this.likedByMe = false,
+    this.images = const [],
+    this.topics = const [],
   });
 
-  String? get imageUrl =>
-      imagePath == null ? null : '${Constants.baseUrl}/storage/$imagePath';
+  /// Every photo URL, in order. Falls back to the single legacy image_path.
+  List<String> get imageUrls {
+    if (images.isNotEmpty) return [for (final i in images) i.url];
+    return imagePath == null
+        ? []
+        : ['${Constants.baseUrl}/storage/$imagePath'];
+  }
+
+  /// First photo (kept for older code that expects one image).
+  String? get imageUrl => imageUrls.isEmpty ? null : imageUrls.first;
 
   /// Kept so existing UI code (post.authorName) still works.
   String? get authorName => user?.name;
@@ -36,8 +57,32 @@ class Post {
       visibleTo: (json['visible_to'] as String?) ?? 'everyone',
       createdAt: DateTime.tryParse(json['created_at'] ?? ''),
       user: u is Map<String, dynamic> ? UserSummary.fromJson(u) : null,
+      likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
+      // withExists() sends true/false, some drivers 1/0.
+      likedByMe: json['liked_by_me'] == true || json['liked_by_me'] == 1,
+      images: (json['images'] as List? ?? [])
+          .map((e) => PostImage.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      topics: (json['topics'] as List? ?? [])
+          .map((e) => Topic.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
     );
   }
+}
+
+/// One photo of a post.
+class PostImage {
+  final int id;
+  final String path;
+
+  const PostImage({required this.id, required this.path});
+
+  String get url => '${Constants.baseUrl}/storage/$path';
+
+  factory PostImage.fromJson(Map<String, dynamic> json) => PostImage(
+    id: json['id'] as int,
+    path: json['path'] as String,
+  );
 }
 
 /// Shared labels/icons for visibility, used by the composer and the card.

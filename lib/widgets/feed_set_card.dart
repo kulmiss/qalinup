@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
 import '../models/study_set.dart';
+import '../screens/posts_feed_screen.dart';
 import '../screens/study_set_detail_screen.dart';
 import 'post_card.dart';
+import 'topic_picker.dart';
 
 /// A flashcard set as it appears in the Discover feed and on profiles.
 class FeedSetCard extends StatelessWidget {
@@ -115,6 +117,26 @@ class FeedSetCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: subtext, fontSize: 14),
+                ),
+              ],
+              if (set.topics.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final t in set.topics)
+                      TopicChip(
+                        topic: t,
+                        compact: true,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PostsFeedScreen(initialTopic: t),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
               if (showAuthor) ...[

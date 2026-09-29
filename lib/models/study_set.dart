@@ -1,3 +1,4 @@
+import 'topic.dart';
 import 'user_summary.dart';
 
 class StudySet {
@@ -10,6 +11,9 @@ class StudySet {
   final int flashcardsCount;
   final DateTime? createdAt;
   final UserSummary? user;
+
+  /// Topic tags (#Biology, #ExamTips, …).
+  final List<Topic> topics;
 
   /// Only filled by the detail endpoint (GET study-sets/{id}); empty in lists.
   final List<Flashcard> flashcards;
@@ -24,6 +28,7 @@ class StudySet {
     required this.flashcardsCount,
     this.createdAt,
     this.user,
+    this.topics = const [],
     this.flashcards = const [],
   });
 
@@ -47,6 +52,9 @@ class StudySet {
       flashcardsCount: json['flashcards_count'] ?? cards.length,
       createdAt: DateTime.tryParse(json['created_at'] ?? ''),
       user: u is Map<String, dynamic> ? UserSummary.fromJson(u) : null,
+      topics: (json['topics'] as List? ?? [])
+          .map((e) => Topic.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
       flashcards: cards,
     );
   }

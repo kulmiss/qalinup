@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 import '../Utils/app_logger.dart';
 import '../models/post.dart';
 import '../models/study_set.dart';
+import '../models/topic.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
+import '../services/topic_service.dart';
 import '../widgets/feed_set_card.dart';
 import '../widgets/live_course_banner.dart';
 import '../widgets/post_card.dart';
+import '../widgets/topic_picker.dart';
+import 'posts_feed_screen.dart';
 import 'user_profile_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -25,8 +29,12 @@ class _SearchScreenState extends State<SearchScreen> {
   /// How many of each kind the "All" view shows before "See all".
   static const _previewLimit = 5;
 
+  /// Topic chips shown in the "All" view.
+  static const _topicPreview = 8;
+
   static const _types = {
     'all': 'All',
+    'topics': 'Topics',
     'sets': 'Flashcard sets',
     'posts': 'Posts',
     'users': 'People',
@@ -45,11 +53,18 @@ class _SearchScreenState extends State<SearchScreen> {
   List<StudySet> _sets = [];
   List<Post> _posts = [];
   List<UserSummary> _users = [];
+  List<Topic> _topics = [];
+
+  /// Popular topics for the empty state ("Explore topics").
+  List<Topic> _popular = [];
 
   bool get _hasQuery => _searchController.text.trim().isNotEmpty;
 
   bool get _hasResults =>
-      _sets.isNotEmpty || _posts.isNotEmpty || _users.isNotEmpty;
+      _sets.isNotEmpty ||
+      _posts.isNotEmpty ||
+      _users.isNotEmpty ||
+      _topics.isNotEmpty;
 
   @override
   void initState() {
@@ -64,6 +79,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
     // Rebuild for the clear button, and search as the user types.
     _searchController.addListener(_onTextChanged);
+
+    TopicService.popular().then((list) {
+      if (mounted) setState(() => _popular = list);
+    });
     AppLogger.i('Search opened', _tag);
   }
 
@@ -98,12 +117,14 @@ class _SearchScreenState extends State<SearchScreen> {
       _sets = [];
       _posts = [];
       _users = [];
+      _topics = [];
     });
   }
 
   Future<void> _search() async {
     _debounce?.cancel();
-    final q = _searchController.text.trim();
+    // "#biology" searches the same as "biology".
+    final q = _searchController.text.trim().replaceFirst(RegExp(r'^#+'), '');
     if (q.isEmpty) return _clearResults();
 
     final id = ++_requestId;
@@ -113,18 +134,26 @@ class _SearchScreenState extends State<SearchScreen> {
       _error = null;
     });
 
+    final wantTopics = _type == 'all' || _type == 'topics';
+    final wantContent = _type != 'topics';
     final limit = _type == 'all' ? _previewLimit : 30;
     AppLogger.i('Searching "$q" (type: $_type)', _tag);
 
     try {
-      final res = await ApiService().get(
-        'search?q=${Uri.encodeQueryComponent(q)}&type=$_type&limit=$limit',
-        requireAuth: true,
-        forceRefresh: true,
-      );
+      // Topics come from /topics?q=; everything else from /search.
+      final results = await Future.wait([
+        wantContent
+            ? ApiService().get(
+                'search?q=${Uri.encodeQueryComponent(q)}&type=$_type&limit=$limit',
+                requireAuth: true,
+                forceRefresh: true,
+              )
+            : Future.value(<String, dynamic>{}),
+        wantTopics ? TopicService.search(q) : Future.value(<Topic>[]),
+      ]);
       if (!mounted || id != _requestId) return; // a newer search won
 
-      final data = Map<String, dynamic>.from(res);
+      final data = Map<String, dynamic>.from(results[0] as Map);
       List<T> parse<T>(String key, T Function(Map<String, dynamic>) f) =>
           (data[key] as List? ?? [])
               .map((e) => f(Map<String, dynamic>.from(e)))
@@ -133,10 +162,11 @@ class _SearchScreenState extends State<SearchScreen> {
       final sets = parse('sets', StudySet.fromJson);
       final posts = parse('posts', Post.fromJson);
       final users = parse('users', UserSummary.fromJson);
+      final topics = results[1] as List<Topic>;
 
       AppLogger.i(
-        'Results for "$q": ${sets.length} sets, ${posts.length} posts, '
-        '${users.length} people',
+        'Results for "$q": ${topics.length} topics, ${sets.length} sets, '
+        '${posts.length} posts, ${users.length} people',
         _tag,
       );
 
@@ -144,6 +174,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _sets = sets;
         _posts = posts;
         _users = users;
+        _topics = topics;
       });
     } catch (e) {
       AppLogger.e('Search "$q" failed: $e', tag: _tag);
@@ -169,6 +200,25 @@ class _SearchScreenState extends State<SearchScreen> {
         builder: (_) => UserProfileScreen(userId: userId, initialUser: user),
       ),
     );
+  }
+
+  void _openTopic(Topic t) {
+    AppLogger.i('Opening topic ${t.slug} from search', _tag);
+    FocusScope.of(context).unfocus();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PostsFeedScreen(initialTopic: t)),
+    );
+  }
+
+  static String _usage(Topic t) {
+    final parts = [
+      if (t.postsCount > 0)
+        '${t.postsCount} ${t.postsCount == 1 ? 'post' : 'posts'}',
+      if (t.setsCount > 0)
+        '${t.setsCount} ${t.setsCount == 1 ? 'set' : 'sets'}',
+    ];
+    return parts.isEmpty ? 'Nothing yet' : parts.join(' · ');
   }
 
   @override
@@ -213,7 +263,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               controller: _searchController,
                               focusNode: _searchFocusNode,
                               decoration: const InputDecoration(
-                                hintText: 'Search flashcards, posts, people...',
+                                hintText: 'Search flashcards, posts, people, #topics...',
                                 filled: false,
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
@@ -267,23 +317,37 @@ class _SearchScreenState extends State<SearchScreen> {
 
   // ---------------- Before typing ----------------
   Widget _buildEmptyHint() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final text = dark ? Colors.white : const Color(0xFF282E3E);
+
     return Column(
       children: [
-        // Body with bold, clear hint text
-        const Expanded(
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.0),
-              child: Text(
-                'Enter a topic or keyword\n\nHint: the more specific, the better!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  height: 1.4,
+        Expanded(
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+            children: [
+              // Explore topics
+              if (_popular.isNotEmpty) ...[
+                Text(
+                  'Explore topics',
+                  style: TextStyle(
+                    color: text,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in _popular.take(16))
+                      TopicChip(topic: t, onTap: () => _openTopic(t)),
+                  ],
+                ),
+              ],
+            ],
           ),
         ),
 
@@ -348,6 +412,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final text = dark ? Colors.white : const Color(0xFF282E3E);
     final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
+    final card = dark ? const Color(0xFF2E3856) : Colors.white;
+    final border = dark ? const Color(0xFF2E3856) : const Color(0xFFE3E6F0);
     const accent = Color(0xFF4255FF);
 
     // First search, nothing to show yet.
@@ -383,32 +449,36 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    Widget header(String title, String type, int count) => Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(
-                color: text,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+    Widget header(String title, String type, int count, {int? preview}) =>
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: text,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
-            ),
+              // A full preview means there may be more.
+              if (_type == 'all' && count >= (preview ?? _previewLimit))
+                TextButton(
+                  onPressed: () => _setType(type),
+                  child: const Text(
+                    'See all',
+                    style: TextStyle(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          // A full preview means there may be more.
-          if (_type == 'all' && count >= _previewLimit)
-            TextButton(
-              onPressed: () => _setType(type),
-              child: const Text(
-                'See all',
-                style: TextStyle(color: accent, fontWeight: FontWeight.w700),
-              ),
-            ),
-        ],
-      ),
-    );
+        );
 
     final showAll = _type == 'all';
 
@@ -416,6 +486,81 @@ class _SearchScreenState extends State<SearchScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
+        // Topics
+        if (_topics.isNotEmpty) ...[
+          if (showAll) ...[
+            header('Topics', 'topics', _topics.length, preview: _topicPreview),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in _topics.take(_topicPreview))
+                  TopicChip(topic: t, onTap: () => _openTopic(t)),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            for (final t in _topics)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                  color: card,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _openTopic(t),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: border, width: 1.5),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.tag_rounded, color: accent),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.hashtag,
+                                  style: TextStyle(
+                                    color: text,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _usage(t),
+                                  style: TextStyle(
+                                    color: subtext,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: subtext),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
+
         // People
         if (_users.isNotEmpty) ...[
           if (showAll) header('People', 'users', _users.length),

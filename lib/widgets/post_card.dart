@@ -1,10 +1,16 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/constants.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
+import '../services/api_service.dart';
+import '../screens/posts_feed_screen.dart';
+import 'report_sheet.dart';
+import 'topic_picker.dart';
 
 // ngrok serves an HTML warning page without this header.
 const _imgHeaders = {'ngrok-skip-browser-warning': 'true'};
@@ -47,7 +53,7 @@ class _PostColors {
 // =====================================================================
 // Post card
 // =====================================================================
-class PostCard extends StatelessWidget {
+class PostCard extends StatefulWidget {
   final Post post;
 
   /// Shown in the ⋯ menu when provided (owner-only actions).
@@ -85,8 +91,153 @@ class PostCard extends StatelessWidget {
     _ => Icons.public_rounded,
   };
 
-  void _openImage(BuildContext context) {
-    AppLogger.i('Opening image of post ${post.id}', 'PostCard');
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  static const _tag = 'PostCard';
+
+  late bool _liked;
+  late int _likes;
+  bool _busy = false;
+  bool _showHeart = false; // big heart pop on double-tap
+
+  Post get post => widget.post;
+
+  VoidCallback? get onAuthorTap => widget.onAuthorTap;
+
+  VoidCallback? get onEdit => widget.onEdit;
+
+  VoidCallback? get onDelete => widget.onDelete;
+
+  @override
+  void initState() {
+    super.initState();
+    _liked = post.likedByMe;
+    _likes = post.likesCount;
+  }
+
+  @override
+  void didUpdateWidget(PostCard old) {
+    super.didUpdateWidget(old);
+    // A refreshed/edited post from the server wins over local state.
+    if (old.post.likesCount != post.likesCount ||
+        old.post.likedByMe != post.likedByMe) {
+      _liked = post.likedByMe;
+      _likes = post.likesCount;
+    }
+  }
+
+  /// Optimistic like/unlike: the heart flips instantly, the server confirms,
+  /// and it flips back with a message if the request fails.
+  Future<void> _toggleLike({bool likeOnly = false}) async {
+    if (_busy) return;
+    if (likeOnly && _liked) return; // double-tap never unlikes
+
+    final wasLiked = _liked;
+    final wasCount = _likes;
+    final nowLiked = !wasLiked;
+
+    HapticFeedback.lightImpact();
+    setState(() {
+      _busy = true;
+      _liked = nowLiked;
+      _likes = nowLiked ? wasCount + 1 : (wasCount > 0 ? wasCount - 1 : 0);
+    });
+    AppLogger.i('${nowLiked ? "Like" : "Unlike"} post ${post.id}', _tag);
+
+    try {
+      final res = nowLiked
+          ? await ApiService().post(
+              'posts/${post.id}/like',
+              {},
+              requireAuth: true,
+            )
+          : await ApiService().delete(
+              'posts/${post.id}/like',
+              requireAuth: true,
+            );
+
+      // Sync with the server's real numbers (others may have liked too).
+      final data = Map<String, dynamic>.from(res);
+      if (!mounted) return;
+      setState(() {
+        _liked = data['liked'] == true;
+        _likes = (data['likes_count'] as num?)?.toInt() ?? _likes;
+      });
+    } catch (e) {
+      AppLogger.e('Like toggle failed for post ${post.id}: $e', tag: _tag);
+      if (!mounted) return;
+      setState(() {
+        _liked = wasLiked;
+        _likes = wasCount;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't update like. Try again.")),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Public link to this post (a web page with a preview for social apps).
+  String get _shareUrl => '${Constants.baseUrl}/p/${post.id}';
+
+  /// "Only me" posts have no public page, so they can't be shared.
+  bool get _canShare => post.visibleTo != 'just_me';
+
+  Future<void> _share(BuildContext buttonContext) async {
+    final name = post.user?.name ?? 'Someone';
+    final body = (post.body ?? '').trim();
+    final excerpt = body.length > 120 ? '${body.substring(0, 120)}…' : body;
+
+    final text = [
+      if (excerpt.isNotEmpty) '"$excerpt"',
+      '$name on Ilays',
+      _shareUrl,
+    ].join('\n');
+
+    // iPad needs to know where the share popover should point.
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+
+    AppLogger.i('Sharing post ${post.id}', _tag);
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: '$name on Ilays',
+          sharePositionOrigin: origin,
+        ),
+      );
+      AppLogger.i('Share post ${post.id}: ${result.status.name}', _tag);
+    } catch (e) {
+      AppLogger.e('Share failed for post ${post.id}: $e', tag: _tag);
+      if (!mounted) return;
+      // Fallback: at least put the link on the clipboard.
+      await Clipboard.setData(ClipboardData(text: _shareUrl));
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Link copied to clipboard')));
+    }
+  }
+
+  void _doubleTapLike() {
+    setState(() => _showHeart = true);
+    Future.delayed(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _showHeart = false);
+    });
+    _toggleLike(likeOnly: true);
+  }
+
+  String _heroTag(int i) => 'post-image-${post.id}-$i';
+
+  void _openImage(BuildContext context, int index) {
+    AppLogger.i('Opening image ${index + 1} of post ${post.id}', 'PostCard');
     Navigator.push(
       context,
       PageRouteBuilder(
@@ -95,8 +246,11 @@ class PostCard extends StatelessWidget {
         transitionDuration: const Duration(milliseconds: 250),
         reverseTransitionDuration: const Duration(milliseconds: 200),
         pageBuilder: (_, __, ___) => ImageViewerScreen(
-          imageUrl: post.imageUrl!,
-          heroTag: 'post-image-${post.id}',
+          imageUrls: post.imageUrls,
+          heroTags: [
+            for (var i = 0; i < post.imageUrls.length; i++) _heroTag(i),
+          ],
+          initialIndex: index,
         ),
         transitionsBuilder: (_, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),
@@ -104,24 +258,52 @@ class PostCard extends StatelessWidget {
     );
   }
 
+  /// Short relative time for the header: "now", "5m", "2h", "3d", "12 Sep".
+  static String _shortAgo(DateTime? d) {
+    if (d == null) return '';
+    final diff = DateTime.now().difference(d.toLocal());
+    if (diff.inMinutes < 1) return 'now';
+    if (diff.inHours < 1) return '${diff.inMinutes}m';
+    if (diff.inDays < 1) return '${diff.inHours}h';
+    if (diff.inDays < 7) return '${diff.inDays}d';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final l = d.toLocal();
+    return '${l.day} ${months[l.month - 1]}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = _PostColors.of(context);
     final name = post.user?.name ?? 'You';
+    final hasText = (post.body ?? '').isNotEmpty;
+    final hasImage = post.imageUrls.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border, width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ---- Header ----
+          // ---- Header: avatar · name · time · visibility · menu ----
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 4, 0),
+            padding: const EdgeInsets.fromLTRB(14, 12, 2, 0),
             child: Row(
               children: [
                 Expanded(
@@ -130,8 +312,8 @@ class PostCard extends StatelessWidget {
                     onTap: onAuthorTap,
                     child: Row(
                       children: [
-                        UserAvatar(user: post.user),
-                        const SizedBox(width: 10),
+                        UserAvatar(user: post.user, radius: 20),
+                        const SizedBox(width: 11),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,44 +326,41 @@ class PostCard extends StatelessWidget {
                                   color: c.text,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
+                                  letterSpacing: -0.1,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Row(
                                 children: [
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    size: 12,
-                                    color: c.subtext,
-                                  ),
-                                  const SizedBox(width: 4),
                                   Text(
-                                    ago(post.createdAt),
+                                    _shortAgo(post.createdAt),
                                     style: TextStyle(
                                       color: c.subtext,
-                                      fontSize: 12,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  Text(
-                                    '  ·  ',
-                                    style: TextStyle(
-                                      color: c.subtext,
-                                      fontSize: 12,
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                    child: Container(
+                                      width: 3,
+                                      height: 3,
+                                      decoration: BoxDecoration(
+                                        color: c.subtext,
+                                        shape: BoxShape.circle,
+                                      ),
                                     ),
                                   ),
-                                  Icon(
-                                    visibilityIcon(post.visibleTo),
-                                    size: 13,
-                                    color: c.subtext,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    PostVisibility.label(post.visibleTo),
-                                    style: TextStyle(
+                                  Tooltip(
+                                    message: PostVisibility.label(
+                                      post.visibleTo,
+                                    ),
+                                    child: Icon(
+                                      PostCard.visibilityIcon(post.visibleTo),
+                                      size: 13,
                                       color: c.subtext,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -199,71 +378,397 @@ class PostCard extends StatelessWidget {
           ),
 
           // ---- Text ----
-          if ((post.body ?? '').isNotEmpty)
+          if (hasText)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
               child: _ExpandableText(text: post.body!, color: c.text),
             ),
 
-          // ---- Image (fixed height, tap for full) ----
-          if (post.imageUrl != null)
+          // ---- Topic tags: tap one to see all posts on that topic ----
+          if (post.topics.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
-              child: GestureDetector(
-                onTap: () => _openImage(context),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Stack(
-                    children: [
-                      Hero(
-                        tag: 'post-image-${post.id}',
-                        child: CachedNetworkImage(
-                          imageUrl: post.imageUrl!,
-                          httpHeaders: _imgHeaders,
-                          height: imageHeight,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          fadeInDuration: const Duration(milliseconds: 250),
-                          // Decode small for the feed — faster, less memory.
-                          memCacheWidth: 900,
-                          placeholder: (_, __) =>
-                              const ImageSkeleton(height: imageHeight),
-                          errorWidget: (_, url, error) {
-                            AppLogger.w(
-                              'Post ${post.id} image failed: $url -> $error',
-                              'PostCard',
-                            );
-                            return _ImageError(height: imageHeight);
-                          },
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in post.topics)
+                    TopicChip(
+                      topic: t,
+                      compact: true,
+                      onTap: () {
+                        AppLogger.i(
+                          'Topic ${t.slug} tapped on post ${post.id}',
+                          _tag,
+                        );
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PostsFeedScreen(initialTopic: t),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+
+          // ---- Images: edge to edge; 1 image or a swipeable gallery ----
+          if (hasImage)
+            Padding(
+              padding: EdgeInsets.only(top: hasText ? 12 : 10),
+              child: Stack(
+                children: [
+                  _PostGallery(
+                    postId: post.id,
+                    urls: post.imageUrls,
+                    heroTag: _heroTag,
+                    onTap: (i) => _openImage(context, i),
+                    onDoubleTap: _doubleTapLike,
+                  ),
+                  // Heart pop on double-tap
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Center(
+                        child: AnimatedScale(
+                          scale: _showHeart ? 1.0 : 0.4,
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutBack,
+                          child: AnimatedOpacity(
+                            opacity: _showHeart ? 1 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: const Icon(
+                              Icons.favorite_rounded,
+                              color: Colors.white,
+                              size: 90,
+                              shadows: [
+                                Shadow(blurRadius: 16, color: Colors.black38),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      // "Tap to expand" hint
-                      Positioned(
-                        right: 10,
-                        bottom: 10,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Icon(
-                            Icons.open_in_full_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          // ---- Actions ----
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+            child: Row(
+              children: [
+                _LikeButton(
+                  liked: _liked,
+                  count: _likes,
+                  onTap: () => _toggleLike(),
+                ),
+                const SizedBox(width: 8),
+                if (_canShare)
+                  // Builder: gives the share sheet this button's position.
+                  Builder(
+                    builder: (btnCtx) => _ActionChip(
+                      icon: Icons.ios_share_rounded,
+                      label: 'Share',
+                      onTap: () => _share(btnCtx),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---- Post images: single image, or swipe gallery with dots + "1/3" ----
+class _PostGallery extends StatefulWidget {
+  final int postId;
+  final List<String> urls;
+  final String Function(int index) heroTag;
+  final void Function(int index) onTap;
+  final VoidCallback onDoubleTap;
+
+  const _PostGallery({
+    required this.postId,
+    required this.urls,
+    required this.heroTag,
+    required this.onTap,
+    required this.onDoubleTap,
+  });
+
+  @override
+  State<_PostGallery> createState() => _PostGalleryState();
+}
+
+class _PostGalleryState extends State<_PostGallery> {
+  int _page = 0;
+
+  Widget _image(int i) {
+    return Hero(
+      tag: widget.heroTag(i),
+      child: CachedNetworkImage(
+        imageUrl: widget.urls[i],
+        httpHeaders: _imgHeaders,
+        height: PostCard.imageHeight,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        fadeInDuration: const Duration(milliseconds: 250),
+        // Decode small for the feed — faster, less memory.
+        memCacheWidth: 900,
+        placeholder: (_, __) =>
+            const ImageSkeleton(height: PostCard.imageHeight),
+        errorWidget: (_, url, error) {
+          AppLogger.w(
+            'Post ${widget.postId} image $i failed: $url -> $error',
+            'PostCard',
+          );
+          return const _ImageError(height: PostCard.imageHeight);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final many = widget.urls.length > 1;
+
+    return SizedBox(
+      height: PostCard.imageHeight,
+      child: Stack(
+        children: [
+          if (!many)
+            GestureDetector(
+              onTap: () => widget.onTap(0),
+              onDoubleTap: widget.onDoubleTap,
+              child: _image(0),
+            )
+          else
+            PageView.builder(
+              itemCount: widget.urls.length,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (_, i) => GestureDetector(
+                onTap: () => widget.onTap(i),
+                onDoubleTap: widget.onDoubleTap,
+                child: _image(i),
+              ),
+            ),
+
+          // "2/4" counter
+          if (many)
+            Positioned(
+              right: 10,
+              top: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${_page + 1}/${widget.urls.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            )
+          else
+            // Subtle "expand" hint on single images
+            Positioned(
+              right: 10,
+              top: 10,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.open_in_full_rounded,
+                    size: 14,
+                    color: Colors.white,
                   ),
                 ),
               ),
             ),
 
-          const SizedBox(height: 14),
+          // Page dots
+          if (many)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 10,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < widget.urls.length; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == _page ? 16 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == _page
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+}
+
+// ---- Pill action (Share, …) ----
+class _ActionChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ActionChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _PostColors.of(context);
+
+    return Material(
+      color: c.skeleton.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: c.text, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: c.text,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---- Like pill: turns red-tinted when liked, count slides in ----
+class _LikeButton extends StatelessWidget {
+  final bool liked;
+  final int count;
+  final VoidCallback onTap;
+
+  const _LikeButton({
+    required this.liked,
+    required this.count,
+    required this.onTap,
+  });
+
+  static const _red = Color(0xFFFF4D67);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _PostColors.of(context);
+    final fg = liked ? _red : c.text;
+    final bg = liked
+        ? _red.withValues(alpha: 0.12)
+        : c.skeleton.withValues(alpha: 0.6);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(30),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Little bounce each time the state flips.
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, anim) => ScaleTransition(
+                    scale: Tween<double>(begin: 0.5, end: 1).animate(
+                      CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
+                    ),
+                    child: child,
+                  ),
+                  child: Icon(
+                    liked
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    key: ValueKey(liked),
+                    color: fg,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                // Count rolls up/down when it changes.
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  transitionBuilder: (child, anim) => SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.4),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
+                  child: Text(
+                    count == 0 ? 'Like' : _compact(count),
+                    key: ValueKey(count),
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 999 -> "999", 1200 -> "1.2k", 15300 -> "15k".
+  static String _compact(int n) {
+    if (n < 1000) return '$n';
+    if (n < 10000) {
+      final k = (n / 1000).toStringAsFixed(1);
+      return '${k.endsWith('.0') ? k.substring(0, k.length - 2) : k}k';
+    }
+    return '${n ~/ 1000}k';
   }
 }
 
@@ -280,9 +785,8 @@ class _PostMenu extends StatelessWidget {
     final c = _PostColors.of(context);
     final hasText = (post.body ?? '').isNotEmpty;
 
-    if (onEdit == null && onDelete == null && !hasText) {
-      return const SizedBox(height: 48);
-    }
+    // Owner actions present = it's your post; otherwise you can report it.
+    final isMine = onEdit != null || onDelete != null;
 
     PopupMenuItem<String> item(
       String value,
@@ -312,6 +816,15 @@ class _PostMenu extends StatelessWidget {
             onEdit?.call();
           case 'delete':
             onDelete?.call();
+          case 'report':
+            showReportSheet(context, type: ReportTarget.post, id: post.id);
+          case 'link':
+            Clipboard.setData(
+              ClipboardData(text: '${Constants.baseUrl}/p/${post.id}'),
+            );
+            AppLogger.i('Copied link of post ${post.id}', 'PostCard');
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('Link copied')));
           case 'copy':
             Clipboard.setData(ClipboardData(text: post.body!));
             AppLogger.i('Copied text of post ${post.id}', 'PostCard');
@@ -321,12 +834,21 @@ class _PostMenu extends StatelessWidget {
       },
       itemBuilder: (_) => [
         if (onEdit != null) item('edit', Icons.edit_outlined, 'Edit post'),
+        if (post.visibleTo != 'just_me')
+          item('link', Icons.link_rounded, 'Copy link'),
         if (hasText) item('copy', Icons.copy_rounded, 'Copy text'),
         if (onDelete != null)
           item(
             'delete',
             Icons.delete_outline_rounded,
             'Delete post',
+            color: Colors.redAccent,
+          ),
+        if (!isMine)
+          item(
+            'report',
+            Icons.flag_outlined,
+            'Report post',
             color: Colors.redAccent,
           ),
       ],
@@ -552,7 +1074,7 @@ class PostCardSkeleton extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border, width: 1.5),
       ),
       child: Column(
@@ -610,13 +1132,15 @@ class PostCardSkeleton extends StatelessWidget {
 // Full-screen image viewer (pinch to zoom, drag down to close)
 // =====================================================================
 class ImageViewerScreen extends StatefulWidget {
-  final String imageUrl;
-  final String heroTag;
+  final List<String> imageUrls;
+  final List<String> heroTags;
+  final int initialIndex;
 
   const ImageViewerScreen({
     super.key,
-    required this.imageUrl,
-    required this.heroTag,
+    required this.imageUrls,
+    required this.heroTags,
+    this.initialIndex = 0,
   });
 
   @override
@@ -624,14 +1148,21 @@ class ImageViewerScreen extends StatefulWidget {
 }
 
 class _ImageViewerScreenState extends State<ImageViewerScreen> {
-  final _zoom = TransformationController();
+  late final PageController _pages;
+  late int _index;
+  bool _zoomed = false; // lock swiping between photos while zoomed
   double _dragY = 0;
 
-  bool get _zoomedIn => _zoom.value.getMaxScaleOnAxis() > 1.01;
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+    _pages = PageController(initialPage: widget.initialIndex);
+  }
 
   @override
   void dispose() {
-    _zoom.dispose();
+    _pages.dispose();
     super.dispose();
   }
 
@@ -647,6 +1178,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
   @override
   Widget build(BuildContext context) {
     final opacity = (1 - _dragY.abs() / 400).clamp(0.3, 1.0);
+    final many = widget.imageUrls.length > 1;
 
     return Scaffold(
       backgroundColor: Colors.black.withValues(alpha: opacity),
@@ -654,67 +1186,142 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
         children: [
           GestureDetector(
             // Drag-to-dismiss only when not zoomed in.
-            onVerticalDragUpdate: _zoomedIn
+            onVerticalDragUpdate: _zoomed
                 ? null
                 : (d) => setState(() => _dragY += d.delta.dy),
-            onVerticalDragEnd: _zoomedIn ? null : _onDragEnd,
+            onVerticalDragEnd: _zoomed ? null : _onDragEnd,
             child: Transform.translate(
               offset: Offset(0, _dragY),
-              child: InteractiveViewer(
-                transformationController: _zoom,
-                minScale: 1,
-                maxScale: 4,
-                onInteractionEnd: (_) => setState(() {}),
-                child: Center(
-                  child: Hero(
-                    tag: widget.heroTag,
-                    child: CachedNetworkImage(
-                      imageUrl: widget.imageUrl,
-                      httpHeaders: _imgHeaders,
-                      fit: BoxFit.contain,
-                      // The feed already cached this URL, so the thumbnail
-                      // shows instantly while the full-size decode finishes.
-                      placeholder: (_, url) => CachedNetworkImage(
-                        imageUrl: url,
-                        httpHeaders: _imgHeaders,
-                        memCacheWidth: 900,
-                        fit: BoxFit.contain,
-                        placeholder: (_, __) => const SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      errorWidget: (_, __, ___) => const Icon(
-                        Icons.broken_image_outlined,
-                        color: Colors.white54,
-                        size: 48,
-                      ),
-                    ),
-                  ),
+              child: PageView.builder(
+                controller: _pages,
+                physics: _zoomed
+                    ? const NeverScrollableScrollPhysics()
+                    : const PageScrollPhysics(),
+                itemCount: widget.imageUrls.length,
+                onPageChanged: (i) => setState(() {
+                  _index = i;
+                  _zoomed = false;
+                }),
+                itemBuilder: (_, i) => _ZoomableImage(
+                  url: widget.imageUrls[i],
+                  heroTag: widget.heroTags[i],
+                  onZoomChanged: (z) {
+                    if (z != _zoomed) setState(() => _zoomed = z);
+                  },
                 ),
               ),
             ),
           ),
 
-          // Close button
+          // Close button + counter
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Material(
-                color: Colors.black45,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
-                ),
+              child: Row(
+                children: [
+                  Material(
+                    color: Colors.black45,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (many)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black45,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${_index + 1} / ${widget.imageUrls.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One pinch-to-zoom photo inside the viewer.
+class _ZoomableImage extends StatefulWidget {
+  final String url;
+  final String heroTag;
+  final ValueChanged<bool> onZoomChanged;
+
+  const _ZoomableImage({
+    required this.url,
+    required this.heroTag,
+    required this.onZoomChanged,
+  });
+
+  @override
+  State<_ZoomableImage> createState() => _ZoomableImageState();
+}
+
+class _ZoomableImageState extends State<_ZoomableImage> {
+  final _zoom = TransformationController();
+
+  @override
+  void dispose() {
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      transformationController: _zoom,
+      minScale: 1,
+      maxScale: 4,
+      onInteractionEnd: (_) =>
+          widget.onZoomChanged(_zoom.value.getMaxScaleOnAxis() > 1.01),
+      child: Center(
+        child: Hero(
+          tag: widget.heroTag,
+          child: CachedNetworkImage(
+            imageUrl: widget.url,
+            httpHeaders: _imgHeaders,
+            fit: BoxFit.contain,
+            // The feed already cached this URL, so the thumbnail shows
+            // instantly while the full-size decode finishes.
+            placeholder: (_, url) => CachedNetworkImage(
+              imageUrl: url,
+              httpHeaders: _imgHeaders,
+              memCacheWidth: 900,
+              fit: BoxFit.contain,
+              placeholder: (_, __) => const SizedBox(
+                width: 36,
+                height: 36,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            errorWidget: (_, __, ___) => const Icon(
+              Icons.broken_image_outlined,
+              color: Colors.white54,
+              size: 48,
+            ),
+          ),
+        ),
       ),
     );
   }

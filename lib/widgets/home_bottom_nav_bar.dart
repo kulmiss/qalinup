@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
 
+/// Quizlet-style bottom navigation: flat, thin top border, icon + small
+/// label, brand blue when selected (white in dark mode), grey otherwise.
 class HomeBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -12,122 +14,44 @@ class HomeBottomNavBar extends StatelessWidget {
     required this.onDestinationSelected,
   });
 
-  void _showAddBottomSheet(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+  static const _accent = Color(0xFF4255FF);
+
+  // ---------------- "Create" sheet ----------------
+
+  void _showCreateSheet(BuildContext context) {
+    final theme = Theme.of(context);
 
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
-      // Forces it above Scaffold & BottomNavigationBar
+      // above the Scaffold & this bar
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).cardColor,
+      showDragHandle: true,
+      backgroundColor: theme.cardTheme.color ?? theme.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (BuildContext context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: 20.0,
-              horizontal: 16.0,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Drag handle
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Flashcard Set Button
-                _buildActionButton(
-                  context: context,
-                  isDarkMode: isDarkMode,
-                  icon: Icons.style_rounded,
-                  title: 'Flashcard Set',
-                  onTap: () {
-                    Navigator.pop(
-                      context,
-                    ); // Close the bottom sheet or drawer first
-                    Navigator.pushNamed(context, AppRoutes.createSet);
-                  },
-                ),
-
-                const SizedBox(height: 12),
-
-                // Post Button
-                _buildActionButton(
-                  context: context,
-                  isDarkMode: isDarkMode,
-                  icon: Icons.post_add_rounded,
-                  title: 'Post',
-                  onTap: () {
-                    Navigator.pop(
-                      context,
-                    ); // Close the bottom sheet or drawer first
-                    Navigator.pushNamed(context, AppRoutes.createPost);
-
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // Helper widget to create a consistent, styled clickable button card without borders
-  Widget _buildActionButton({
-    required BuildContext context,
-    required bool isDarkMode,
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-          decoration: BoxDecoration(
-            color: isDarkMode
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.grey.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(16),
-            // Border removed here
-          ),
-          child: Row(
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: Colors.amber, size: 24),
+              _CreateRow(
+                icon: Icons.style_outlined,
+                title: 'Flashcard set',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, AppRoutes.createSet);
+                },
               ),
-              const SizedBox(width: 16),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: Colors.grey,
+              _CreateRow(
+                icon: Icons.edit_note_rounded,
+                title: 'Post',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, AppRoutes.createPost);
+                },
               ),
             ],
           ),
@@ -136,67 +60,94 @@ class HomeBottomNavBar extends StatelessWidget {
     );
   }
 
+  // ---------------- Bar ----------------
+
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
 
-    return SafeArea(
-      top: false,
-      bottom: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: isDarkMode
-                ? Colors.white.withValues(alpha: 0.1)
-                : Colors.black.withValues(alpha: 0.1),
-          ),
-          NavigationBarTheme(
-            data: NavigationBarThemeData(
-              indicatorColor: Colors.transparent,
-              iconTheme: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.selected)) {
-                  return const IconThemeData(color: Colors.amber, size: 34);
-                }
-                return const IconThemeData(color: Colors.grey, size: 30);
-              }),
-              labelTextStyle: WidgetStateProperty.all(
-                const TextStyle(fontSize: 0, color: Colors.transparent),
+    final bg = theme.scaffoldBackgroundColor;
+    final border = dark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.08);
+    final selected = dark ? Colors.white : _accent;
+    final idle = dark ? const Color(0xFF8A8FB0) : const Color(0xFF9CA3AF);
+
+    Widget item(int index, IconData icon, String tooltip) {
+      final isSel = index == currentIndex && index != 1; // Create never "sticks"
+
+      return Expanded(
+        child: Tooltip(
+          message: tooltip,
+          child: InkResponse(
+            onTap: () => index == 1
+                ? _showCreateSheet(context)
+                : onDestinationSelected(index),
+            radius: 34,
+            highlightColor: Colors.transparent,
+            child: SizedBox.expand(
+              child: Icon(
+                icon,
+                size: 36, // huge
+                color: isSel ? selected : idle,
               ),
             ),
-            child: NavigationBar(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              selectedIndex: currentIndex,
-              onDestinationSelected: (index) {
-                if (index == 1) {
-                  _showAddBottomSheet(context);
-                } else {
-                  onDestinationSelected(index);
-                }
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_rounded),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: '',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.add_circle_outline_rounded),
-                  selectedIcon: Icon(Icons.add_circle_outline_rounded),
-                  label: '',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.folder_rounded),
-                  selectedIcon: Icon(Icons.folder_rounded),
-                  label: '',
-                ),
-              ],
-            ),
           ),
-        ],
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(top: BorderSide(color: border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 74,
+          child: Row(
+            children: [
+              item(0, Icons.home_outlined, 'Home'),
+              item(1, Icons.add, 'Create'),
+              item(2, Icons.folder_copy_outlined, 'Library'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row in the Create sheet: icon, title — flat, like Quizlet's.
+class _CreateRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const _CreateRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListTile(
+      onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: Icon(icon, color: scheme.onSurface, size: 26),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: scheme.onSurface,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

@@ -857,7 +857,10 @@ class _StudySetCard extends StatelessWidget {
           AppLogger.i('Opening study set ${set.id}', 'StudySetCard');
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => StudySetDetailScreen(set: set)),
+            MaterialPageRoute(
+              // Your own set: no "report" button.
+              builder: (_) => StudySetDetailScreen(set: set, canReport: false),
+            ),
           );
         },
         child: Container(

@@ -36,6 +36,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   // Top sections (from GET /home)
   List<StudySet> _jumpBackIn = [];
+  List<StudySet> _othersStudying = [];
   List<StudySet> _popularSets = [];
   List<_Creator> _creators = [];
 
@@ -82,6 +83,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         .toList();
 
     final jump = sets('jump_back_in');
+    final studying = sets('others_studying');
     final popular = sets('popular_sets');
     final creators = (data['creators'] as List? ?? []).map((e) {
       final m = Map<String, dynamic>.from(e);
@@ -89,7 +91,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }).toList();
 
     AppLogger.i(
-      'Home sections: jump ${jump.length}, popular ${popular.length}, '
+      'Home sections: jump ${jump.length}, studying ${studying.length}, '
+      'popular ${popular.length}, '
       'creators ${creators.length}',
       _tag,
     );
@@ -97,6 +100,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     if (!mounted) return;
     setState(() {
       _jumpBackIn = jump;
+      _othersStudying = studying;
       _popularSets = popular;
       _creators = creators;
     });
@@ -334,6 +338,21 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           ),
         ],
 
+        if (_othersStudying.isNotEmpty) ...[
+          _SectionTitle('What others are studying', c),
+          _Carousel(
+            height: 156,
+            children: [
+              for (final s in _othersStudying)
+                _StudyingTile(
+                  set: s,
+                  onTap: () => _openSet(s),
+                  onAuthorTap: () => _openProfile(s.user, s.userId),
+                ),
+            ],
+          ),
+        ],
+
         if (_popularSets.isNotEmpty) ...[
           _SectionTitle('Popular flashcard sets', c),
           _Carousel(
@@ -452,22 +471,15 @@ class _HomeColors {
   const _HomeColors(this.bg, this.card, this.text, this.subtext, this.border);
 
   static _HomeColors of(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return dark
-        ? const _HomeColors(
-            Color(0xFF0A092D),
-            Color(0xFF2E3856),
-            Colors.white,
-            Color(0xFFB6BAD4),
-            Color(0xFF2E3856),
-          )
-        : const _HomeColors(
-            Color(0xFFF6F7FB),
-            Colors.white,
-            Color(0xFF282E3E),
-            Color(0xFF586380),
-            Color(0xFFE3E6F0),
-          );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return _HomeColors(
+      theme.scaffoldBackgroundColor, // bg
+      theme.cardTheme.color ?? scheme.surface, // card
+      scheme.onSurface, // text
+      theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant, // subtext
+      theme.dividerTheme.color ?? scheme.outlineVariant, // border
+    );
   }
 }
 
@@ -776,6 +788,103 @@ class _PostsBanner extends StatelessWidget {
                   ),
                 ),
                 Icon(Icons.chevron_right_rounded, color: c.subtext),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "What others are studying" card: study icon, title, term count, author.
+class _StudyingTile extends StatelessWidget {
+  final StudySet set;
+  final VoidCallback onTap;
+  final VoidCallback onAuthorTap;
+
+  const _StudyingTile({
+    required this.set,
+    required this.onTap,
+    required this.onAuthorTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _HomeColors.of(context);
+    final terms =
+        '${set.flashcardsCount} ${set.flashcardsCount == 1 ? 'term' : 'terms'}';
+
+    return SizedBox(
+      width: 210,
+      child: Material(
+        color: c.card,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.border, width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Study icon
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: _accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.menu_book_rounded,
+                    color: _accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Title
+                Text(
+                  set.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+                const Spacer(),
+
+                // Terms · by author
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onAuthorTap,
+                  child: Row(
+                    children: [
+                      UserAvatar(user: set.user, radius: 9),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '$terms · ${set.authorName ?? 'Unknown'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: c.subtext,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

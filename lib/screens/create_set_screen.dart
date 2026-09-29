@@ -4,7 +4,11 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import '../Utils/app_logger.dart';
 import '../dialogs/set_options_dialog.dart';
 import '../models/study_set.dart';
+import '../models/topic.dart';
 import '../services/api_service.dart';
+import '../services/topic_service.dart';
+import '../widgets/custom_app_bar.dart';
+import '../widgets/topic_picker.dart';
 
 /// Returned via Navigator.pop when a set was deleted from the editor.
 class SetDeleted {
@@ -37,6 +41,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   String _editableBy = 'Just me';
   bool _loadingCards = false;
 
+  /// Topic tags (#Biology, #ExamTips, …).
+  List<Topic> _topics = [];
+
   final List<FlashcardItem> _cards = [];
 
   bool get _isEdit => widget.set != null;
@@ -54,6 +61,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   @override
   void initState() {
     super.initState();
+    TopicService.popular(); // warm the list so the picker opens instantly
 
     final set = widget.set;
     if (set == null) {
@@ -70,6 +78,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
     _visibleTo = _toLabel(set.visibleTo);
     _editableBy = _toLabel(set.editableBy);
+    _topics = [...set.topics];
 
     if (set.flashcards.isNotEmpty) {
       _fillCards(set.flashcards);
@@ -111,6 +120,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       if (!mounted) return;
       setState(() {
         _fillCards(full.flashcards);
+        // Latest topics too, in case the list copy was stale.
+        _topics = [...full.topics];
         _loadingCards = false;
       });
     } catch (e) {
@@ -168,6 +179,18 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     });
   }
 
+  Future<void> _pickTopics() async {
+    final picked = await showTopicPicker(
+      context,
+      selected: _topics,
+      max: TopicService.maxPerPost,
+    );
+    if (picked != null && mounted) {
+      AppLogger.i('Topics set: ${picked.map((x) => x.slug).join(",")}', _tag);
+      setState(() => _topics = picked);
+    }
+  }
+
   Future<void> _saveSet() async {
     if (_loadingCards) return;
     if (!_formKey.currentState!.validate()) return;
@@ -198,11 +221,16 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       'visible_to': _toApi(_visibleTo),
       'editable_by': _toApi(_editableBy),
       'flashcards': flashcards,
+      // Names, not ids: the server creates topics that don't exist yet.
+      // Always sent, so removing every topic also works on edit.
+      'topics_sent': true,
+      'topics': [for (final t in _topics) t.name],
     };
 
     AppLogger.i(
       '${_isEdit ? "Updating set ${widget.set!.id}" : "Creating set"} '
-      '(${flashcards.length} cards, visible_to: ${body['visible_to']})',
+      '(${flashcards.length} cards, visible_to: ${body['visible_to']}, '
+      'topics: ${_topics.map((x) => x.slug).join(",")})',
       _tag,
     );
 
@@ -354,31 +382,33 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isDarkMode = theme.brightness == Brightness.dark;
-    const brandColor = Color(0xFF1F1D8B);
+    final bg = theme.scaffoldBackgroundColor;
+    // Accent for headings/links; follows the theme now that the bar isn't blue.
+    final accent = isDarkMode ? Colors.white70 : scheme.primary;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text(
-          _isEdit ? 'Edit Study Set' : 'Create Study Set',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: isDarkMode
-            ? theme.appBarTheme.backgroundColor
-            : brandColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: _loadingCards ? null : _openSetOptionsDialog,
+      backgroundColor: bg,
+      appBar: CustomAppBar(
+        backgroundColor: bg,
+        showBackButton: true,
+        title: Text(_isEdit ? 'Edit Study Set' : 'Create Study Set'),
+        trailing: [
+          AppBarCircularButton(
+            icon: Icons.settings_outlined,
+            iconSize: 20,
             tooltip: 'Set Options',
+            onPressed: _loadingCards ? null : _openSetOptionsDialog,
           ),
-          IconButton(
-            icon: const Icon(Icons.check_rounded),
-            onPressed: _loadingCards ? null : _saveSet,
+          AppBarCircularButton(
+            icon: Icons.check_rounded,
+            iconSize: 22,
             tooltip: 'Save Set',
+            // Save stands out in the brand colour.
+            color: scheme.primary,
+            dim: 0.12,
+            onPressed: _loadingCards ? null : _saveSet,
           ),
         ],
       ),
@@ -389,7 +419,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               child: CustomScrollView(
                 controller: _scrollController,
                 slivers: [
-                  // ── Title + Description section ────────────────────────
+                  // ── Title + Description + Topics ───────────────────────
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     sliver: SliverToBoxAdapter(
@@ -431,9 +461,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                 icon: const Icon(Icons.add_rounded, size: 18),
                                 label: const Text('Add description'),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: isDarkMode
-                                      ? Colors.white70
-                                      : brandColor,
+                                  foregroundColor: accent,
                                   padding: EdgeInsets.zero,
                                   alignment: Alignment.centerLeft,
                                 ),
@@ -462,6 +490,46 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                 maxLines: 2,
                               ),
                             ],
+
+                            // ---- Topics ----
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                for (final t in _topics)
+                                  TopicChip(
+                                    topic: t,
+                                    selected: true,
+                                    compact: true,
+                                    onTap: _pickTopics,
+                                  ),
+                                ActionChip(
+                                  onPressed: _pickTopics,
+                                  avatar: Icon(
+                                    Icons.tag_rounded,
+                                    size: 16,
+                                    color: scheme.primary,
+                                  ),
+                                  label: Text(
+                                    _topics.isEmpty ? 'Add topics' : 'Edit',
+                                  ),
+                                  labelStyle: TextStyle(
+                                    color: scheme.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                  backgroundColor: scheme.primary.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  side: BorderSide.none,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -477,7 +545,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDarkMode ? Colors.white70 : brandColor,
+                          color: accent,
                         ),
                       ),
                     ),
@@ -582,8 +650,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
           ? null
           : FloatingActionButton(
               onPressed: _addCard,
-              backgroundColor: Colors.blueAccent,
-              foregroundColor: Colors.white,
+              backgroundColor: scheme.primary,
+              foregroundColor: scheme.onPrimary,
               elevation: 4,
               tooltip: 'Add Card',
               child: const Icon(Icons.add_rounded, size: 28),

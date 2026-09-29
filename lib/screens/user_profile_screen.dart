@@ -5,6 +5,7 @@ import '../models/post.dart';
 import '../models/study_set.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
+import '../widgets/custom_app_bar.dart';
 import '../widgets/feed_set_card.dart';
 import '../widgets/post_card.dart';
 
@@ -74,12 +75,17 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = dark ? const Color(0xFF0A092D) : const Color(0xFFF6F7FB);
-    final text = dark ? Colors.white : const Color(0xFF282E3E);
-    final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
-    final track = dark ? const Color(0xFF2E3856) : const Color(0xFFE3E6F0);
-    final tabBorder = dark ? Colors.white : const Color(0xFF4255FF);
+    // Everything comes from AppTheme, so the screen follows light/dark.
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final bg = theme.scaffoldBackgroundColor;
+    final text = scheme.onSurface;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final track = theme.cardTheme.color ?? scheme.surfaceContainerHigh;
+    final tabBorder = isDark ? Colors.white : scheme.primary;
     final anim = _tabs.animation!;
 
     Widget stat(int? value, String label) => Column(
@@ -105,12 +111,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
     return Scaffold(
       backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: bg,
-        foregroundColor: text,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
+      appBar: CustomAppBar(backgroundColor: bg, showBackButton: true),
       body: Column(
         children: [
           // ---- Header ----
@@ -263,7 +264,12 @@ class _UserListState<T> extends State<_UserList<T>>
         'Loaded ${list.length} from ${widget.endpoint}',
         'UserProfileScreen',
       );
-      if (mounted) setState(() => _items = list);
+      if (mounted) {
+        setState(() {
+          _items = list;
+          _error = null; // a successful pull clears an earlier error
+        });
+      }
     } catch (e) {
       AppLogger.e(
         'Loading ${widget.endpoint} failed: $e',
@@ -278,9 +284,11 @@ class _UserListState<T> extends State<_UserList<T>>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
-    const accent = Color(0xFF4255FF);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final accent = scheme.primary;
 
     if (_loading) {
       return ListView(
@@ -296,6 +304,7 @@ class _UserListState<T> extends State<_UserList<T>>
 
     return RefreshIndicator(
       color: accent,
+      backgroundColor: theme.cardTheme.color ?? scheme.surface,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
