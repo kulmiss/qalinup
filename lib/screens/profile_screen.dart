@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
 import 'package:ilays_flutter/Utils/app_routes.dart';
+import 'package:ilays_flutter/screens/notifications_screen.dart';
+import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/achievements_section.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
 import 'package:ilays_flutter/widgets/free_trial_button.dart';
@@ -9,6 +11,14 @@ import 'package:provider/provider.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _openNotifications(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+    );
+    NotificationService.refreshUnread();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,10 +137,18 @@ class ProfileScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
-            _ProfileActionButton(
-              icon: Icons.notifications_outlined,
-              label: 'Activity',
-              onTap: () {},
+
+            // Notifications — shows the unread count
+            ValueListenableBuilder<int>(
+              valueListenable: NotificationService.unread,
+              builder: (_, unread, __) => _ProfileActionButton(
+                icon: unread > 0
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_outlined,
+                label: 'Notifications',
+                badge: unread,
+                onTap: () => _openNotifications(context),
+              ),
             ),
 
             const SizedBox(height: 40),
@@ -150,10 +168,14 @@ class _ProfileActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// Red count pill on the right; hidden when 0.
+  final int badge;
+
   const _ProfileActionButton({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badge = 0,
   });
 
   @override
@@ -185,14 +207,35 @@ class _ProfileActionButton extends StatelessWidget {
           children: [
             Icon(icon, size: 28, color: iconColor),
             const SizedBox(width: 16),
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 18,
-                color: foregroundColor,
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18,
+                  color: foregroundColor,
+                ),
               ),
             ),
+            if (badge > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF4D67),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  badge > 99 ? '99+' : '$badge',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

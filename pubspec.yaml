@@ -2,7 +2,7 @@ name: ilays_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.13.0+113
+version: 1.14.0+114
 
 environment:
   sdk: ^3.13.2
@@ -40,6 +40,7 @@ dependencies:
   provider: ^6.1.5+1
   image_picker: ^1.2.3
   share_plus: ^13.3.0
+  flutter_local_notifications: ^22.3.1
 
 dev_dependencies:
   flutter_test:

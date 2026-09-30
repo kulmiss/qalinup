@@ -1,0 +1,414 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+
+import '../Utils/app_logger.dart';
+import '../Utils/app_routes.dart';
+import '../models/app_notification.dart';
+import '../services/notification_service.dart';
+import '../widgets/custom_app_bar.dart';
+import '../widgets/post_card.dart';
+import 'post_detail_screen.dart';
+import 'user_profile_screen.dart';
+
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  static const _tag = 'NotificationsScreen';
+
+  final _scroll = ScrollController();
+  List<AppNotification> _items = [];
+  int _page = 1;
+  bool _more = false;
+  bool _loading = true;
+  bool _loadingMore = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < 400) _loadMore();
+    });
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = await NotificationService.page(1);
+      if (!mounted) return;
+      AppLogger.i('Notifications: ${r.items.length}', _tag);
+      setState(() {
+        _items = r.items;
+        _page = 1;
+        _more = r.more;
+      });
+      // Unread dots stay visible this visit; the badge clears now.
+      if (r.items.any((n) => !n.read)) NotificationService.markAllRead();
+    } catch (e) {
+      AppLogger.e('Notifications load failed: $e', tag: _tag);
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || _loading || !_more) return;
+    setState(() => _loadingMore = true);
+    try {
+      final r = await NotificationService.page(_page + 1);
+      if (!mounted) return;
+      setState(() {
+        _items = [..._items, ...r.items];
+        _page++;
+        _more = r.more;
+      });
+    } catch (e) {
+      AppLogger.w('Notifications load-more failed: $e', _tag);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  void _open(AppNotification n) {
+    AppLogger.i('Notification ${n.id} tapped', _tag);
+    if (n.isAchievement) {
+      // Achievements live on your Profile page.
+      Navigator.pushNamed(context, AppRoutes.profile);
+      return;
+    }
+    if (n.postId != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => PostDetailScreen(postId: n.postId!)),
+      );
+    }
+  }
+
+  void _openActor(AppNotification n) {
+    final a = n.actor;
+    if (a == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserProfileScreen(userId: a.id, initialUser: a),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bg = theme.scaffoldBackgroundColor;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+
+    Widget body;
+    if (_loading) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_error != null && _items.isEmpty) {
+      body = Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Couldn't load notifications",
+              style: TextStyle(color: scheme.onSurface),
+            ),
+            TextButton(onPressed: _load, child: const Text('Try again')),
+          ],
+        ),
+      );
+    } else if (_items.isEmpty) {
+      body = RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          children: [
+            const SizedBox(height: 120),
+            Icon(
+              Icons.notifications_none_rounded,
+              size: 64,
+              color: scheme.primary,
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: Text(
+                'No notifications yet',
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Center(
+              child: Text(
+                "When someone likes your post, you'll see it here.",
+                style: TextStyle(color: subtext),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      body = RefreshIndicator(
+        onRefresh: _load,
+        child: ListView.builder(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: _items.length + (_loadingMore ? 1 : 0),
+          itemBuilder: (_, i) {
+            if (i == _items.length) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final n = _items[i];
+            return _NotificationTile(
+              n: n,
+              onTap: () => _open(n),
+              onAvatarTap: () => _openActor(n),
+            );
+          },
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: CustomAppBar(
+        backgroundColor: bg,
+        showBackButton: true,
+        title: const Text('Notifications'),
+      ),
+      body: body,
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  final AppNotification n;
+  final VoidCallback onTap;
+  final VoidCallback onAvatarTap;
+
+  const _NotificationTile({
+    required this.n,
+    required this.onTap,
+    required this.onAvatarTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final excerpt = (n.postExcerpt ?? '').trim();
+
+    if (n.isAchievement) {
+      return Material(
+        color: n.read
+            ? Colors.transparent
+            : scheme.primary.withValues(alpha: 0.07),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFFFC83D).withValues(alpha: 0.18),
+                    border: Border.all(color: const Color(0xFFFFC83D), width: 2),
+                  ),
+                  child: Text(
+                    n.achievementIcon ?? '🏆',
+                    style: const TextStyle(fontSize: 22),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        n.action,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        PostCard.ago(n.createdAt),
+                        style: TextStyle(
+                          color: subtext,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!n.read)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      // Unread rows get a light tint.
+      color: n.read
+          ? Colors.transparent
+          : scheme.primary.withValues(alpha: 0.07),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Avatar with a small ❤️ badge
+              GestureDetector(
+                onTap: onAvatarTap,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    UserAvatar(user: n.actor, radius: 22),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF4D67),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.scaffoldBackgroundColor,
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.favorite_rounded,
+                          size: 10,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: n.actor?.name ?? 'Someone',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          TextSpan(text: ' ${n.action}'),
+                        ],
+                      ),
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontSize: 15,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (excerpt.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '"$excerpt"',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: subtext, fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      PostCard.ago(n.createdAt),
+                      style: TextStyle(
+                        color: subtext,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (n.postImageUrl != null) ...[
+                const SizedBox(width: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: CachedNetworkImage(
+                    imageUrl: n.postImageUrl!,
+                    httpHeaders: const {'ngrok-skip-browser-warning': 'true'},
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 150,
+                    errorWidget: (_, __, ___) => const SizedBox(width: 48),
+                  ),
+                ),
+              ],
+              if (!n.read) ...[
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

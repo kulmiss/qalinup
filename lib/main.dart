@@ -5,14 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart'; // PUSH
 import 'package:provider/provider.dart';
 
 import 'Utils/app_routes.dart';
 import 'Utils/constants.dart';
 import 'Utils/app_logger.dart';
+import 'Utils/nav.dart'; // PUSH
 import 'Utils/shared_prefs_manager.dart';
 import 'Utils/app_theme.dart';
 import 'services/config_service.dart';
+import 'services/push_service.dart'; // PUSH
 import 'Providers/user_provider.dart';
 import 'firebase_options.dart';
 
@@ -28,6 +31,8 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    // PUSH: handles messages that arrive while the app is closed.
+    FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
     AppLogger.i("Firebase initialized successfully", "MAIN");
   } catch (e) {
     AppLogger.e("Firebase initialization failed: $e");
@@ -127,6 +132,8 @@ class MyAppState extends State<MyApp> {
       child: MaterialApp(
         title: 'Ilays App',
         debugShowCheckedModeBanner: false,
+        // PUSH: lets a tapped notification open the post from anywhere.
+        navigatorKey: rootNavigatorKey,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: _themeMode,

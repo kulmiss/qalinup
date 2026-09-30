@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../Utils/app_logger.dart';
 import '../models/study_set.dart';
 import '../services/api_service.dart';
+import '../services/study_log_service.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/post_card.dart';
 import '../widgets/report_sheet.dart';
@@ -112,6 +113,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen> {
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => _StudyScreen(
+          setId: widget.set.id,
           title: widget.set.title,
           cards: shuffle ? ([..._cards]..shuffle()) : _cards,
         ),
@@ -549,10 +551,15 @@ class _FlipCardState extends State<FlipCard>
 // Full-screen flashcards mode
 // =====================================================================
 class _StudyScreen extends StatefulWidget {
+  final int setId;
   final String title;
   final List<Flashcard> cards;
 
-  const _StudyScreen({required this.title, required this.cards});
+  const _StudyScreen({
+    required this.setId,
+    required this.title,
+    required this.cards,
+  });
 
   @override
   State<_StudyScreen> createState() => _StudyScreenState();
@@ -560,10 +567,24 @@ class _StudyScreen extends StatefulWidget {
 
 class _StudyScreenState extends State<_StudyScreen> {
   final _pages = PageController();
+  final _started = DateTime.now();
   int _index = 0;
+  int _seen = 1; // cards viewed so far (the first is visible at once)
+
+  /// A session counts once you've gone through a few cards (or all of
+  /// a small set) — just opening and closing doesn't.
+  bool get _counts =>
+      _seen >= (widget.cards.length < 3 ? widget.cards.length : 3);
 
   @override
   void dispose() {
+    if (_counts) {
+      StudyLogService.log(
+        setId: widget.setId,
+        cardsStudied: _seen,
+        duration: DateTime.now().difference(_started),
+      );
+    }
     _pages.dispose();
     super.dispose();
   }
@@ -622,7 +643,10 @@ class _StudyScreenState extends State<_StudyScreen> {
             child: PageView.builder(
               controller: _pages,
               itemCount: total,
-              onPageChanged: (i) => setState(() => _index = i),
+              onPageChanged: (i) => setState(() {
+                _index = i;
+                if (i + 1 > _seen) _seen = i + 1;
+              }),
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: FlipCard(

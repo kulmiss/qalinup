@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
+import '../services/notification_service.dart';
+import '../services/push_service.dart';
 import '../widgets/home_top_nav_bar.dart';
 import '../widgets/home_bottom_nav_bar.dart';
 import 'collection_screen.dart';
@@ -14,7 +16,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   int _currentIndex = 0;
   int _previousIndex = 0;
 
@@ -28,6 +30,13 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
 
+    // Push: permission + save this phone's token (once per session).
+    PushService.init();
+
+    // Unread count for the dot on the profile picture.
+    WidgetsBinding.instance.addObserver(this);
+    NotificationService.refreshUnread();
+
     _fade =
         AnimationController(vsync: this, duration: _fadeDuration, value: 1.0)
           ..addStatusListener((status) {
@@ -39,8 +48,17 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _fade.dispose();
     super.dispose();
+  }
+
+  /// Back in the app: someone may have liked your post meanwhile.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      NotificationService.refreshUnread();
+    }
   }
 
   void _onTabSelected(int index) {
@@ -98,8 +116,10 @@ class _HomeScreenState extends State<HomeScreen>
       onSearchTap: () {
         Navigator.pushNamed(context, AppRoutes.search);
       },
-      onProfileTap: () {
-        Navigator.pushNamed(context, AppRoutes.profile);
+      onProfileTap: () async {
+        await Navigator.pushNamed(context, AppRoutes.profile);
+        // Notifications may have been read on the Profile page.
+        NotificationService.refreshUnread();
       },
     );
 

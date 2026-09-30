@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
+import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
 import 'package:ilays_flutter/widgets/free_trial_button.dart';
 import 'package:provider/provider.dart';
@@ -46,49 +47,60 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
 
         const SizedBox(width: 8),
 
-        // Profile Picture (Far Right)
+        // Profile Picture (Far Right) — red dot when there are unread
+        // notifications (they live on the Profile page).
         Center(
           child: GestureDetector(
             onTap: onProfileTap ?? () {},
-            child: Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  width: 1.5,
-                ),
-                color: const Color(0xFF191C32),
+            child: ValueListenableBuilder<int>(
+              valueListenable: NotificationService.unread,
+              builder: (_, unread, child) => Badge(
+                isLabelVisible: unread > 0,
+                smallSize: 12,
+                backgroundColor: const Color(0xFFFF4D67),
+                offset: const Offset(-2, 2),
+                child: child,
               ),
-              child: ClipOval(
-                child: photoUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: photoUrl,
-                        fit: BoxFit.cover,
-                        width: 50,
-                        height: 50,
-                        placeholder: (context, url) => const Center(
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    width: 1.5,
+                  ),
+                  color: const Color(0xFF191C32),
+                ),
+                child: ClipOval(
+                  child: photoUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: photoUrl,
+                          fit: BoxFit.cover,
+                          width: 50,
+                          height: 50,
+                          placeholder: (context, url) => const Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
-                        ),
-                        errorWidget: (context, url, error) => const Icon(
+                          errorWidget: (context, url, error) => const Icon(
+                            Icons.person_rounded,
+                            size: 30,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(
                           Icons.person_rounded,
                           size: 30,
                           color: Colors.white,
                         ),
-                      )
-                    : const Icon(
-                        Icons.person_rounded,
-                        size: 30,
-                        color: Colors.white,
-                      ),
+                ),
               ),
             ),
           ),
