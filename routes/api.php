@@ -2,13 +2,17 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\ConfigController;
+use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\FeedController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\StudySetController;
+use App\Http\Controllers\Api\StudySessionController;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\UserController;
 
@@ -62,5 +66,17 @@ Route::prefix('v1')->group(function () {
 
         // Moderation
         Route::post('/reports', [ReportController::class, 'store']);
+
+        Route::get('/posts/{id}', [PostController::class, 'show']);
+
+        Route::post('/devices', [DeviceController::class, 'store']);
+        Route::post('/devices/remove', [DeviceController::class, 'destroy']);
+
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('/notifications/read', [NotificationController::class, 'markRead']);
+
+        Route::get('/achievements', [AchievementController::class, 'index']);
+         Route::post('/study-sessions', [StudySessionController::class, 'store']);
     });
 });

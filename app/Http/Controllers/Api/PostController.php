@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Post;
 use App\Models\PostImage;
 use App\Models\PostLike;
+use App\Models\UserNotification;
+use App\Services\AchievementService;
+use App\Services\PushService;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
@@ -13,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class PostController extends Controller
 {
@@ -63,6 +67,13 @@ class PostController extends Controller
         return Post::withLikeInfo($viewerId)
             ->with(self::AUTHOR)
             ->find($post->id);
+    }
+
+    /** Unlock achievements after the response is sent (never slows the request). */
+    private function checkAchievements(int $userId, array $metrics): void
+    {
+        dispatch(fn () => app(AchievementService::class)->check($userId, $metrics))
+            ->afterResponse();
     }
 
     // ---------------- Create ----------------
@@ -141,6 +152,8 @@ class PostController extends Controller
                 'visible_to' => $post->visible_to,
             ]);
 
+            $this->checkAchievements($me, ['posts_created', 'photos_posted', 'topics_used']);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Post created successfully',
@@ -209,7 +222,7 @@ class PostController extends Controller
         // Without keep_images_sent, all existing photos are kept.
         if ($request->boolean('keep_images_sent')) {
             $keep = collect($request->input('keep_image_ids', []))
-                ->map(fn($v) => $existing->firstWhere('id', (int) $v))
+                ->map(fn ($v) => $existing->firstWhere('id', (int) $v))
                 ->filter()
                 ->values();
         } else {
@@ -282,6 +295,8 @@ class PostController extends Controller
                 'visible_to' => $post->visible_to,
             ]);
 
+            $this->checkAchievements($me, ['photos_posted', 'topics_used']);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Post updated successfully',
@@ -312,7 +327,7 @@ class PostController extends Controller
 
             $posts = Post::query()
                 ->where('user_id', $me)
-                ->when($validFilter, fn($q) => $q->where('visible_to', $visibleTo))
+                ->when($validFilter, fn ($q) => $q->where('visible_to', $visibleTo))
                 ->withLikeInfo($me)
                 ->with(self::AUTHOR)
                 ->latest()
@@ -383,8 +398,8 @@ class PostController extends Controller
 
             // You can like anything you can see: public/link posts,
             // or your own private ones. Hidden authors' posts don't exist.
-            $post = Post::where(fn($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
-                ->where(fn($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
+            $post = Post::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
+                ->where(fn ($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
                 ->find($id);
 
             if (!$post) {
@@ -392,9 +407,25 @@ class PostController extends Controller
             }
 
             if ($like) {
-                PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]);
+                $row = PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]);
+
+                // Only a brand-new like on someone else's post notifies
+                // and counts toward achievements.
+                if ($row->wasRecentlyCreated && $post->user_id !== $me) {
+                    $this->notifyLike($post, $request->user());
+                    $this->checkAchievements($me, ['likes_given']);
+                    $this->checkAchievements($post->user_id, ['likes_received']);
+                }
             } else {
                 PostLike::where('post_id', $post->id)->where('user_id', $me)->delete();
+
+                // Unliked before they saw it: take the notification back.
+                UserNotification::where([
+                    'user_id'  => $post->user_id,
+                    'actor_id' => $me,
+                    'type'     => 'post_like',
+                    'post_id'  => $post->id,
+                ])->whereNull('read_at')->delete();
             }
 
             $this->debug($request, 'POST_LIKE', $like ? 'Post liked' : 'Post unliked', [
@@ -410,6 +441,59 @@ class PostController extends Controller
             ]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'POST_LIKE', $e, [], 'Failed to update like');
+        }
+    }
+
+    /**
+     * In-app notification + push to the post's author.
+     * Like → unlike → like again won't push twice: the row already exists.
+     */
+    private function notifyLike(Post $post, $liker): void
+    {
+        $notification = UserNotification::firstOrCreate([
+            'user_id'  => $post->user_id,
+            'actor_id' => $liker->id,
+            'type'     => 'post_like',
+            'post_id'  => $post->id,
+        ]);
+
+        if (!$notification->wasRecentlyCreated) {
+            return; // they already know
+        }
+
+        $excerpt = $post->body ? Str::limit($post->body, 60) : 'your photo';
+
+        // After the response is sent, so liking stays instant.
+        dispatch(fn () => app(PushService::class)->toUser(
+            $post->user_id,
+            "{$liker->name} liked your post",
+            $excerpt,
+            ['type' => 'post_like', 'post_id' => $post->id],
+        ))->afterResponse();
+    }
+
+    /**
+     * One post — for notifications and push taps.
+     * GET /api/v1/posts/{id}
+     */
+    public function show(Request $request, $id)
+    {
+        try {
+            $me = $request->user()->id;
+
+            $post = Post::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
+                ->where(fn ($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
+                ->withLikeInfo($me)
+                ->with(self::AUTHOR)
+                ->find($id);
+
+            if (!$post) {
+                return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+            }
+
+            return response()->json(['success' => true, 'data' => $post]);
+        } catch (\Throwable $e) {
+            return $this->fail($request, 'POST_SHOW', $e, [], 'Failed to load post');
         }
     }
 }
