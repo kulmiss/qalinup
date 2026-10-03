@@ -7,6 +7,12 @@ use App\Models\Post;
 use App\Models\PostImage;
 use App\Models\PostLike;
 use App\Models\Report;
+use App\Models\StudySession;
+use App\Models\UserAchievement;
+use App\Models\UserNotification;
+use App\Services\AchievementService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use App\Models\StudySet;
 use App\Models\Topic;
 use App\Models\User;
@@ -18,22 +24,22 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Fills the app with lots of realistic demo content so every screen has
- * something to show:
+ * ⚠️  Wipes ALL content (every user's posts, sets, likes, reports,
+ * notifications, study sessions and badges) and fills the app with
+ * fresh demo data:
  *
- *   • 30 users with avatars
- *   • ~60 flashcard sets (28 subjects × 2 authors) + 5 on your own account
- *   • ~46 posts, about half with 1–4 photos (galleries)
- *   • topics on posts and sets (#Biology, #ExamTips, …)
- *   • ~250 likes, uneven like real life
- *   • a few pending reports, so Nova → Reports has something to review
+ *   • 30 demo users with avatars
+ *   • ~60 flashcard sets with topics + 5 public sets on your account
+ *   • ~46 posts (galleries of 1–4 photos, topics) + 3 posts of yours
+ *   • ~300 likes, each with its "liked your post" notification
+ *   • ~500 study sessions (streaks, late nights, Fridays)
+ *   • badges earned from all of the above (+ 3 in your notifications)
+ *   • a few pending reports for Nova → Reports
+ *
+ * Kept: real user accounts (you stay logged in), configs, topics,
+ * achievement definitions, device tokens.
  *
  *   php artisan db:seed --class=DemoContentSeeder
- *
- * Safe to re-run: it first deletes everything it created last time
- * (users with uid "dummy_*" / emails @demo.ilays, "(demo)" sets, demo images).
- * Your real accounts are never touched, except that the account that
- * last used the app gets a few "(demo)" sets so "Jump back in" isn't empty.
  */
 class DemoContentSeeder extends Seeder
 {
@@ -90,7 +96,7 @@ class DemoContentSeeder extends Seeder
 
     public function run(): void
     {
-        $this->cleanup();
+        $this->wipeEverything();
 
         $users = DB::transaction(function () {
             $users = $this->seedUsers();
@@ -105,48 +111,76 @@ class DemoContentSeeder extends Seeder
 
         $this->seedReports($users);
 
+        $real = $this->realUser($users);
+        if ($real) {
+            $this->seedRealUserPosts($real, $users);
+        }
+
+        $this->seedStudySessions($users, $real);
+        $this->seedAchievements($users, $real);
+
         $this->command?->info('Demo content ready. Pull to refresh in the app.');
     }
 
     // ------------------------------------------------------------------
-    // Cleanup of the previous run
+    // Wipe ALL content (every user's), keep accounts & settings
     // ------------------------------------------------------------------
-    private function cleanup(): void
+    /**
+     * Removes every post, set, card, like, report, notification, study
+     * session, earned badge and uploaded post photo — for all users —
+     * then deletes the demo accounts.
+     *
+     * Kept: real user accounts (so you stay logged in), configs, topics,
+     * achievement definitions, device tokens.
+     */
+    private function wipeEverything(): void
     {
-        $ids = User::where('uid', 'like', self::UID_PREFIX . '%')->pluck('id');
+        $tables = [
+            'post_topic',
+            'study_set_topic',
+            'post_images',
+            'post_likes',
+            'reports',
+            'user_notifications',
+            'study_sessions',
+            'flashcard_progress',
+            'user_achievements',
+            'flashcards',
+            'posts',
+            'study_sets',
+            'flashcard_bookmarks',
+        ];
 
-        $setIds = StudySet::withTrashed()
-            ->whereIn('user_id', $ids)
-            ->orWhere('title', 'like', '%(demo)%')
-            ->pluck('id');
-        Flashcard::whereIn('study_set_id', $setIds)->delete();
-        StudySet::withTrashed()->whereIn('id', $setIds)->forceDelete();
-
-        // Reports by demo users, and reports on demo posts/sets.
-        $demoPostIdsForReports = Post::withTrashed()->whereIn('user_id', $ids)->pluck('id');
-        Report::whereIn('reporter_id', $ids)
-            ->orWhere(fn($q) => $q->where('reportable_type', Post::class)
-                ->whereIn('reportable_id', $demoPostIdsForReports))
-            ->orWhere(fn($q) => $q->where('reportable_type', StudySet::class)
-                ->whereIn('reportable_id', $setIds))
-            ->delete();
-
-        // Likes by demo users, and likes on demo posts.
-        $demoPostIds = Post::withTrashed()->whereIn('user_id', $ids)->pluck('id');
-        PostLike::whereIn('user_id', $ids)->orWhereIn('post_id', $demoPostIds)->delete();
-
-        Post::withTrashed()->whereIn('user_id', $ids)->forceDelete();
-        Storage::disk('public')->delete(
-            collect(Storage::disk('public')->files('posts'))
-                ->filter(fn($f) => str_starts_with(basename($f), 'demo_'))
-                ->all()
-        );
-
-        User::whereIn('id', $ids)->delete();
-
-        if ($ids->isNotEmpty()) {
-            $this->command?->info("Removed previous demo data ({$ids->count()} users).");
+        Schema::disableForeignKeyConstraints();
+        foreach ($tables as $table) {
+            if (Schema::hasTable($table)) {
+                DB::table($table)->truncate();
+            }
         }
+        Schema::enableForeignKeyConstraints();
+
+        // Every uploaded post photo.
+        Storage::disk('public')->deleteDirectory('posts');
+        Storage::disk('public')->makeDirectory('posts');
+
+        // Demo accounts (their tokens/devices go with them via FKs).
+        $demo = User::where('uid', 'like', self::UID_PREFIX . '%')->pluck('id');
+        DB::table('device_tokens')->whereIn('user_id', $demo)->delete();
+        User::whereIn('id', $demo)->delete();
+
+        $this->command?->warn('Wiped all posts, sets, likes, reports, notifications, study sessions and badges.');
+    }
+
+    /** The account that used the app most recently (latest Sanctum token). */
+    private function realUser($users): ?User
+    {
+        $id = DB::table('personal_access_tokens')
+            ->where('tokenable_type', User::class)
+            ->whereNotIn('tokenable_id', $users->pluck('id'))
+            ->orderByDesc('last_used_at')
+            ->value('tokenable_id');
+
+        return $id ? User::find($id) : null;
     }
 
     // ------------------------------------------------------------------
@@ -224,7 +258,7 @@ class DemoContentSeeder extends Seeder
             $this->command?->warn('No app login found — log in once from the app, then re-run.');
         } else {
             foreach (array_slice($topics, 0, 5) as [$title, $description, $cards]) {
-                $this->createSet($realUser->id, "{$title} (demo)", $description, $cards, 'just_me');
+                $this->createSet($realUser->id, $title, $description, $cards, 'everyone');
                 $count++;
             }
             $this->command?->info("Added 5 demo sets to your account ({$realUser->name}).");
@@ -232,7 +266,7 @@ class DemoContentSeeder extends Seeder
 
         // 1–2 topics per demo set, so topic feeds show sets too.
         $topicIds = $this->seedTopics();
-        StudySet::whereIn('user_id', $users->pluck('id'))->get()
+        StudySet::query()->get()
             ->each(fn(StudySet $set) => $set->topics()->syncWithoutDetaching(
                 $topicIds->random(min(rand(1, 2), $topicIds->count()))->all()
             ));
@@ -377,7 +411,168 @@ class DemoContentSeeder extends Seeder
             PostLike::insert($chunk);
         }
 
+        $this->notifyLikes($rows);
+
         $this->command?->info('Created ' . count($rows) . ' likes.');
+    }
+
+    /** "X liked your post" rows for likes; older ones already read. */
+    private function notifyLikes(array $likeRows): void
+    {
+        if (!$likeRows) {
+            return;
+        }
+
+        $owners = Post::whereIn('id', array_unique(array_column($likeRows, 'post_id')))
+            ->pluck('user_id', 'id');
+
+        $rows = [];
+        foreach ($likeRows as $like) {
+            $at = Carbon::parse($like['created_at']);
+            $rows[] = [
+                'user_id'    => $owners[$like['post_id']],
+                'actor_id'   => $like['user_id'],
+                'type'       => 'post_like',
+                'post_id'    => $like['post_id'],
+                // Anything older than 2 days has been "seen".
+                'read_at'    => $at->lt(now()->subDays(2)) ? $at->copy()->addHour() : null,
+                'created_at' => $at,
+                'updated_at' => $at,
+            ];
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            UserNotification::insertOrIgnore($chunk);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Your own posts, liked by classmates (fills your notifications)
+    // ------------------------------------------------------------------
+    private function seedRealUserPosts(User $real, $users): void
+    {
+        $bodies = [
+            'Just made my first Ilays set — Biology cells. Tell me what you think! 🧬',
+            'Anyone else revising for the national exam this month? Let’s study together 📚',
+            'Tip: study 20 minutes, rest 5. My flashcards finally stick!',
+        ];
+        $topicIds = $this->seedTopics();
+        $likes = [];
+
+        foreach ($bodies as $i => $body) {
+            $created = now()->subDays(3 - $i)->subHours(rand(1, 8));
+            $post = Post::forceCreate([
+                'user_id'    => $real->id,
+                'body'       => $body,
+                'visible_to' => 'everyone',
+                'created_at' => $created,
+                'updated_at' => $created,
+            ]);
+            $this->attachTopics($post, $topicIds);
+
+            foreach ($users->shuffle()->take(rand(4, 12)) as $u) {
+                $at = $created->copy()->addMinutes(rand(10, 60 * 30))->min(now());
+                $likes[] = [
+                    'post_id'    => $post->id,
+                    'user_id'    => $u->id,
+                    'created_at' => $at,
+                    'updated_at' => $at,
+                ];
+            }
+        }
+
+        PostLike::insert($likes);
+        $this->notifyLikes($likes);
+
+        $this->command?->info('Added 3 posts to your account with ' . count($likes) . ' likes.');
+    }
+
+    // ------------------------------------------------------------------
+    // Study sessions (streaks, nights, Fridays, "people studied your set")
+    // ------------------------------------------------------------------
+    private function seedStudySessions($users, ?User $real): void
+    {
+        $sets = StudySet::where('visible_to', 'everyone')->get(['id', 'user_id']);
+        if ($sets->isEmpty()) {
+            return;
+        }
+
+        $rows = [];
+        $add = function (int $userId, Carbon $day, ?int $hour = null) use (&$rows, $sets) {
+            $set = $sets->random();
+            $hour ??= collect([6, 8, 14, 16, 17, 19, 20, 21, 22, 23])->random();
+            $rows[] = [
+                'user_id'          => $userId,
+                'study_set_id'     => $set->id,
+                'set_owner_id'     => $set->user_id,
+                'cards_count'      => rand(4, 25),
+                'duration_seconds' => rand(60, 900),
+                'local_date'       => $day->toDateString(),
+                'local_hour'       => $hour,
+                'weekday'          => $day->dayOfWeekIso,
+                'created_at'       => $day->copy()->setTime($hour, rand(0, 59)),
+            ];
+        };
+
+        foreach ($users as $u) {
+            // A streak of 1–12 days ending recently, plus random days.
+            $streak = rand(1, 12);
+            $end = now()->subDays(rand(0, 5))->startOfDay();
+            for ($d = 0; $d < $streak; $d++) {
+                $add($u->id, $end->copy()->subDays($d));
+            }
+            for ($k = 0, $n = rand(3, 20); $k < $n; $k++) {
+                $add($u->id, now()->subDays(rand(6, 60))->startOfDay());
+            }
+        }
+
+        if ($real) {
+            // You: a 7-day streak up to today, one late night, one early.
+            for ($d = 0; $d < 7; $d++) {
+                $add($real->id, now()->subDays($d)->startOfDay(), $d === 2 ? 23 : ($d === 4 ? 6 : null));
+            }
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            StudySession::insert($chunk);
+        }
+
+        $this->command?->info('Created ' . count($rows) . ' study sessions.');
+    }
+
+    // ------------------------------------------------------------------
+    // Badges everyone has earned from all the above
+    // ------------------------------------------------------------------
+    private function seedAchievements($users, ?User $real): void
+    {
+        $service = app(AchievementService::class);
+        $ids = $users->pluck('id')->push($real?->id)->filter();
+
+        $total = 0;
+        foreach ($ids as $id) {
+            $total += count($service->check($id, AchievementService::METRICS, silent: true));
+        }
+
+        // Spread unlock dates over the past weeks so "recent" looks real.
+        UserAchievement::query()->each(function (UserAchievement $ua) {
+            $ua->update(['unlocked_at' => now()->subDays(rand(0, 40))->subHours(rand(0, 23))]);
+        });
+
+        // Your 3 newest badges also show up in your notifications.
+        if ($real) {
+            UserAchievement::where('user_id', $real->id)
+                ->orderByDesc('unlocked_at')->take(3)->get()
+                ->each(fn(UserAchievement $ua) => UserNotification::forceCreate([
+                    'user_id'        => $real->id,
+                    'actor_id'       => null,
+                    'type'           => 'achievement',
+                    'achievement_id' => $ua->achievement_id,
+                    'created_at'     => $ua->unlocked_at,
+                    'updated_at'     => $ua->unlocked_at,
+                ]));
+        }
+
+        $this->command?->info("Awarded {$total} badges.");
     }
 
     // ------------------------------------------------------------------

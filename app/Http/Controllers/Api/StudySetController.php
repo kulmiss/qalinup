@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Flashcard;
+use App\Models\FlashcardBookmark;
+use App\Models\FlashcardProgress;
 use App\Models\StudySet;
+use App\Services\AchievementService;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class StudySetController extends Controller
@@ -27,6 +31,7 @@ class StudySetController extends Controller
         'flashcards'              => 'required|array|min:2',
         'flashcards.*.term'       => 'required|string|max:255',
         'flashcards.*.definition' => 'required|string',
+        'flashcards.*.image_path' => 'nullable|string|max:255',
     ];
 
     private function withDetails(StudySet $set): StudySet
@@ -34,6 +39,42 @@ class StudySetController extends Controller
         return $set->fresh()
             ->load(['flashcards', self::AUTHOR, 'topics'])
             ->loadCount('flashcards');
+    }
+
+    /** Unlock achievements after the response is sent (never slows the request). */
+    private function checkAchievements(int $userId, array $metrics): void
+    {
+        dispatch(fn() => app(AchievementService::class)->check($userId, $metrics))
+            ->afterResponse();
+    }
+
+    /**
+     * Only accept an image the user uploaded themselves
+     * (POST /flashcards/images → flashcards/{userId}/…) that still exists.
+     */
+    private function cleanImagePath($path, int $me): ?string
+    {
+        if (!is_string($path) || $path === '') {
+            return null;
+        }
+        if (!str_starts_with($path, "flashcards/{$me}/") || str_contains($path, '..')) {
+            return null;
+        }
+        return Storage::disk('public')->exists($path) ? $path : null;
+    }
+
+    /** Delete image files that are no longer used by any card. */
+    private function deleteImages(array $paths): void
+    {
+        $paths = array_values(array_filter(array_unique($paths)));
+        if (!$paths) {
+            return;
+        }
+        $stillUsed = Flashcard::whereIn('image_path', $paths)->pluck('image_path')->all();
+        $unused = array_diff($paths, $stillUsed);
+        if ($unused) {
+            Storage::disk('public')->delete($unused);
+        }
     }
 
     /**
@@ -71,28 +112,46 @@ class StudySetController extends Controller
     }
 
     /**
-     * One study set with its cards.
+     * One study set with its cards, YOUR per-card progress and YOUR stars.
      * GET /api/v1/study-sets/{id}
      */
     public function show(Request $request, $id)
     {
         try {
+            $me = $request->user()->id;
+
             $set = StudySet::with(['flashcards', self::AUTHOR])
                 ->withCount('flashcards')
                 ->find($id);
 
             // Private sets are invisible to anyone but the owner.
-            if (!$set || ($set->visible_to === 'just_me'
-                && $set->user_id !== $request->user()->id)) {
+            if (!$set || ($set->visible_to === 'just_me' && $set->user_id !== $me)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Study set not found',
                 ], 404);
             }
 
+            $cardIds = $set->flashcards->pluck('id');
+
+            // {flashcard_id: "mastered" | "learning"} — missing = not studied.
+            $progress = FlashcardProgress::where('user_id', $me)
+                ->whereIn('flashcard_id', $cardIds)
+                ->pluck('status', 'flashcard_id');
+
+            // Your starred cards: [12, 15]
+            $bookmarks = FlashcardBookmark::where('user_id', $me)
+                ->whereIn('flashcard_id', $cardIds)
+                ->pluck('flashcard_id')
+                ->values();
+
+            $data = $set->toArray();
+            $data['progress']  = (object) $progress->all(); // {} not [] when empty
+            $data['bookmarks'] = $bookmarks;
+
             return response()->json([
                 'success' => true,
-                'data'    => $set,
+                'data'    => $data,
             ]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'STUDYSET_SHOW', $e, [], 'Failed to load study set');
@@ -101,7 +160,8 @@ class StudySetController extends Controller
 
     /**
      * Create a study set with flashcards and topics.
-     * POST /api/v1/study-sets  JSON: …set fields, flashcards[], topics[]?
+     * POST /api/v1/study-sets  JSON: …set fields, flashcards[] (term,
+     * definition, image_path?), topics[]?
      */
     public function store(Request $request)
     {
@@ -129,7 +189,9 @@ class StudySetController extends Controller
         }
 
         try {
-            $studySet = DB::transaction(function () use ($request, $me, $topicIds) {
+            $images = 0;
+
+            $studySet = DB::transaction(function () use ($request, $me, $topicIds, &$images) {
                 $studySet = StudySet::create([
                     'user_id'     => $me,
                     'title'       => $request->title,
@@ -139,10 +201,16 @@ class StudySetController extends Controller
                 ]);
 
                 foreach ($request->flashcards as $index => $card) {
+                    $image = $this->cleanImagePath($card['image_path'] ?? null, $me);
+                    if ($image) {
+                        $images++;
+                    }
+
                     Flashcard::create([
                         'study_set_id' => $studySet->id,
                         'term'         => $card['term'],
                         'definition'   => $card['definition'],
+                        'image_path'   => $image,
                         'position'     => $index,
                     ]);
                 }
@@ -155,8 +223,11 @@ class StudySetController extends Controller
             $this->note($request, 'STUDYSET_STORE', 'Study set created', [
                 'study_set_id' => $studySet->id,
                 'cards'        => count($request->flashcards),
+                'images'       => $images,
                 'topics'       => count($topicIds),
             ]);
+
+            $this->checkAchievements($me, ['sets_created', 'cards_created', 'topics_used', 'largest_set']);
 
             return response()->json([
                 'success' => true,
@@ -173,7 +244,8 @@ class StudySetController extends Controller
      * PUT /api/v1/study-sets/{id}  — JSON, same shape as store(), plus
      * topics_sent=true + topics[] to replace the topic list.
      * Cards with an `id` are updated, cards without one are created,
-     * and cards missing from the list are deleted.
+     * and cards missing from the list are deleted. A card's image_path
+     * replaces its image; null/missing removes it.
      */
     public function update(Request $request, $id)
     {
@@ -210,7 +282,9 @@ class StudySetController extends Controller
         }
 
         try {
-            $stats = DB::transaction(function () use ($request, $studySet, $topicIds) {
+            $oldImages = []; // files replaced or orphaned by this update
+
+            $stats = DB::transaction(function () use ($request, $studySet, $topicIds, $me, &$oldImages) {
                 $studySet->update($request->only([
                     'title',
                     'description',
@@ -219,17 +293,25 @@ class StudySetController extends Controller
                 ]));
 
                 // Only ids that really belong to this set can be updated.
-                $existingIds = $studySet->flashcards()->pluck('id')->all();
+                $existing = $studySet->flashcards()->pluck('image_path', 'id')->all();
+                $existingIds = array_keys($existing);
                 $keptIds = [];
                 $created = 0;
 
                 foreach ($request->flashcards as $index => $card) {
                     $cardId = $card['id'] ?? null;
+                    $image = $this->cleanImagePath($card['image_path'] ?? null, $me);
 
                     if ($cardId && in_array($cardId, $existingIds)) {
+                        $old = $existing[$cardId] ?? null;
+                        if ($old && $old !== $image) {
+                            $oldImages[] = $old;
+                        }
+
                         Flashcard::where('id', $cardId)->update([
                             'term'       => $card['term'],
                             'definition' => $card['definition'],
+                            'image_path' => $image,
                             'position'   => $index,
                         ]);
                         $keptIds[] = $cardId;
@@ -238,14 +320,22 @@ class StudySetController extends Controller
                             'study_set_id' => $studySet->id,
                             'term'         => $card['term'],
                             'definition'   => $card['definition'],
+                            'image_path'   => $image,
                             'position'     => $index,
                         ]);
                         $created++;
                     }
                 }
 
+                // Removed cards (their progress and stars go with them via FKs).
+                $removedIds = array_diff($existingIds, $keptIds);
+                foreach ($removedIds as $rid) {
+                    if (!empty($existing[$rid])) {
+                        $oldImages[] = $existing[$rid];
+                    }
+                }
                 $deleted = Flashcard::where('study_set_id', $studySet->id)
-                    ->whereIn('id', array_diff($existingIds, $keptIds))
+                    ->whereIn('id', $removedIds)
                     ->delete();
 
                 if ($topicIds !== null) {
@@ -255,10 +345,16 @@ class StudySetController extends Controller
                 return ['kept' => count($keptIds), 'created' => $created, 'deleted' => $deleted];
             });
 
+            // Files go only after the DB change is committed.
+            $this->deleteImages($oldImages);
+
             $this->note($request, 'STUDYSET_UPDATE', 'Study set updated', [
-                'study_set_id' => $studySet->id,
-                'topics'       => $topicIds === null ? 'unchanged' : count($topicIds),
+                'study_set_id'   => $studySet->id,
+                'topics'         => $topicIds === null ? 'unchanged' : count($topicIds),
+                'images_removed' => count($oldImages),
             ] + $stats);
+
+            $this->checkAchievements($me, ['cards_created', 'topics_used', 'largest_set']);
 
             return response()->json([
                 'success' => true,
@@ -272,6 +368,7 @@ class StudySetController extends Controller
 
     /**
      * Delete the user's own study set (soft delete).
+     * Card images stay, so a restored set keeps them.
      * DELETE /api/v1/study-sets/{id}
      */
     public function destroy(Request $request, $id)

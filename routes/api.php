@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\FlashcardProgressController;
+use App\Http\Controllers\Api\FlashcardBookmarkController;
+use App\Http\Controllers\Api\FlashcardImageController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\CollectionController;
@@ -77,6 +80,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read', [NotificationController::class, 'markRead']);
 
         Route::get('/achievements', [AchievementController::class, 'index']);
-         Route::post('/study-sessions', [StudySessionController::class, 'store']);
+        Route::post('/study-sessions', [StudySessionController::class, 'store']);
+
+        Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);
+        Route::delete('/study-sets/{id}/progress', [FlashcardProgressController::class, 'reset']);
+
+        Route::post('/flashcards/images', [FlashcardImageController::class, 'store']);
+        Route::post('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'store']);
+        Route::delete('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'destroy']);
     });
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\FlashcardProgress;
 use App\Models\Post;
 use App\Models\StudySet;
 use App\Models\User;
@@ -120,7 +121,8 @@ class FeedController extends Controller
     }
 
     /**
-     * Home screen sections, shuffled on every call.
+     * Home screen sections, in a stable order (no shuffling), so rows
+     * only change when the underlying data changes.
      * GET /api/v1/home
      */
     public function home(Request $request)
@@ -128,29 +130,47 @@ class FeedController extends Controller
         try {
             $me = $request->user()->id;
 
-            // Your own latest sets (always shown, even if you're an admin).
-            $jumpBackIn = StudySet::where('user_id', $me)
-                ->withCount('flashcards')
-                ->latest('updated_at')
+            // "Jump back in": sets you've started studying (yours or public),
+            // with your progress counts, most recently studied first.
+            $byStatus = fn(string $status) => fn($q) => $q->whereHas(
+                'progress',
+                fn($p) => $p->where('user_id', $me)->where('status', $status)
+            );
+
+            $jumpBackIn = StudySet::query()
+                ->where(fn($q) => $q->where('user_id', $me)->orWhere('visible_to', 'everyone'))
+                ->whereHas('flashcards.progress', fn($p) => $p->where('user_id', $me))
+                ->with(self::AUTHOR)
+                ->withCount([
+                    'flashcards',
+                    'flashcards as mastered_count' => $byStatus('mastered'),
+                    'flashcards as learning_count' => $byStatus('learning'),
+                ])
+                ->orderByDesc(
+                    FlashcardProgress::select('flashcard_progress.updated_at')
+                        ->join('flashcards', 'flashcards.id', '=', 'flashcard_progress.flashcard_id')
+                        ->whereColumn('flashcards.study_set_id', 'study_sets.id')
+                        ->where('flashcard_progress.user_id', $me)
+                        ->latest('flashcard_progress.updated_at')
+                        ->limit(1)
+                )
                 ->limit(6)
                 ->get();
 
-            // "What others are studying": recently active public sets from
-            // other people, shuffled so the row changes on every refresh.
+            // "What others are studying": most recently updated public sets
+            // from other people. id breaks ties so the order never flips.
             $othersStudying = StudySet::fromVisibleAuthors()
                 ->where('visible_to', 'everyone')
                 ->where('user_id', '!=', $me)
                 ->with(self::AUTHOR)
                 ->withCount('flashcards')
-                ->latest('updated_at')
-                ->limit(20)
-                ->get()
-                ->shuffle()
-                ->take(10)
-                ->values();
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get();
 
-            // Good public sets from others: take the 30 biggest (3+ cards),
-            // then shuffle, so it's quality but different each time.
+            // "Popular flashcard sets": biggest public sets from others
+            // (3+ cards), not already shown above.
             $popularSets = StudySet::fromVisibleAuthors()
                 ->where('visible_to', 'everyone')
                 ->where('user_id', '!=', $me)
@@ -159,30 +179,30 @@ class FeedController extends Controller
                 ->withCount('flashcards')
                 ->having('flashcards_count', '>=', 3)
                 ->orderByDesc('flashcards_count')
-                ->limit(30)
-                ->get()
-                ->shuffle()
-                ->take(10)
-                ->values();
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get();
 
-            // People with the most public sets, shuffled.
+            // "Top creators": people with the most public sets.
             $creators = User::select('id', 'name', 'photo')
                 ->visibleToPublic()
                 ->where('id', '!=', $me)
                 ->withCount(['studySets as sets_count' => fn($q) => $q->where('visible_to', 'everyone')])
                 ->having('sets_count', '>', 0)
                 ->orderByDesc('sets_count')
-                ->limit(20)
-                ->get()
-                ->shuffle()
-                ->take(10)
-                ->values();
+                ->orderBy('id')
+                ->limit(10)
+                ->get();
+
+            // "Quick quiz": 3 multiple-choice questions from one public set.
+            $quickQuiz = $this->quickQuiz($me);
 
             $this->debug($request, 'HOME', 'Home sections served', [
                 'jump_back_in'    => $jumpBackIn->count(),
                 'others_studying' => $othersStudying->count(),
                 'popular_sets'    => $popularSets->count(),
                 'creators'        => $creators->count(),
+                'quick_quiz'      => $quickQuiz ? $quickQuiz['set']->id : null,
             ]);
 
             return response()->json([
@@ -192,6 +212,7 @@ class FeedController extends Controller
                     'others_studying' => $othersStudying,
                     'popular_sets'    => $popularSets,
                     'creators'        => $creators,
+                    'quick_quiz'      => $quickQuiz,
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -273,6 +294,60 @@ class FeedController extends Controller
         } catch (\Throwable $e) {
             return $this->fail($request, 'USER_POSTS', $e, [], 'Failed to load posts');
         }
+    }
+
+    /**
+     * One public set from someone else (4+ cards) turned into 3 questions:
+     * show the term, pick the right definition out of 4.
+     *
+     * Seeded by day + user, so the quiz stays the same all day for this
+     * user (no reshuffling on refresh) and changes tomorrow.
+     */
+    private function quickQuiz(int $me): ?array
+    {
+        $seed = crc32(now()->toDateString() . ':' . $me);
+
+        $candidates = StudySet::fromVisibleAuthors()
+            ->where('visible_to', 'everyone')
+            ->where('user_id', '!=', $me)
+            ->has('flashcards', '>=', 4)
+            ->orderBy('id')
+            ->pluck('id');
+
+        if ($candidates->isEmpty()) {
+            return null;
+        }
+
+        $set = StudySet::with(self::AUTHOR)
+            ->withCount('flashcards')
+            ->find($candidates[$seed % $candidates->count()]);
+
+        $cards = $set->flashcards()->get(['id', 'term', 'definition']);
+
+        $questions = $cards->shuffle($seed)
+            ->take(3)
+            ->values()
+            ->map(function ($card, $i) use ($cards, $seed) {
+                $wrong = $cards->where('id', '!=', $card->id)
+                    ->pluck('definition')
+                    ->unique()
+                    ->reject(fn($d) => $d === $card->definition)
+                    ->shuffle($seed + $i)
+                    ->take(3);
+
+                $options = $wrong->push($card->definition)
+                    ->shuffle($seed + $i + 100)
+                    ->values();
+
+                return [
+                    'flashcard_id' => $card->id,
+                    'prompt'       => $card->term,
+                    'options'      => $options,
+                    'answer_index' => $options->search($card->definition),
+                ];
+            });
+
+        return ['set' => $set, 'questions' => $questions];
     }
 
     /**

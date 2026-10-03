@@ -12,19 +12,19 @@ use Illuminate\Support\Facades\Log;
  * Production logs get read when something is already wrong, so every line has
  * to earn its place. Four levels, and nothing else:
  *
- *   fail()   Something broke. Always written. Carries app_id / user_id /
- *            route / ip plus a TRIMMED trace — a 60-frame dump per exception
- *            is what makes a production log unreadable and expensive, and the
- *            top few frames are where the bug is. Returns the 500 response, so
- *            a catch block is one line.
+ *   fail()   Something broke. Always written. Carries user_id / route / ip
+ *            plus a TRIMMED trace — a 60-frame dump per exception is what
+ *            makes a production log unreadable and expensive, and the top few
+ *            frames are where the bug is. Returns the 500 response, so a catch
+ *            block is one line.
  *
  *   note()   A business event worth keeping forever: an account created,
- *            points minted. Low volume by nature — if it fires on every
+ *            a set published. Low volume by nature — if it fires on every
  *            request it isn't a note, it's a debug().
  *
- *   warn()   Nothing broke, but an operator would want to see it: a
- *            cross-app submission, a missing config row, a replayed
- *            request. These stay ON in production — they're the point.
+ *   warn()   Nothing broke, but an operator would want to see it: a missing
+ *            config row, a rejected upload, a replayed request. These stay ON
+ *            in production — they're the point.
  *
  *   debug()  Development narration ("transaction opened", "token issued").
  *            Dropped in production at the call site, so it doesn't depend on
@@ -36,14 +36,10 @@ use Illuminate\Support\Facades\Log;
  */
 trait ApiLogging
 {
-    /**
-     * The context every line carries. Written once so no endpoint can forget
-     * app_id — without it a multi-app log can't be read at all.
-     */
+    /** The context every line carries. */
     private function ctx(Request $request, array $extra = []): array
     {
         return array_merge([
-            'app_id'  => $request->input('validated_app_id'),
             'user_id' => $request->user()?->id,
             'route'   => $request->path(),
             'ip'      => $request->ip(),
@@ -71,7 +67,7 @@ trait ApiLogging
         ])));
 
         return response()->json([
-            'status'  => false,
+            'success' => false,
             'message' => $message,
         ], 500);
     }

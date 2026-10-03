@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Support\ApiLogging;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+
+class FlashcardImageController extends Controller
+{
+    use ApiLogging;
+
+    /**
+     * Upload one flashcard image. The app sends the returned `path` as
+     * flashcards[].image_path when it saves the set.
+     * POST /api/v1/flashcards/images  multipart: image
+     */
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+        ], [
+            'image.max' => 'Image must be 5 MB or smaller.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        try {
+            $me = $request->user()->id;
+
+            // Per-user folder: sets can only use images their owner uploaded.
+            $path = $request->file('image')->store("flashcards/{$me}", 'public');
+
+            $this->note($request, 'FLASHCARD_IMAGE', 'Card image uploaded', [
+                'path' => $path,
+            ]);
+
+            /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+            $disk = Storage::disk('public');
+
+            return response()->json([
+                'success' => true,
+                'data'    => [
+                    'path' => $path,
+                    'url'  => $disk->url($path),
+                ],
+            ], 201);
+        } catch (\Throwable $e) {
+            return $this->fail($request, 'FLASHCARD_IMAGE', $e, [], 'Failed to upload image');
+        }
+    }
+}
