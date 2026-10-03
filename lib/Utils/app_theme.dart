@@ -282,7 +282,7 @@ class AppTheme {
       // --- CARDS & SHEETS ---
       cardTheme: CardThemeData(
         elevation: 0,
-        color: Constants.cardColor,
+        color: Constants.cardDarkColor,
         shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

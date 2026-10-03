@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../Utils/app_logger.dart';
 import '../dialogs/set_options_dialog.dart';
@@ -35,6 +39,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final _picker = ImagePicker();
 
   bool _showDescription = false;
   String _visibleTo = 'Everyone';
@@ -47,6 +52,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   final List<FlashcardItem> _cards = [];
 
   bool get _isEdit => widget.set != null;
+
+  bool get _uploading => _cards.any((c) => c.uploading);
 
   /// 'just_me' -> 'Just me' (the labels SetOptionsDialog uses).
   static String _toLabel(String apiValue) {
@@ -96,8 +103,13 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       ..clear()
       ..addAll(
         cards.map(
-          (c) =>
-              FlashcardItem(id: c.id, term: c.term, definition: c.definition),
+          (c) => FlashcardItem(
+            id: c.id,
+            term: c.term,
+            definition: c.definition,
+            imagePath: c.imagePath,
+            imageUrl: c.imageUrl,
+          ),
         ),
       );
     // Keep the 2-card minimum even if the server had fewer.
@@ -179,6 +191,112 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     });
   }
 
+  // ---------------------------------------------------------- card image
+
+  /// Camera or gallery, then upload right away so saving stays fast.
+  Future<void> _pickImage(FlashcardItem card) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            if (card.hasImage)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.redAccent,
+                ),
+                title: const Text(
+                  'Remove image',
+                  style: TextStyle(color: Colors.redAccent),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _removeImage(card);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    final XFile? picked;
+    try {
+      picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+    } catch (e) {
+      AppLogger.w('Image pick failed: $e', _tag);
+      return;
+    }
+    if (picked == null || !mounted) return;
+
+    final file = File(picked.path);
+    setState(() {
+      card.localImage = file; // preview while it uploads
+      card.uploading = true;
+    });
+    AppLogger.i('Uploading card image', _tag);
+
+    try {
+      final res = await ApiService().postMultipart(
+        'flashcards/images',
+        files: {'image': file},
+        requireAuth: true,
+      );
+      final data = Map<String, dynamic>.from(res);
+      AppLogger.i('Card image uploaded: ${data['path']}', _tag);
+      if (!mounted) return;
+      setState(() {
+        card.imagePath = '${data['path']}';
+        card.imageUrl = '${data['url']}';
+        card.uploading = false;
+      });
+    } catch (e) {
+      AppLogger.e('Card image upload failed: $e', tag: _tag);
+      if (!mounted) return;
+      setState(() {
+        card.localImage = null;
+        card.uploading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is ApiException ? e.message : "Couldn't upload the image",
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _removeImage(FlashcardItem card) {
+    AppLogger.i('Card image removed', _tag);
+    setState(() {
+      card.imagePath = null;
+      card.imageUrl = null;
+      card.localImage = null;
+    });
+  }
+
+  // ----------------------------------------------------------------- save
+
   Future<void> _pickTopics() async {
     final picked = await showTopicPicker(
       context,
@@ -193,6 +311,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
   Future<void> _saveSet() async {
     if (_loadingCards) return;
+    if (_uploading) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wait for the images to finish uploading'),
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     // Prepare flashcards — existing cards keep their id so they're updated
@@ -202,6 +328,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         if (card.id != null) 'id': card.id,
         'term': card.termController.text.trim(),
         'definition': card.definitionController.text.trim(),
+        // null removes the card's image.
+        'image_path': card.imagePath,
       };
     }).toList();
 
@@ -229,7 +357,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
     AppLogger.i(
       '${_isEdit ? "Updating set ${widget.set!.id}" : "Creating set"} '
-      '(${flashcards.length} cards, visible_to: ${body['visible_to']}, '
+      '(${flashcards.length} cards, '
+      '${_cards.where((c) => c.imagePath != null).length} images, '
+      'visible_to: ${body['visible_to']}, '
       'topics: ${_topics.map((x) => x.slug).join(",")})',
       _tag,
     );
@@ -599,13 +729,37 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                             color: theme.hintColor,
                                           ),
                                         ),
-                                        IconButton(
-                                          icon: const Icon(
-                                            Icons.delete_outline,
-                                            color: Colors.redAccent,
-                                          ),
-                                          onPressed: () => _removeCard(index),
-                                          visualDensity: VisualDensity.compact,
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: Icon(
+                                                cardItem.hasImage
+                                                    ? Icons.image_rounded
+                                                    : Icons
+                                                          .add_photo_alternate_outlined,
+                                                color: scheme.primary,
+                                              ),
+                                              tooltip: cardItem.hasImage
+                                                  ? 'Change image'
+                                                  : 'Add image',
+                                              onPressed: cardItem.uploading
+                                                  ? null
+                                                  : () => _pickImage(cardItem),
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                color: Colors.redAccent,
+                                              ),
+                                              onPressed: () =>
+                                                  _removeCard(index),
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
@@ -631,6 +785,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                           ? 'Required'
                                           : null,
                                     ),
+                                    if (cardItem.hasImage) ...[
+                                      const SizedBox(height: 12),
+                                      _CardImagePreview(
+                                        item: cardItem,
+                                        onChange: () => _pickImage(cardItem),
+                                        onRemove: () => _removeImage(cardItem),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -660,15 +822,108 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   }
 }
 
+/// The card's image under the definition: tap to change, ✕ to remove,
+/// spinner while uploading.
+class _CardImagePreview extends StatelessWidget {
+  final FlashcardItem item;
+  final VoidCallback onChange;
+  final VoidCallback onRemove;
+
+  const _CardImagePreview({
+    required this.item,
+    required this.onChange,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final soft = scheme.onSurface.withValues(alpha: 0.05);
+
+    final Widget image = item.localImage != null
+        ? Image.file(item.localImage!, fit: BoxFit.cover)
+        : CachedNetworkImage(
+            imageUrl: item.imageUrl!,
+            fit: BoxFit.cover,
+            placeholder: (_, __) => ColoredBox(color: soft),
+            errorWidget: (_, __, ___) => ColoredBox(
+              color: soft,
+              child: const Icon(Icons.broken_image_outlined),
+            ),
+          );
+
+    return GestureDetector(
+      onTap: item.uploading ? null : onChange,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 160,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              if (item.uploading)
+                const ColoredBox(
+                  color: Colors.black38,
+                  child: Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
+                ),
+              if (!item.uploading)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onRemove,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class FlashcardItem {
   /// Server id for existing cards; null for new ones.
   final int? id;
   final TextEditingController termController;
   final TextEditingController definitionController;
 
-  FlashcardItem({this.id, String term = '', String definition = ''})
-    : termController = TextEditingController(text: term),
-      definitionController = TextEditingController(text: definition);
+  /// Uploaded image (from POST flashcards/images); null = no image.
+  String? imagePath;
+  String? imageUrl;
+
+  /// Picked file, shown while it uploads.
+  File? localImage;
+  bool uploading = false;
+
+  FlashcardItem({
+    this.id,
+    String term = '',
+    String definition = '',
+    this.imagePath,
+    this.imageUrl,
+  }) : termController = TextEditingController(text: term),
+       definitionController = TextEditingController(text: definition);
+
+  bool get hasImage =>
+      localImage != null || (imageUrl != null && imageUrl!.isNotEmpty);
 
   void dispose() {
     termController.dispose();

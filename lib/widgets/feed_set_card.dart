@@ -8,6 +8,7 @@ import 'post_card.dart';
 import 'topic_picker.dart';
 
 /// A flashcard set as it appears in the Discover feed and on profiles.
+/// Every colour comes from AppTheme, so it matches the other cards.
 class FeedSetCard extends StatelessWidget {
   final StudySet set;
 
@@ -24,12 +25,18 @@ class FeedSetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final card = dark ? const Color(0xFF2E3856) : Colors.white;
-    final border = dark ? const Color(0xFF2E3856) : const Color(0xFFE3E6F0);
-    final text = dark ? Colors.white : const Color(0xFF282E3E);
-    final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
-    const accent = Color(0xFF4255FF);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final card = theme.cardTheme.color ?? scheme.surface;
+    final border = theme.dividerTheme.color ?? scheme.outlineVariant;
+    final text = scheme.onSurface;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final accent = scheme.primary; // Constants.appAccent
+    final light = theme.brightness == Brightness.light;
+
+    /// "Flashcard set · N terms": accent in light mode, quiet grey in dark.
+    final meta = light ? accent : subtext;
 
     final terms =
         '${set.flashcardsCount} ${set.flashcardsCount == 1 ? 'term' : 'terms'}';
@@ -58,17 +65,13 @@ class FeedSetCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 50,
+                    height: 50,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       color: accent.withValues(alpha: 0.12),
                     ),
-                    child: const Icon(
-                      Icons.style_outlined,
-                      color: accent,
-                      size: 24,
-                    ),
+                    child: Icon(Icons.style_outlined, color: accent, size: 26),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -81,33 +84,25 @@ class FeedSetCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: text,
-                            fontSize: 16,
+                            fontSize: 17.5,
                             fontWeight: FontWeight.w800,
+                            height: 1.25,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'Flashcard set · $terms',
-                            style: const TextStyle(
-                              color: accent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        const SizedBox(height: 5),
+                        // Meta line: coloured in light mode, quiet in dark.
+                        Text(
+                          'Flashcard set · $terms',
+                          style: TextStyle(
+                            color: meta,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: subtext),
+                  Icon(Icons.chevron_right_rounded, color: subtext, size: 26),
                 ],
               ),
               if ((set.description ?? '').isNotEmpty) ...[
@@ -116,7 +111,7 @@ class FeedSetCard extends StatelessWidget {
                   set.description!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: subtext, fontSize: 14),
+                  style: TextStyle(color: subtext, fontSize: 15.5, height: 1.4),
                 ),
               ],
               if (set.topics.isNotEmpty) ...[
@@ -146,7 +141,7 @@ class FeedSetCard extends StatelessWidget {
                   onTap: onAuthorTap,
                   child: Row(
                     children: [
-                      UserAvatar(user: set.user, radius: 11),
+                      UserAvatar(user: set.user, radius: 13),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -155,7 +150,7 @@ class FeedSetCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: text,
-                            fontSize: 13,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -164,7 +159,7 @@ class FeedSetCard extends StatelessWidget {
                         PostCard.ago(set.createdAt),
                         style: TextStyle(
                           color: subtext,
-                          fontSize: 12,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

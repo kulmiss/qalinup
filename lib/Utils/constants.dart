@@ -84,7 +84,7 @@ class Constants {
   static String pvpFee = '0';
   static String pvpPracticeReward = '0';
 
-  static Color  cardColor = Color(0xFF0D112B);
+  static Color  cardDarkColor = Color(0xFF0D112B);
   static Color  bgColor = Color(0xFF0B0B26);
 
   static int get pvpPracticeRewardValue =>

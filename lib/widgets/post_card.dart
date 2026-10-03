@@ -14,12 +14,13 @@ import 'topic_picker.dart';
 
 // ngrok serves an HTML warning page without this header.
 const _imgHeaders = {'ngrok-skip-browser-warning': 'true'};
-const _accent = Color(0xFF4255FF);
 
+/// Every colour comes from AppTheme, so posts match the rest of the app.
 class _PostColors {
-  final Color card, text, subtext, border, skeleton, skeletonHi;
+  final Color accent, card, text, subtext, border, skeleton, skeletonHi;
 
   const _PostColors(
+    this.accent,
     this.card,
     this.text,
     this.subtext,
@@ -29,24 +30,21 @@ class _PostColors {
   );
 
   static _PostColors of(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return dark
-        ? const _PostColors(
-            Color(0xFF2E3856),
-            Colors.white,
-            Color(0xFFB6BAD4),
-            Color(0xFF2E3856),
-            Color(0xFF3E4A6E),
-            Color(0xFF4F5C82),
-          )
-        : const _PostColors(
-            Colors.white,
-            Color(0xFF282E3E),
-            Color(0xFF586380),
-            Color(0xFFE3E6F0),
-            Color(0xFFE8EAF4),
-            Color(0xFFF6F7FB),
-          );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return _PostColors(
+      scheme.primary,
+      // Constants.appAccent
+      theme.cardTheme.color ?? scheme.surface,
+      // same card colour everywhere
+      scheme.onSurface,
+      theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant,
+      theme.dividerTheme.color ?? scheme.outlineVariant,
+      // Skeleton shimmer + action pills.
+      scheme.surfaceContainerHigh,
+      dark ? scheme.surfaceContainerHighest : scheme.surfaceContainerLow,
+    );
   }
 }
 
@@ -312,7 +310,7 @@ class _PostCardState extends State<PostCard> {
                     onTap: onAuthorTap,
                     child: Row(
                       children: [
-                        UserAvatar(user: post.user, radius: 20),
+                        UserAvatar(user: post.user, radius: 21),
                         const SizedBox(width: 11),
                         Expanded(
                           child: Column(
@@ -325,7 +323,7 @@ class _PostCardState extends State<PostCard> {
                                 style: TextStyle(
                                   color: c.text,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 15,
+                                  fontSize: 16.5,
                                   letterSpacing: -0.1,
                                 ),
                               ),
@@ -336,7 +334,7 @@ class _PostCardState extends State<PostCard> {
                                     _shortAgo(post.createdAt),
                                     style: TextStyle(
                                       color: c.subtext,
-                                      fontSize: 12.5,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -359,7 +357,7 @@ class _PostCardState extends State<PostCard> {
                                     ),
                                     child: Icon(
                                       PostCard.visibilityIcon(post.visibleTo),
-                                      size: 13,
+                                      size: 14,
                                       color: c.subtext,
                                     ),
                                   ),
@@ -571,7 +569,7 @@ class _PostGalleryState extends State<_PostGallery> {
                   '${_page + 1}/${widget.urls.length}',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -654,18 +652,18 @@ class _ActionChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(30),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: c.text, size: 18),
+              Icon(icon, color: c.text, size: 20),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
                   color: c.text,
                   fontWeight: FontWeight.w700,
-                  fontSize: 13.5,
+                  fontSize: 14.5,
                 ),
               ),
             ],
@@ -710,7 +708,7 @@ class _LikeButton extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(30),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -729,7 +727,7 @@ class _LikeButton extends StatelessWidget {
                         : Icons.favorite_border_rounded,
                     key: ValueKey(liked),
                     color: fg,
-                    size: 18,
+                    size: 20,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -749,7 +747,7 @@ class _LikeButton extends StatelessWidget {
                     style: TextStyle(
                       color: fg,
                       fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
+                      fontSize: 14.5,
                     ),
                   ),
                 ),
@@ -798,9 +796,9 @@ class _PostMenu extends StatelessWidget {
         value: value,
         child: Row(
           children: [
-            Icon(icon, size: 18, color: color ?? c.text),
+            Icon(icon, size: 20, color: color ?? c.text),
             const SizedBox(width: 10),
-            Text(label, style: TextStyle(color: color ?? c.text)),
+            Text(label, style: TextStyle(color: color ?? c.text, fontSize: 15)),
           ],
         ),
       );
@@ -866,10 +864,11 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final u = user;
+    final accent = Theme.of(context).colorScheme.primary;
 
     return CircleAvatar(
       radius: radius,
-      backgroundColor: _accent.withValues(alpha: 0.15),
+      backgroundColor: accent.withValues(alpha: 0.15),
       backgroundImage: u?.hasPhoto == true
           ? CachedNetworkImageProvider(u!.photo!)
           : null,
@@ -878,7 +877,7 @@ class UserAvatar extends StatelessWidget {
           : Text(
               u?.initial ?? '?',
               style: TextStyle(
-                color: _accent,
+                color: accent,
                 fontWeight: FontWeight.w800,
                 fontSize: radius * 0.9,
               ),
@@ -904,7 +903,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(color: widget.color, fontSize: 15, height: 1.45);
+    final style = TextStyle(color: widget.color, fontSize: 17, height: 1.5);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -913,6 +912,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
           text: TextSpan(text: widget.text, style: style),
           maxLines: _maxLines,
           textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
         )..layout(maxWidth: constraints.maxWidth);
         final overflows = painter.didExceedMaxLines;
 
@@ -940,10 +940,10 @@ class _ExpandableTextState extends State<_ExpandableText> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     _expanded ? 'Show less' : 'Read more',
-                    style: const TextStyle(
-                      color: _accent,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: 15,
                     ),
                   ),
                 ),
@@ -1051,7 +1051,7 @@ class _ImageError extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             "Couldn't load image",
-            style: TextStyle(color: c.subtext, fontSize: 12),
+            style: TextStyle(color: c.subtext, fontSize: 13),
           ),
         ],
       ),
@@ -1093,14 +1093,14 @@ class PostCardSkeleton extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
                   ImageSkeleton(
-                    height: 12,
+                    height: 13,
                     width: 120,
                     radius: 6,
                     showIcon: false,
                   ),
                   SizedBox(height: 6),
                   ImageSkeleton(
-                    height: 10,
+                    height: 11,
                     width: 70,
                     radius: 5,
                     showIcon: false,
@@ -1110,10 +1110,10 @@ class PostCardSkeleton extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const ImageSkeleton(height: 12, radius: 6, showIcon: false),
+          const ImageSkeleton(height: 13, radius: 6, showIcon: false),
           const SizedBox(height: 8),
           const ImageSkeleton(
-            height: 12,
+            height: 13,
             width: 200,
             radius: 6,
             showIcon: false,
@@ -1245,6 +1245,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                         '${_index + 1} / ${widget.imageUrls.length}',
                         style: const TextStyle(
                           color: Colors.white,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

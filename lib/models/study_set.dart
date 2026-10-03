@@ -1,3 +1,4 @@
+import '../Utils/constants.dart';
 import 'topic.dart';
 import 'user_summary.dart';
 
@@ -66,12 +67,24 @@ class Flashcard {
   final String definition;
   final int position;
 
+  /// Optional image path on the server, e.g. "flashcards/8/abc.jpg".
+  final String? imagePath;
+
   Flashcard({
     required this.id,
     required this.term,
     required this.definition,
     required this.position,
+    this.imagePath,
   });
+
+  /// Built like post images, so it always uses the app's own server address
+  /// (the server's image_url can point at 127.0.0.1).
+  String? get imageUrl => (imagePath ?? '').isEmpty
+      ? null
+      : '${Constants.baseUrl}/storage/$imagePath';
+
+  bool get hasImage => imageUrl != null;
 
   factory Flashcard.fromJson(Map<String, dynamic> json) {
     return Flashcard(
@@ -79,6 +92,7 @@ class Flashcard {
       term: json['term'] ?? '',
       definition: json['definition'] ?? '',
       position: json['position'] ?? 0,
+      imagePath: json['image_path'] as String?,
     );
   }
 }
