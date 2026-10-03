@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\StudySessionController;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\UserController;
 
+
 Route::prefix('v1')->group(function () {
 
     Route::middleware(['verifyApiKey'])->group(function () {
