@@ -69,6 +69,18 @@ class _Pal {
   }
 }
 
+/// "Today", "This week", "This month" or "Older" for a date.
+String _dateLabel(DateTime? date) {
+  final d = date?.toLocal();
+  if (d == null) return 'Older';
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  if (!d.isBefore(today)) return 'Today';
+  if (today.difference(d).inDays < 7) return 'This week';
+  if (d.year == now.year && d.month == now.month) return 'This month';
+  return 'Older';
+}
+
 // ---------------- Screen ----------------
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key});
@@ -82,7 +94,12 @@ class _CollectionScreenState extends State<CollectionScreen>
   static const _tag = 'CollectionScreen';
 
   late final TabController _tabs;
-  static const _tabLabels = ['Flashcard sets', 'Posts'];
+  static const _tabLabels = [
+    'Recent',
+    'Saved',
+    'Your flashcards',
+    'Your posts',
+  ];
 
   @override
   void initState() {
@@ -130,6 +147,9 @@ class _CollectionScreenState extends State<CollectionScreen>
               height: 42,
               child: TabBar(
                 controller: _tabs,
+                // 4 tabs don't fit a phone width: scroll sideways.
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 // No sliding indicator — each tab draws its own border.
                 indicator: const BoxDecoration(),
                 labelPadding: EdgeInsets.zero,
@@ -154,6 +174,7 @@ class _CollectionScreenState extends State<CollectionScreen>
                         final selected = anim.value.round() == i;
                         return Container(
                           margin: const EdgeInsets.symmetric(horizontal: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: selected ? Colors.transparent : p.track,
@@ -177,9 +198,190 @@ class _CollectionScreenState extends State<CollectionScreen>
           Expanded(
             child: TabBarView(
               controller: _tabs,
-              children: const [_StudySetsTab(), _PostsTab()],
+              children: const [
+                _RecentSetsTab(),
+                _SavedSetsTab(),
+                _StudySetsTab(),
+                _PostsTab(),
+              ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- Recents tab ----------------
+/// A set you've studied, with when and whether it's yours.
+class _RecentSet {
+  final StudySet set;
+  final DateTime? lastStudiedAt;
+  final bool mine;
+
+  const _RecentSet(this.set, this.lastStudiedAt, this.mine);
+
+  factory _RecentSet.fromJson(Map<String, dynamic> json) => _RecentSet(
+    StudySet.fromJson(json),
+    DateTime.tryParse('${json['last_studied_at'] ?? ''}'),
+    json['is_mine'] == true,
+  );
+}
+
+class _RecentSetsTab extends StatefulWidget {
+  const _RecentSetsTab();
+
+  @override
+  State<_RecentSetsTab> createState() => _RecentSetsTabState();
+}
+
+class _RecentSetsTabState extends State<_RecentSetsTab>
+    with AutomaticKeepAliveClientMixin {
+  static const _tag = 'RecentSetsTab';
+
+  List<_RecentSet> _items = [];
+  bool _loading = true;
+  String? _error;
+  String _query = '';
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    if (!refresh) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+
+    AppLogger.i(
+      refresh ? 'Refreshing recent sets' : 'Loading recent sets',
+      _tag,
+    );
+
+    try {
+      final res = await ApiService().get(
+        'study-sets/recent',
+        requireAuth: true,
+        forceRefresh: true,
+      );
+      final list = (res as List)
+          .map((e) => _RecentSet.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      AppLogger.i('Loaded ${list.length} recent sets', _tag);
+
+      if (mounted) {
+        setState(() {
+          _items = list;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      AppLogger.e('Recent sets load failed (refresh: $refresh): $e', tag: _tag);
+      if (!mounted) return;
+      if (refresh && _items.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't refresh. Try again.")),
+        );
+      } else {
+        setState(() => _error = e.toString());
+      }
+    } finally {
+      if (mounted && !refresh) setState(() => _loading = false);
+    }
+  }
+
+  /// Open a set; reload afterwards so what you just studied moves to the top.
+  Future<void> _open(_RecentSet item) async {
+    AppLogger.i('Opening recent set ${item.set.id}', _tag);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        // Your own set: no "report"/"save" buttons.
+        builder: (_) =>
+            StudySetDetailScreen(set: item.set, canReport: !item.mine),
+      ),
+    );
+    if (mounted) _load(refresh: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final p = _Pal.of(context);
+
+    if (_loading) {
+      return Center(child: CircularProgressIndicator(color: p.accent));
+    }
+
+    if (_error != null) {
+      return _EmptyState(
+        icon: Icons.wifi_off_rounded,
+        title: 'Couldn\'t load recent sets',
+        subtitle: _error!,
+        action: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: p.accent),
+          onPressed: _load,
+          child: const Text('Try again'),
+        ),
+      );
+    }
+
+    final q = _query.toLowerCase();
+    final filtered = _items
+        .where((r) => q.isEmpty || r.set.title.toLowerCase().contains(q))
+        .toList();
+
+    // Already newest first, so groups come out in order.
+    final groups = <String, List<_RecentSet>>{};
+    for (final r in filtered) {
+      groups.putIfAbsent(_dateLabel(r.lastStudiedAt), () => []).add(r);
+    }
+
+    return RefreshIndicator(
+      color: p.accent,
+      onRefresh: () => _load(refresh: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          _SearchField(onChanged: (v) => setState(() => _query = v)),
+          const SizedBox(height: 12),
+          if (_items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 60),
+              child: _EmptyState(
+                icon: Icons.history_rounded,
+                title: 'Nothing studied yet',
+                subtitle: 'Sets you start studying will show up here.',
+              ),
+            )
+          else if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(
+                  'No matching sets',
+                  style: TextStyle(color: p.subtext),
+                ),
+              ),
+            )
+          else
+            for (final entry in groups.entries) ...[
+              _SectionHeader(entry.key),
+              for (final r in entry.value) ...[
+                _StudySetCard(set: r.set, onTap: () => _open(r)),
+                const SizedBox(height: 4),
+              ],
+            ],
         ],
       ),
     );
@@ -327,25 +529,9 @@ class _StudySetsTabState extends State<_StudySetsTab>
 
   /// Groups sets under "Today", "This week", "This month", "Older".
   Map<String, List<StudySet>> _grouped(List<StudySet> sets) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final out = <String, List<StudySet>>{};
-
     for (final s in sets) {
-      final d = s.createdAt?.toLocal();
-      String label;
-      if (d == null) {
-        label = 'Older';
-      } else if (!d.isBefore(today)) {
-        label = 'Today';
-      } else if (today.difference(d).inDays < 7) {
-        label = 'This week';
-      } else if (d.year == now.year && d.month == now.month) {
-        label = 'This month';
-      } else {
-        label = 'Older';
-      }
-      out.putIfAbsent(label, () => []).add(s);
+      out.putIfAbsent(_dateLabel(s.createdAt), () => []).add(s);
     }
     return out;
   }
@@ -436,6 +622,151 @@ class _StudySetsTabState extends State<_StudySetsTab>
   }
 }
 
+// ---------------- Saved sets tab ----------------
+class _SavedSetsTab extends StatefulWidget {
+  const _SavedSetsTab();
+
+  @override
+  State<_SavedSetsTab> createState() => _SavedSetsTabState();
+}
+
+class _SavedSetsTabState extends State<_SavedSetsTab>
+    with AutomaticKeepAliveClientMixin {
+  static const _tag = 'SavedSetsTab';
+
+  List<StudySet> _sets = [];
+  bool _loading = true;
+  String? _error;
+  String _query = '';
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    if (!refresh) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+
+    AppLogger.i(refresh ? 'Refreshing saved sets' : 'Loading saved sets', _tag);
+
+    try {
+      final res = await ApiService().get(
+        'study-sets/saved',
+        requireAuth: true,
+        forceRefresh: true,
+      );
+      final list = (res as List)
+          .map((e) => StudySet.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      AppLogger.i('Loaded ${list.length} saved sets', _tag);
+
+      if (mounted) {
+        setState(() {
+          _sets = list;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      AppLogger.e('Saved sets load failed (refresh: $refresh): $e', tag: _tag);
+      if (!mounted) return;
+      if (refresh && _sets.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't refresh. Try again.")),
+        );
+      } else {
+        setState(() => _error = e.toString());
+      }
+    } finally {
+      if (mounted && !refresh) setState(() => _loading = false);
+    }
+  }
+
+  /// Open a set; reload afterwards in case it was unsaved there.
+  Future<void> _open(StudySet set) async {
+    AppLogger.i('Opening saved set ${set.id}', _tag);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => StudySetDetailScreen(set: set)),
+    );
+    if (mounted) _load(refresh: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final p = _Pal.of(context);
+
+    if (_loading) {
+      return Center(child: CircularProgressIndicator(color: p.accent));
+    }
+
+    if (_error != null) {
+      return _EmptyState(
+        icon: Icons.wifi_off_rounded,
+        title: 'Couldn\'t load saved sets',
+        subtitle: _error!,
+        action: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: p.accent),
+          onPressed: _load,
+          child: const Text('Try again'),
+        ),
+      );
+    }
+
+    final q = _query.toLowerCase();
+    final filtered = _sets
+        .where((s) => q.isEmpty || s.title.toLowerCase().contains(q))
+        .toList();
+
+    return RefreshIndicator(
+      color: p.accent,
+      onRefresh: () => _load(refresh: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          _SearchField(onChanged: (v) => setState(() => _query = v)),
+          const SizedBox(height: 12),
+          if (_sets.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 60),
+              child: _EmptyState(
+                icon: Icons.bookmark_border_rounded,
+                title: 'No saved sets yet',
+                subtitle: 'Tap the bookmark on any set to keep it here.',
+              ),
+            )
+          else if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(
+                  'No matching sets',
+                  style: TextStyle(color: p.subtext),
+                ),
+              ),
+            )
+          else
+            for (final s in filtered) ...[
+              _StudySetCard(set: s, onTap: () => _open(s)),
+              const SizedBox(height: 4),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
 // ---------------- Posts tab ----------------
 class _PostsTab extends StatefulWidget {
   const _PostsTab();
@@ -451,6 +782,7 @@ class _PostsTabState extends State<_PostsTab>
   List<Post> _posts = [];
   bool _loading = true;
   String? _error;
+  String _filter = 'all';
 
   @override
   bool get wantKeepAlive => true;
@@ -612,6 +944,10 @@ class _PostsTabState extends State<_PostsTab>
       );
     }
 
+    final filtered = _filter == 'all'
+        ? _posts
+        : _posts.where((post) => post.visibleTo == _filter).toList();
+
     return RefreshIndicator(
       color: p.accent,
       onRefresh: () => _load(refresh: true),
@@ -619,6 +955,17 @@ class _PostsTabState extends State<_PostsTab>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _FilterDropdown(
+              value: _filter,
+              onChanged: (v) {
+                AppLogger.i('Posts filter changed to "$v"', _tag);
+                setState(() => _filter = v);
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
           _ComposerPrompt(onTap: _openComposer),
           const SizedBox(height: 16),
           if (_posts.isEmpty)
@@ -630,8 +977,18 @@ class _PostsTabState extends State<_PostsTab>
                 subtitle: 'Share your first post with your class.',
               ),
             )
+          else if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(
+                  'No matching posts',
+                  style: TextStyle(color: p.subtext),
+                ),
+              ),
+            )
           else
-            for (final post in _posts) ...[
+            for (final post in filtered) ...[
               PostCard(
                 key: ValueKey(post.id),
                 post: post,
@@ -829,13 +1186,19 @@ class _SectionHeader extends StatelessWidget {
 
 class _StudySetCard extends StatelessWidget {
   final StudySet set;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+
+  /// Null for sets that aren't yours — hides the edit/delete menu.
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+
+  /// Overrides the default "open detail" tap.
+  final VoidCallback? onTap;
 
   const _StudySetCard({
     required this.set,
-    required this.onEdit,
-    required this.onDelete,
+    this.onEdit,
+    this.onDelete,
+    this.onTap,
   });
 
   @override
@@ -854,11 +1217,12 @@ class _StudySetCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
+          if (onTap != null) return onTap!();
           AppLogger.i('Opening study set ${set.id}', 'StudySetCard');
           Navigator.push(
             context,
             MaterialPageRoute(
-              // Your own set: no "report" button.
+              // Your own set: no "report"/"save" buttons.
               builder: (_) => StudySetDetailScreen(set: set, canReport: false),
             ),
           );
@@ -905,43 +1269,44 @@ class _StudySetCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert_rounded, color: p.subtext),
-                color: p.card,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              if (onEdit != null && onDelete != null)
+                PopupMenuButton<String>(
+                  icon: Icon(Icons.more_vert_rounded, color: p.subtext),
+                  color: p.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onSelected: (v) => v == 'edit' ? onEdit!() : onDelete!(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 18, color: p.text),
+                          const SizedBox(width: 10),
+                          Text('Edit set', style: TextStyle(color: p.text)),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: Colors.redAccent,
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Delete set',
+                            style: TextStyle(color: Colors.redAccent),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined, size: 18, color: p.text),
-                        const SizedBox(width: 10),
-                        Text('Edit set', style: TextStyle(color: p.text)),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18,
-                          color: Colors.redAccent,
-                        ),
-                        SizedBox(width: 10),
-                        Text(
-                          'Delete set',
-                          style: TextStyle(color: Colors.redAccent),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),

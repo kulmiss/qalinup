@@ -27,4 +27,27 @@ class BookmarkService {
       return false;
     }
   }
+
+  /// Save or unsave a whole set. Returns false if the server call failed.
+  static Future<bool> saveSet(int setId, bool saved) async {
+    try {
+      if (saved) {
+        await ApiService().post(
+          'study-sets/$setId/bookmark',
+          {},
+          requireAuth: true,
+        );
+      } else {
+        await ApiService().delete(
+          'study-sets/$setId/bookmark',
+          requireAuth: true,
+        );
+      }
+      AppLogger.i('Set $setId ${saved ? "saved" : "unsaved"}', _tag);
+      return true;
+    } catch (e) {
+      AppLogger.w('Save set $setId failed: $e', _tag);
+      return false;
+    }
+  }
 }

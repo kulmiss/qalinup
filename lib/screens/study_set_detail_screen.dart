@@ -58,6 +58,9 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   Map<int, String> _status = {};
   Set<int> _starred = {};
 
+  /// Whether you saved this whole set to your library.
+  bool _saved = false;
+
   @override
   void initState() {
     super.initState();
@@ -127,6 +130,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           _cards = cards;
           _status = status;
           _starred = starred;
+          _saved = res['is_saved'] == true;
         });
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _checkStudyButton(),
@@ -138,6 +142,31 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Optimistic save/unsave of the whole set, rolled back if it fails.
+  Future<void> _toggleSaved() async {
+    final next = !_saved;
+    HapticFeedback.selectionClick();
+    setState(() => _saved = next);
+
+    final ok = await BookmarkService.saveSet(widget.set.id, next);
+    if (!mounted) return;
+    if (!ok) setState(() => _saved = !next);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            !ok
+                ? "Couldn't update. Try again."
+                : next
+                ? 'Saved to your library'
+                : 'Removed from saved',
+          ),
+        ),
+      );
   }
 
   void _report() {
@@ -389,6 +418,16 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
         backgroundColor: bg,
         showBackButton: true,
         trailing: [
+          // Not on your own sets (opened from "Flashcard sets").
+          if (widget.canReport)
+            AppBarCircularButton(
+              icon: _saved
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_border_rounded,
+              iconSize: 20,
+              tooltip: _saved ? 'Unsave set' : 'Save set',
+              onPressed: _toggleSaved,
+            ),
           if (widget.canReport)
             AppBarCircularButton(
               icon: Icons.flag_outlined,

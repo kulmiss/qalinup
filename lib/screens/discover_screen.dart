@@ -7,16 +7,18 @@ import 'package:provider/provider.dart';
 
 import '../Utils/app_logger.dart';
 import '../models/feed_item.dart';
+import '../models/sponsored_ad.dart';
 import '../models/study_set.dart';
 import '../models/topic.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
 import '../services/card_progress_service.dart';
 import '../widgets/feed_set_card.dart';
-import '../widgets/flip_card.dart';
+import '../widgets/mini_flashcards_card.dart';
 import '../widgets/quick_quiz_card.dart';
 import '../widgets/post_card.dart';
 import '../widgets/quick_match_card.dart';
+import '../widgets/sponsored_card.dart';
 import 'posts_feed_screen.dart';
 import 'study_set_detail_screen.dart';
 import 'user_profile_screen.dart';
@@ -73,14 +75,6 @@ enum _Module {
   creators,
 }
 
-/// A short flashcards round (up to 10 cards) from one of your sets.
-class _FlashDeck {
-  final StudySet set;
-  final List<Flashcard> cards;
-
-  const _FlashDeck(this.set, this.cards);
-}
-
 /// Your cards, weakest first (not mastered before mastered).
 List<Flashcard> _weakFirst(
   List<Flashcard> cards,
@@ -100,14 +94,14 @@ List<Flashcard> _weakFirst(
 }
 
 /// Up to 10 of your weakest cards. Null if the set has fewer than 2.
-_FlashDeck? _deckFrom(
+FlashDeck? _deckFrom(
   StudySet set,
   List<Flashcard> cards,
   Map<int, String> status,
   Random r,
 ) {
   final deck = _weakFirst(cards, status, r).take(10).toList();
-  return deck.length < 2 ? null : _FlashDeck(set, deck);
+  return deck.length < 2 ? null : FlashDeck(set, deck);
 }
 
 /// Builds a 3-question quiz from one of your sets, favouring cards you
@@ -139,7 +133,7 @@ QuickQuiz? _quizFrom(
 
 /// Home tab, Quizlet-style and personalized: "Jump back in" first, then
 /// your feed (posts + sets ranked by what you study) with shuffled
-/// sections and quizzes mixed in.
+/// sections, quizzes and sponsored cards mixed in.
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
 
@@ -157,6 +151,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// Items per horizontal row.
   static const _maxRowItems = 10;
 
+  /// One sponsored card after every this many feed items.
+  static const _adEvery = 6;
+
   final _scroll = ScrollController();
 
   /// New on every pull-to-refresh, so the screen reshuffles.
@@ -173,7 +170,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// One of each game, built from your started sets.
   List<MatchGame> _matches = [];
   List<QuickQuiz> _myQuizzes = [];
-  List<_FlashDeck> _decks = [];
+  List<FlashDeck> _decks = [];
 
   /// The module shown first, titled "Recommended for you".
   _Module? _firstModule;
@@ -182,17 +179,35 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Set<String> _interests = {};
   Set<int> _studiedAuthors = {};
 
+  /// Sponsored cards (from GET /home) and the ones you hid.
+  List<SponsoredAd> _ads = [];
+  final _hiddenAds = <int>{};
+
   // Community feed (from GET /feed), ranked for you.
   List<FeedItem> _items = [];
 
-  /// Feed items with modules mixed in: each entry is a FeedItem or _Module.
+  /// Feed items with modules and ads mixed in: each entry is a
+  /// FeedItem, _Module or SponsoredAd.
   List<Object> _blocks = [];
+
+  /// Block id -> index, so items keep their state when the list shifts.
+  Map<String, int> _keyIndex = {};
+
+  /// Bumped on every (re)load; late responses from an older load are
+  /// dropped so they can't overwrite fresh data.
+  int _gen = 0;
 
   bool _loading = true;
   bool _loadingMore = false;
+
+  /// Last "load more" failed: wait for a tap instead of retrying on
+  /// every scroll frame.
+  bool _loadMoreFailed = false;
   String? _nextBefore;
   String? _error;
-  bool _showTop = false; // "back to top" button
+
+  /// "Back to top" button; a notifier so scrolling doesn't rebuild the screen.
+  final _showTop = ValueNotifier(false);
 
   @override
   bool get wantKeepAlive => true;
@@ -200,17 +215,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(() {
-      if (_scroll.position.extentAfter < 800) _loadMore();
-      final show = _scroll.offset > 800;
-      if (show != _showTop) setState(() => _showTop = show);
-    });
+    _scroll.addListener(_onScroll);
     _load();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    if (pos.extentAfter < 800) _loadMore();
+    _showTop.value = pos.pixels > 800; // only notifies when it changes
   }
 
   @override
   void dispose() {
+    _scroll.removeListener(_onScroll);
     _scroll.dispose();
+    _showTop.dispose();
     super.dispose();
   }
 
@@ -222,14 +242,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       topics.where((t) => _interests.contains(t.slug)).length;
 
   /// Sets sharing your topics or authors first, with a bit of randomness.
-  List<StudySet> _rankSets(List<StudySet> sets) {
+  List<StudySet> _rankSets(List<StudySet> sets, Random r) {
     final scored = [
       for (final s in sets)
         (
           s,
           _topicHits(s.topics) * 2 +
               (_isMine(s.userId) ? 1.5 : 0) +
-              _rng.nextDouble() * 1.5,
+              r.nextDouble() * 1.5,
         ),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     return [for (final e in scored) e.$1];
@@ -267,6 +287,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   /// Mixes the modules (in a shuffled order) between feed items:
   /// A game first, then 2–4 feed items between each module.
+  /// Sponsored cards go after every [_adEvery] feed items.
   void _rebuildBlocks() {
     final r = Random(_seed);
     // A random game first, then the other games and rows shuffled.
@@ -293,22 +314,70 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       }
     }
     blocks.addAll(_items.skip(i));
+
+    // Blend in sponsored cards, never in the first few feed items.
+    final ads = _ads.where((a) => !_hiddenAds.contains(a.id)).toList();
+    if (ads.isEmpty) {
+      _setBlocks(blocks);
+      return;
+    }
+    final mixed = <Object>[];
+    var feedSeen = 0, a = 0;
+    for (final b in blocks) {
+      mixed.add(b);
+      if (b is FeedItem && ++feedSeen % _adEvery == 0 && a < ads.length) {
+        mixed.add(ads[a++]);
+      }
+    }
+    _setBlocks(mixed);
+  }
+
+  void _setBlocks(List<Object> blocks) {
     _blocks = blocks;
+    _keyIndex = {
+      for (var i = 0; i < blocks.length; i++) _blockId(blocks[i]): i,
+    };
+  }
+
+  /// Stable id for a block (used as its list key).
+  static String _blockId(Object b) => switch (b) {
+    _Module m => 'module-${m.name}',
+    SponsoredAd a => 'ad-${a.id}',
+    FeedItem f => 'feed-${f.key}',
+    _ => 'other-${identityHashCode(b)}',
+  };
+
+  void _hideAd(SponsoredAd ad) {
+    AppLogger.i('Hiding ad ${ad.id}', _tag);
+    setState(() {
+      _hiddenAds.add(ad.id);
+      _rebuildBlocks();
+    });
   }
 
   // ---------------- Data ----------------
 
   Future<void> _fetchHome({required bool fresh, bool games = false}) async {
+    final gen = _gen;
     final res = await ApiService().get(
       'home',
       requireAuth: true,
       forceRefresh: fresh,
     );
-    final data = Map<String, dynamic>.from(res);
+    if (!mounted || gen != _gen) return;
+    final data = Map<String, dynamic>.from(res as Map);
 
-    List<Map<String, dynamic>> raw(String key) => (data[key] as List? ?? [])
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
+    // Seeded so a background refresh (after studying) keeps the same
+    // order and nothing jumps under your finger.
+    final r = Random(_seed);
+
+    List<Map<String, dynamic>> raw(String key) {
+      final v = data[key];
+      return v is List
+          ? v.whereType<Map>().map(Map<String, dynamic>.from).toList()
+          : const [];
+    }
+
     List<StudySet> sets(String key) => raw(key).map(StudySet.fromJson).toList();
 
     // Only sets you've actually started studying.
@@ -323,16 +392,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     };
     _studiedAuthors = {for (final j in jump) j.set.userId};
 
-    final studying = _rankSets(sets('others_studying'))
-        .take(_maxRowItems)
-        .toList();
-    final popular = _rankSets(sets('popular_sets')).take(_maxRowItems).toList();
+    final studying = _rankSets(
+      sets('others_studying'),
+      r,
+    ).take(_maxRowItems).toList();
+    final popular = _rankSets(
+      sets('popular_sets'),
+      r,
+    ).take(_maxRowItems).toList();
     final creators =
         raw('creators')
             .map(
               (m) => _Creator(
                 UserSummary.fromJson(m),
-                m['sets_count'] as int? ?? 0,
+                int.tryParse('${m['sets_count'] ?? 0}') ?? 0,
               ),
             )
             .toList()
@@ -343,56 +416,70 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           );
     if (creators.length > 12) creators.removeRange(12, creators.length);
     final quiz = QuickQuiz.fromJson(data['quick_quiz']);
+    final ads = raw(
+      'sponsored',
+    ).map(SponsoredAd.fromJson).whereType<SponsoredAd>().toList()..shuffle(r);
 
     AppLogger.i(
       'Home sections: jump ${jump.length}, '
       'studying ${studying.length}, popular ${popular.length}, '
       'creators ${creators.length}, quiz ${quiz?.set.id}, '
-      'interests ${_interests.length}',
+      'ads ${ads.length}, interests ${_interests.length}',
       _tag,
     );
 
-    if (!mounted) return;
+    if (!mounted || gen != _gen) return;
     setState(() {
       _jumpBackIn = jump;
       _othersStudying = studying;
       _popularSets = popular;
       _creators = creators;
       _quiz = quiz;
+      _ads = ads;
+      _rebuildBlocks();
     });
 
-    if (games) _loadGames(jump);
+    if (games) _loadGames(jump, gen);
   }
 
   /// Builds one match, one quiz and one flashcards round from up to 3 of
   /// your started sets (in the background), each from a different set
   /// when possible.
-  Future<void> _loadGames(List<_JumpBack> jump) async {
+  Future<void> _loadGames(List<_JumpBack> jump, int gen) async {
     final r = Random(_seed);
     final picks = jump.where((j) => j.total >= 2).toList()..shuffle(r);
-    final loaded = <(StudySet, List<Flashcard>, Map<int, String>)>[];
 
-    for (final j in picks.take(5)) {
-      try {
-        final res = await ApiService().get(
-          'study-sets/${j.set.id}',
-          requireAuth: true,
-        );
-        final data = Map<String, dynamic>.from(res);
-        final cards = (data['flashcards'] as List? ?? [])
-            .map((e) => Flashcard.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-        final p = data['progress'];
-        final status = <int, String>{
-          for (final e in (p is Map ? p : const {}).entries)
-            if (int.tryParse('${e.key}') != null)
-              int.parse('${e.key}'): '${e.value}',
-        };
-        loaded.add((j.set, cards, status));
-      } catch (e) {
-        AppLogger.w('Game load failed for set ${j.set.id}: $e', _tag);
-      }
-    }
+    // Fetch the sets in parallel; a failed one is just skipped.
+    final results = await Future.wait(
+      picks.take(5).map((j) async {
+        try {
+          final res = await ApiService().get(
+            'study-sets/${j.set.id}',
+            requireAuth: true,
+          );
+          final data = Map<String, dynamic>.from(res as Map);
+          final list = data['flashcards'];
+          final cards = (list is List ? list : const [])
+              .whereType<Map>()
+              .map((e) => Flashcard.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          final p = data['progress'];
+          final status = <int, String>{
+            for (final e in (p is Map ? p : const {}).entries)
+              if (int.tryParse('${e.key}') != null)
+                int.parse('${e.key}'): '${e.value}',
+          };
+          return (j.set, cards, status);
+        } catch (e) {
+          AppLogger.w('Game load failed for set ${j.set.id}: $e', _tag);
+          return null;
+        }
+      }),
+    );
+    if (!mounted || gen != _gen) return;
+    final loaded = results
+        .whereType<(StudySet, List<Flashcard>, Map<int, String>)>()
+        .toList();
 
     // Up to 2 of each game, each from its own set, preferring sets no
     // other game used yet.
@@ -430,7 +517,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       '${quizzes.length} quiz, ${decks.length} flashcards',
       _tag,
     );
-    if (!mounted) return;
+    if (!mounted || gen != _gen) return;
     setState(() {
       _matches = matches;
       _myQuizzes = quizzes;
@@ -453,10 +540,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       requireAuth: true,
       forceRefresh: true,
     );
-    return FeedPage.fromJson(Map<String, dynamic>.from(res));
+    return FeedPage.fromJson(Map<String, dynamic>.from(res as Map));
   }
 
   Future<void> _load({bool refresh = false}) async {
+    final gen = ++_gen;
+    _loadMoreFailed = false;
     if (refresh) {
       _seed = DateTime.now().millisecondsSinceEpoch;
       _rng = Random(_seed);
@@ -482,7 +571,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         'Feed loaded: ${page.items.length} items, more: ${page.nextBefore != null}',
         _tag,
       );
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       setState(() {
         _items = _rankFeed(page.items).take(_maxFeedItems).toList();
         _nextBefore = page.nextBefore;
@@ -491,28 +580,31 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       });
     } catch (e) {
       AppLogger.e('Home load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       if (refresh && _items.isNotEmpty) {
         _snack("Couldn't refresh. Try again.");
       } else {
         setState(() => _error = e.toString());
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && gen == _gen && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _loadMore() async {
-    if (_loadingMore || _loading || _nextBefore == null) return;
-    if (_items.length >= _maxFeedItems) return;
+    if (_loadingMore || _loading || _loadMoreFailed) return;
+    if (_nextBefore == null || _items.length >= _maxFeedItems) return;
 
+    final gen = _gen;
     setState(() => _loadingMore = true);
     AppLogger.i('Loading more feed before $_nextBefore', _tag);
 
     try {
       final page = await _fetchFeed(before: _nextBefore);
       AppLogger.i('Feed page: +${page.items.length} items', _tag);
-      if (!mounted) return;
+      if (!mounted || gen != _gen) return;
       final seen = _items.map((i) => i.key).toSet();
       final merged = [
         ..._items,
@@ -527,9 +619,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       });
     } catch (e) {
       AppLogger.e('Feed load-more failed: $e', tag: _tag);
+      if (mounted && gen == _gen) setState(() => _loadMoreFailed = true);
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
+  }
+
+  void _retryLoadMore() {
+    AppLogger.i('Retrying load more', _tag);
+    setState(() => _loadMoreFailed = false);
+    _loadMore();
   }
 
   /// You may have studied: refresh progress-based sections.
@@ -569,8 +668,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     ).then((_) => _refreshProgress());
   }
 
-  void _snack(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
 
   void _openPostsFeed() {
     AppLogger.i('Opening posts feed', _tag);
@@ -648,7 +749,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           Positioned(
             right: 16,
             bottom: 16,
-            child: _BackToTopButton(visible: _showTop, onTap: _scrollToTop),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _showTop,
+              builder: (_, show, __) =>
+                  _BackToTopButton(visible: show, onTap: _scrollToTop),
+            ),
           ),
         ],
       ),
@@ -661,23 +766,48 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       onRefresh: () => _load(refresh: true),
       child: ListView.builder(
         controller: _scroll,
+        // Platform feel (stretch on Android, bounce on iOS) and works
+        // cleanly with pull-to-refresh.
         physics: const AlwaysScrollableScrollPhysics(),
+        // Build a bit ahead so items are ready before they scroll in.
+        cacheExtent: 1200,
         padding: const EdgeInsets.only(bottom: 24),
         itemCount: _blocks.length + 2,
+        // When blocks shift (games load, an ad is hidden, more feed),
+        // keyed items keep their state instead of rebuilding.
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<String>) return null;
+          final i = _keyIndex[key.value];
+          return i == null ? null : i + 1; // +1 for the header
+        },
+        // Each item already gets its own RepaintBoundary from ListView.
         itemBuilder: (context, i) {
           if (i == 0) return _header(c, firstName);
           if (i == _blocks.length + 1) return _footer(c);
 
           final block = _blocks[i - 1];
+          final key = ValueKey(_blockId(block));
           if (block is _Module) {
-            return KeyedSubtree(
-              key: ValueKey('module-${block.name}'),
-              child: _module(block, c),
-            );
+            // Games keep their state when scrolled off screen.
+            return _KeepAlive(key: key, child: _module(block, c));
           }
-          return _feedCard(block as FeedItem, isFirstFeed: i == 1);
+          if (block is SponsoredAd) {
+            return KeyedSubtree(key: key, child: _adCard(block));
+          }
+          return KeyedSubtree(
+            key: key,
+            child: _feedCard(block as FeedItem, isFirstFeed: i == 1),
+          );
         },
       ),
+    );
+  }
+
+  Widget _adCard(SponsoredAd ad) {
+    return Padding(
+      key: ValueKey('ad-${ad.id}'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: SponsoredCard(ad: ad, onHide: () => _hideAd(ad)),
     );
   }
 
@@ -817,7 +947,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           titled(slot == 0 ? 'Review your cards' : 'Keep the streak going'),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-            child: _MiniFlashcardsCard(
+            child: MiniFlashcardsCard(
               key: ValueKey('deck-$slot-${d.set.id}'),
               deck: d,
               onResults: _saveResults,
@@ -896,6 +1026,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
             ),
           ],
+        ),
+      );
+    }
+    if (_loadMoreFailed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: TextButton.icon(
+            onPressed: _retryLoadMore,
+            style: TextButton.styleFrom(foregroundColor: _accent),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text(
+              "Couldn't load more. Tap to retry",
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
       );
     }
@@ -1108,8 +1254,8 @@ class _JumpBackTile extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: _accent.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -1328,731 +1474,6 @@ class _StatusChip extends StatelessWidget {
 }
 
 // =====================================================================
-// Mini flashcards, like the full flashcards screen:
-// swipe right = Know, left = Still learning, tap to flip.
-// =====================================================================
-const _learnOrange = _learningOrange;
-const _knowGreen = _masteredGreen;
-
-class _MiniFlashcardsCard extends StatefulWidget {
-  final _FlashDeck deck;
-
-  /// {cardId: knewIt}, sent when a round ends.
-  final void Function(Map<int, bool> results) onResults;
-  final VoidCallback onOpenSet;
-
-  const _MiniFlashcardsCard({
-    super.key,
-    required this.deck,
-    required this.onResults,
-    required this.onOpenSet,
-  });
-
-  @override
-  State<_MiniFlashcardsCard> createState() => _MiniFlashcardsCardState();
-}
-
-class _MiniFlashcardsCardState extends State<_MiniFlashcardsCard> {
-  static const _tag = 'MiniFlashcards';
-
-  final _swipeKey = GlobalKey<_MiniSwipeCardState>();
-
-  late List<Flashcard> _deck = widget.deck.cards;
-  int _index = 0;
-  final _know = <int>{};
-  final _learning = <int>{};
-  final _results = <int, bool>{};
-
-  bool get _finished => _index >= _deck.length;
-
-  void _answer(bool known) {
-    HapticFeedback.lightImpact();
-    final id = _deck[_index].id;
-    setState(() {
-      if (known) {
-        _know.add(id);
-        _learning.remove(id);
-      } else {
-        _learning.add(id);
-        _know.remove(id);
-      }
-      _results[id] = known;
-      _index++;
-    });
-    if (_finished) {
-      AppLogger.i(
-        'Home flashcards on set ${widget.deck.set.id}: '
-        '${_know.length} know, ${_learning.length} learning',
-        _tag,
-      );
-      widget.onResults(Map.of(_results));
-      _results.clear();
-    }
-  }
-
-  void _undo() {
-    if (_index == 0) return;
-    HapticFeedback.selectionClick();
-    setState(() {
-      _index--;
-      final id = _deck[_index].id;
-      _know.remove(id);
-      _learning.remove(id);
-      _results.remove(id);
-    });
-  }
-
-  void _restart({bool onlyLearning = false}) {
-    setState(() {
-      _deck = onlyLearning
-          ? widget.deck.cards.where((c) => _learning.contains(c.id)).toList()
-          : widget.deck.cards;
-      if (!onlyLearning) {
-        _know.clear();
-        _learning.clear();
-      }
-      _index = 0;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = _HomeColors.of(context);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: _accent.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _top(c),
-          const SizedBox(height: 12),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            child: _finished ? _summary(c) : _deckView(c),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Set name, "3 / 10" and undo.
-  Widget _top(_HomeColors c) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: _accent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(Icons.style_rounded, color: Colors.white, size: 20),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Flashcards',
-                style: TextStyle(
-                  color: c.text,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                widget.deck.set.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: c.subtext,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (!_finished) ...[
-          Text(
-            '${_index + 1} / ${_deck.length}',
-            style: TextStyle(
-              color: c.text,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          if (_index > 0)
-            IconButton(
-              tooltip: 'Undo',
-              visualDensity: VisualDensity.compact,
-              onPressed: _undo,
-              icon: Icon(Icons.undo_rounded, color: c.subtext, size: 20),
-            ),
-        ],
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------- studying
-
-  Widget _deckView(_HomeColors c) {
-    final next = _index + 1 < _deck.length ? _deck[_index + 1] : null;
-    final card = _deck[_index];
-
-    return Column(
-      key: const ValueKey('deck'),
-      children: [
-        // Thin progress bar
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: _index / _deck.length),
-            duration: const Duration(milliseconds: 250),
-            builder: (_, v, __) => LinearProgressIndicator(
-              value: v,
-              minHeight: 4,
-              color: _accent,
-              backgroundColor: c.text.withValues(alpha: 0.08),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Still learning (left) · Know (right)
-        Row(
-          children: [
-            _CountBubble(
-              value: _learning.length,
-              color: _learnOrange,
-              label: 'Still learning',
-            ),
-            const Spacer(),
-            _CountBubble(
-              value: _know.length,
-              color: _knowGreen,
-              label: 'Know',
-              alignEnd: true,
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Card stack: next card peeks underneath.
-        SizedBox(
-          height: 380,
-          child: Stack(
-            children: [
-              if (next != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: 0.6,
-                      child: FlipCard(
-                        key: ValueKey('peek-${next.id}-$_index'),
-                        front: next.term,
-                        back: next.definition,
-                        backImageUrl: next.imageUrl,
-                        fontSize: 24,
-                        radius: 28,
-                      ),
-                    ),
-                  ),
-                ),
-              Positioned.fill(
-                child: _MiniSwipeCard(
-                  key: _swipeKey,
-                  cardKey: ValueKey('card-${card.id}-$_index'),
-                  card: card,
-                  onSwiped: _answer,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // ✕ hint ✓
-        Row(
-          children: [
-            _RoundAnswer(
-              icon: Icons.close_rounded,
-              color: _learnOrange,
-              tooltip: 'Still learning',
-              onTap: () => _swipeKey.currentState?.throwCard(false),
-            ),
-            Expanded(
-              child: Text(
-                'Tap to flip · swipe right if you know it',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.subtext, fontSize: 12),
-              ),
-            ),
-            _RoundAnswer(
-              icon: Icons.check_rounded,
-              color: _knowGreen,
-              tooltip: 'Know',
-              onTap: () => _swipeKey.currentState?.throwCard(true),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------- summary
-
-  Widget _summary(_HomeColors c) {
-    final total = widget.deck.cards.length;
-    final known = _know.length;
-    final learning = _learning.length;
-    final pct = total == 0 ? 0.0 : known / total;
-    final allKnown = learning == 0;
-
-    return Column(
-      key: const ValueKey('summary'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          allKnown
-              ? 'Way to go! You know everything 🎉'
-              : "You're doing brilliantly!",
-          style: TextStyle(
-            color: c.text,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            height: 1.25,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          allKnown
-              ? 'Try another round to lock it in.'
-              : 'Keep focusing on the tough terms.',
-          style: TextStyle(color: c.subtext, fontSize: 14),
-        ),
-        const SizedBox(height: 16),
-
-        // Ring + breakdown
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: c.border),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 96,
-                height: 96,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: pct),
-                        duration: const Duration(milliseconds: 900),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, v, __) => CircularProgressIndicator(
-                          value: v,
-                          strokeWidth: 9,
-                          strokeCap: StrokeCap.round,
-                          color: _knowGreen,
-                          backgroundColor: _learnOrange.withValues(alpha: 0.25),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${(pct * 100).round()}%',
-                      style: TextStyle(
-                        color: c.text,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  children: [
-                    _SummaryRow(label: 'Know', value: known, color: _knowGreen),
-                    const SizedBox(height: 10),
-                    _SummaryRow(
-                      label: 'Still learning',
-                      value: learning,
-                      color: _learnOrange,
-                    ),
-                    const SizedBox(height: 10),
-                    _SummaryRow(label: 'Cards', value: total, color: c.subtext),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        if (!allKnown) ...[
-          SizedBox(
-            height: 50,
-            child: FilledButton(
-              onPressed: () => _restart(onlyLearning: true),
-              style: FilledButton.styleFrom(
-                backgroundColor: _accent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(
-                'Keep reviewing ${_plural(learning, 'term')}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-        SizedBox(
-          height: 50,
-          child: OutlinedButton(
-            onPressed: () => _restart(),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _accent,
-              side: BorderSide(color: c.border, width: 1.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: const Text(
-              'Restart flashcards',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: widget.onOpenSet,
-          child: const Text(
-            'Open full set',
-            style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The swipeable card. Horizontal drags only, so the page still scrolls.
-class _MiniSwipeCard extends StatefulWidget {
-  final Key cardKey;
-  final Flashcard card;
-  final ValueChanged<bool> onSwiped; // true = know
-
-  const _MiniSwipeCard({
-    super.key,
-    required this.cardKey,
-    required this.card,
-    required this.onSwiped,
-  });
-
-  @override
-  State<_MiniSwipeCard> createState() => _MiniSwipeCardState();
-}
-
-class _MiniSwipeCardState extends State<_MiniSwipeCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _anim = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 300),
-  );
-  Animation<double>? _tween;
-  double _drag = 0;
-  bool _throwing = false;
-
-  static const _threshold = 90.0;
-
-  @override
-  void didUpdateWidget(_MiniSwipeCard old) {
-    super.didUpdateWidget(old);
-    // Next card arrived: start centred.
-    if (old.cardKey != widget.cardKey) {
-      _anim.stop();
-      _tween = null;
-      _drag = 0;
-      _throwing = false;
-    }
-  }
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
-  }
-
-  double get _dx => _tween?.value ?? _drag;
-
-  void _animateTo(
-    double target, {
-    required Curve curve,
-    required Duration duration,
-    VoidCallback? then,
-  }) {
-    _anim.duration = duration;
-    _tween = Tween(begin: _dx, end: target).animate(
-      CurvedAnimation(parent: _anim, curve: curve),
-    )..addListener(() => setState(() {}));
-    _anim.forward(from: 0).whenComplete(() {
-      _drag = target;
-      _tween = null;
-      then?.call();
-    });
-  }
-
-  /// Fly off to the side (swipe or ✓ / ✕ buttons).
-  void throwCard(bool know) {
-    if (_throwing) return;
-    _throwing = true;
-    final w = MediaQuery.sizeOf(context).width;
-    _animateTo(
-      know ? w * 1.3 : -w * 1.3,
-      curve: Curves.easeOut,
-      duration: const Duration(milliseconds: 260),
-      then: () => widget.onSwiped(know),
-    );
-  }
-
-  void _onStart(DragStartDetails d) {
-    _anim.stop();
-    _drag = _dx; // catch it mid-spring
-    _tween = null;
-    setState(() {});
-  }
-
-  void _onEnd(DragEndDetails d) {
-    final v = d.velocity.pixelsPerSecond.dx;
-    if (_drag > _threshold || v > 700) {
-      throwCard(true);
-    } else if (_drag < -_threshold || v < -700) {
-      throwCard(false);
-    } else {
-      // Bouncy spring back to the middle.
-      _animateTo(
-        0,
-        curve: Curves.elasticOut,
-        duration: const Duration(milliseconds: 650),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dx = _dx;
-    final w = MediaQuery.sizeOf(context).width;
-    final t = (dx / _threshold).clamp(-1.0, 1.0); // -1 learn … +1 know
-    final knowing = t > 0;
-    final tint = knowing ? _knowGreen : _learnOrange;
-    final strength = t.abs();
-    final theme = Theme.of(context);
-    final cardColor = theme.cardTheme.color ?? theme.colorScheme.surface;
-
-    return GestureDetector(
-      onHorizontalDragStart: _throwing ? null : _onStart,
-      onHorizontalDragUpdate: _throwing
-          ? null
-          : (d) => setState(() => _drag += d.delta.dx),
-      onHorizontalDragEnd: _throwing ? null : _onEnd,
-      child: Transform.translate(
-        offset: Offset(dx, dx.abs() * 0.05),
-        child: Transform.rotate(
-          angle: (dx / w) * 0.18,
-          alignment: Alignment.bottomCenter,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: FlipCard(
-                  key: widget.cardKey,
-                  front: widget.card.term,
-                  back: widget.card.definition,
-                  backImageUrl: widget.card.imageUrl,
-                  fontSize: 24,
-                  radius: 28,
-                ),
-              ),
-              if (strength > 0.05)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: tint.withValues(alpha: strength),
-                          width: 1.5,
-                        ),
-                        color: cardColor.withValues(alpha: 0.78 * strength),
-                      ),
-                      alignment: Alignment.center,
-                      child: Opacity(
-                        opacity: strength,
-                        child: Text(
-                          knowing ? 'Know' : 'Still learning',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: tint,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Small round ✕ / ✓ button next to the hint.
-class _RoundAnswer extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _RoundAnswer({
-    required this.icon,
-    required this.color,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Material(
-      color: color.withValues(alpha: 0.10),
-      shape: CircleBorder(side: BorderSide(color: color, width: 1.5)),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, color: color, size: 24),
-        ),
-      ),
-    ),
-  );
-}
-
-class _CountBubble extends StatelessWidget {
-  final int value;
-  final Color color;
-  final String label;
-  final bool alignEnd;
-
-  const _CountBubble({
-    required this.value,
-    required this.color,
-    required this.label,
-    this.alignEnd = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bubble = Container(
-      constraints: const BoxConstraints(minWidth: 40),
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color, width: 1.5),
-        color: color.withValues(alpha: 0.08),
-      ),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-        child: Text(
-          '$value',
-          key: ValueKey(value),
-          style: TextStyle(color: color, fontWeight: FontWeight.w800),
-        ),
-      ),
-    );
-    final text = Text(
-      label,
-      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
-    );
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: alignEnd
-          ? [text, const SizedBox(width: 8), bubble]
-          : [bubble, const SizedBox(width: 8), text],
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  final String label;
-  final int value;
-  final Color color;
-
-  const _SummaryRow({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        Text(
-          '$value',
-          style: TextStyle(color: color, fontWeight: FontWeight.w800),
-        ),
-      ],
-    );
-  }
-}
-
-// =====================================================================
 // Set tiles (What others are studying / Popular flashcard sets)
 // =====================================================================
 
@@ -2096,8 +1517,8 @@ class _TileShell extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -2427,5 +1848,32 @@ class _BackToTopButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// =====================================================================
+// Keep-alive wrapper
+// =====================================================================
+
+/// Keeps a game's state when it scrolls off screen, so it doesn't
+/// rebuild (and reset) when it comes back.
+class _KeepAlive extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlive({super.key, required this.child});
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

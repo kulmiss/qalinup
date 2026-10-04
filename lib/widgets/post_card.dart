@@ -816,13 +816,6 @@ class _PostMenu extends StatelessWidget {
             onDelete?.call();
           case 'report':
             showReportSheet(context, type: ReportTarget.post, id: post.id);
-          case 'link':
-            Clipboard.setData(
-              ClipboardData(text: '${Constants.baseUrl}/p/${post.id}'),
-            );
-            AppLogger.i('Copied link of post ${post.id}', 'PostCard');
-            ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Link copied')));
           case 'copy':
             Clipboard.setData(ClipboardData(text: post.body!));
             AppLogger.i('Copied text of post ${post.id}', 'PostCard');
@@ -832,8 +825,6 @@ class _PostMenu extends StatelessWidget {
       },
       itemBuilder: (_) => [
         if (onEdit != null) item('edit', Icons.edit_outlined, 'Edit post'),
-        if (post.visibleTo != 'just_me')
-          item('link', Icons.link_rounded, 'Copy link'),
         if (hasText) item('copy', Icons.copy_rounded, 'Copy text'),
         if (onDelete != null)
           item(

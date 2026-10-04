@@ -2,7 +2,7 @@ name: ilays_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.16.0+116
+version: 1.17.0+117
 
 environment:
   sdk: ^3.13.2
@@ -25,7 +25,7 @@ dependencies:
   package_info_plus: ^10.2.1
   device_info_plus: ^13.2.0
   restart_app: ^1.10.1
-  url_launcher: ^6.3.2
+  url_launcher: ^6.3.3
   webview_flutter: ^4.14.1
   app_links: ^7.2.1
   firebase_analytics: ^12.6.0

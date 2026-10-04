@@ -203,19 +203,27 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: SlideTransition(
-                    position: Tween(
-                      begin: const Offset(0.08, 0),
-                      end: Offset.zero,
-                    ).animate(anim),
-                    child: child,
-                  ),
+                duration: const Duration(milliseconds: 450),
+                // Old card on top so it flies off and uncovers the next one.
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [if (current != null) current, ...previous],
                 ),
+                transitionBuilder: (child, a) {
+                  final currentKey = _done
+                      ? const ValueKey('result')
+                      : ValueKey(_index);
+                  // Solid fill so the two cards don't show through.
+                  final card = ColoredBox(color: c.section, child: child);
+                  return child.key == currentKey
+                      ? _CardIn(animation: a, child: card)
+                      : _CardOut(
+                          animation: a,
+                          // Right answer flies right, wrong flies left.
+                          toRight: _results.isNotEmpty && _results.last,
+                          child: card,
+                        );
+                },
                 child: _done
                     ? _result(c)
                     : KeyedSubtree(key: ValueKey(_index), child: _question(c)),
@@ -676,6 +684,85 @@ class _FeedbackBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// Card transitions between questions
+// =====================================================================
+
+/// Next question rises from behind like the next card in a deck.
+class _CardIn extends StatelessWidget {
+  final Animation<double> animation;
+  final Widget child;
+
+  const _CardIn({required this.animation, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.25, 1, curve: Curves.easeOutBack),
+    );
+    return FadeTransition(
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.25, 0.7, curve: Curves.easeOut),
+      ),
+      child: ScaleTransition(
+        scale: Tween(begin: 0.9, end: 1.0).animate(curved),
+        alignment: Alignment.topCenter,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Answered question gets thrown off to the side with a tilt.
+/// [animation] runs 1 → 0 while it leaves.
+class _CardOut extends StatelessWidget {
+  final Animation<double> animation;
+  final bool toRight;
+  final Widget child;
+
+  const _CardOut({
+    required this.animation,
+    required this.toRight,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final dir = toRight ? 1.0 : -1.0;
+
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (_, c) {
+          // 0 = in place, 1 = gone.
+          final t = Curves.easeInCubic.transform(1 - animation.value);
+          return Opacity(
+            opacity: (1 - t * 0.8).clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(dir * t * width * 1.15, t * 40),
+              child: Transform.rotate(
+                angle: dir * t * 0.22,
+                alignment: Alignment.bottomCenter,
+                child: c,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
