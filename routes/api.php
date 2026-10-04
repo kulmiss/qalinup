@@ -15,7 +15,9 @@ use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\StudySetController;
+use App\Http\Controllers\Api\StudySetBookmarkController;
 use App\Http\Controllers\Api\StudySessionController;
+use App\Http\Controllers\Api\SponsoredAdController;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\UserController;
 
@@ -44,6 +46,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/questions/{id}/quiz', [CollectionController::class, 'getQuizQuestion']);
 
         // Study sets
+        // 'saved' and 'recent' must come before '{id}'.
+        Route::get('/study-sets/recent', [StudySetController::class, 'recent']);
+        Route::get('/study-sets/saved', [StudySetBookmarkController::class, 'index']);
+        Route::post('/study-sets/{id}/bookmark', [StudySetBookmarkController::class, 'store']);
+        Route::delete('/study-sets/{id}/bookmark', [StudySetBookmarkController::class, 'destroy']);
         Route::get('/study-sets', [StudySetController::class, 'index']);
         Route::get('/study-sets/{id}', [StudySetController::class, 'show']);
         Route::post('/study-sets', [StudySetController::class, 'store']);
@@ -85,9 +92,11 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);
         Route::delete('/study-sets/{id}/progress', [FlashcardProgressController::class, 'reset']);
-
         Route::post('/flashcards/images', [FlashcardImageController::class, 'store']);
         Route::post('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'store']);
         Route::delete('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'destroy']);
+
+        Route::post('ads/{ad}/impression', [SponsoredAdController::class, 'impression']);
+        Route::post('ads/{ad}/click', [SponsoredAdController::class, 'click']);
     });
 });

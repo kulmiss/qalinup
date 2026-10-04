@@ -7,6 +7,7 @@ use App\Models\Flashcard;
 use App\Models\FlashcardBookmark;
 use App\Models\FlashcardProgress;
 use App\Models\StudySet;
+use App\Models\StudySetBookmark;
 use App\Services\AchievementService;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
@@ -111,8 +112,75 @@ class StudySetController extends Controller
         }
     }
 
+
     /**
-     * One study set with its cards, YOUR per-card progress and YOUR stars.
+     * Sets you've started (a study session or any card progress),
+     * most recently studied first.
+     * GET /api/v1/study-sets/recent?per_page=
+     */
+    public function recent(Request $request)
+    {
+        try {
+            $me = $request->user()->id;
+            $perPage = min((int) $request->query('per_page', 20), 50);
+
+            // Last flashcards session per set.
+            $sessions = DB::table('study_sessions')
+                ->where('user_id', $me)
+                ->select('study_set_id', DB::raw('MAX(created_at) as last_studied_at'))
+                ->groupBy('study_set_id');
+
+            // Last card progress per set (flashcards + test).
+            $progress = DB::table('flashcard_progress as fp')
+                ->join('flashcards as f', 'f.id', '=', 'fp.flashcard_id')
+                ->where('fp.user_id', $me)
+                ->select('f.study_set_id', DB::raw('MAX(fp.updated_at) as last_studied_at'))
+                ->groupBy('f.study_set_id');
+
+            // Latest of the two per set.
+            $activity = DB::query()
+                ->fromSub($sessions->unionAll($progress), 'a')
+                ->select('study_set_id', DB::raw('MAX(last_studied_at) as last_studied_at'))
+                ->groupBy('study_set_id');
+
+            $sets = StudySet::query()
+                ->joinSub($activity, 'r', 'r.study_set_id', '=', 'study_sets.id')
+                // Hide sets that went private since you studied them.
+                ->where(fn($q) => $q->where('study_sets.visible_to', '!=', 'just_me')
+                    ->orWhere('study_sets.user_id', $me))
+                ->select('study_sets.*', 'r.last_studied_at')
+                ->withCount('flashcards')
+                ->with(self::AUTHOR)
+                ->orderByDesc('r.last_studied_at')
+                ->paginate($perPage);
+
+            $data = collect($sets->items())->map(function (StudySet $s) use ($me) {
+                $row = $s->toArray();
+                $row['last_studied_at'] = $s->last_studied_at
+                    ? \Illuminate\Support\Carbon::parse($s->last_studied_at)->toIso8601ZuluString()
+                    : null;
+                $row['is_mine'] = $s->user_id === $me;
+                return $row;
+            });
+
+            return response()->json([
+                'success' => true,
+                'data'    => $data,
+                'meta'    => [
+                    'current_page' => $sets->currentPage(),
+                    'last_page'    => $sets->lastPage(),
+                    'per_page'     => $sets->perPage(),
+                    'total'        => $sets->total(),
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return $this->fail($request, 'STUDYSET_RECENT', $e, [], 'Failed to load recent sets');
+        }
+    }
+
+    /**
+     * One study set with its cards, YOUR per-card progress, YOUR stars
+     * and whether YOU saved the set.
      * GET /api/v1/study-sets/{id}
      */
     public function show(Request $request, $id)
@@ -148,6 +216,11 @@ class StudySetController extends Controller
             $data = $set->toArray();
             $data['progress']  = (object) $progress->all(); // {} not [] when empty
             $data['bookmarks'] = $bookmarks;
+
+            // Whether YOU saved this whole set.
+            $data['is_saved'] = StudySetBookmark::where('user_id', $me)
+                ->where('study_set_id', $set->id)
+                ->exists();
 
             return response()->json([
                 'success' => true,

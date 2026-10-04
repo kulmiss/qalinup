@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\FlashcardProgress;
 use App\Models\Post;
+use App\Models\SponsoredAd;
 use App\Models\StudySet;
 use App\Models\User;
 use App\Support\ApiLogging;
@@ -122,7 +123,8 @@ class FeedController extends Controller
 
     /**
      * Home screen sections, in a stable order (no shuffling), so rows
-     * only change when the underlying data changes.
+     * only change when the underlying data changes. Sponsored ads are
+     * the exception: the app mixes them into the feed itself.
      * GET /api/v1/home
      */
     public function home(Request $request)
@@ -197,12 +199,22 @@ class FeedController extends Controller
             // "Quick quiz": 3 multiple-choice questions from one public set.
             $quickQuiz = $this->quickQuiz($me);
 
+            // Sponsored cards: live ads only. A failure here must never
+            // break the home screen, so it falls back to none.
+            try {
+                $sponsored = SponsoredAd::forHome();
+            } catch (\Throwable $e) {
+                $this->debug($request, 'HOME', 'Sponsored ads skipped', ['error' => $e->getMessage()]);
+                $sponsored = collect();
+            }
+
             $this->debug($request, 'HOME', 'Home sections served', [
                 'jump_back_in'    => $jumpBackIn->count(),
                 'others_studying' => $othersStudying->count(),
                 'popular_sets'    => $popularSets->count(),
                 'creators'        => $creators->count(),
                 'quick_quiz'      => $quickQuiz ? $quickQuiz['set']->id : null,
+                'sponsored'       => $sponsored->count(),
             ]);
 
             return response()->json([
@@ -213,6 +225,7 @@ class FeedController extends Controller
                     'popular_sets'    => $popularSets,
                     'creators'        => $creators,
                     'quick_quiz'      => $quickQuiz,
+                    'sponsored'       => $sponsored,
                 ],
             ]);
         } catch (\Throwable $e) {

@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Nova;
+
+use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\DateTime;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Image;
+use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Textarea;
+use Laravel\Nova\Fields\URL;
+use Laravel\Nova\Http\Requests\NovaRequest;
+
+class SponsoredAd extends Resource
+{
+    public static $model = \App\Models\SponsoredAd::class;
+
+    public static $title = 'title';
+
+    public static $search = ['id', 'advertiser', 'title'];
+
+    public static $group = 'Marketing';
+
+    public static function label()
+    {
+        return 'Sponsored Ads';
+    }
+
+    public function fields(NovaRequest $request)
+    {
+        return [
+            ID::make()->sortable(),
+
+            Image::make('Logo')->disk('public')->path('ads/logos')
+                ->prunable()->rounded(),
+
+            Text::make('Advertiser')->sortable()->rules('required', 'max:120'),
+
+            Text::make('Title')->rules('required', 'max:120'),
+
+            Textarea::make('Body')->rules('nullable', 'max:300')->alwaysShow(),
+
+            Image::make('Image')->disk('public')->path('ads/images')
+                ->prunable()
+                ->help('16:9 works best, e.g. 1200×675.'),
+
+            Text::make('CTA label', 'cta_label')
+                ->default('Learn more')->rules('required', 'max:30'),
+
+            URL::make('Link', 'url')->rules('required', 'url', 'max:500'),
+
+            Boolean::make('Active')->default(true)->sortable(),
+
+            Number::make('Priority')->default(0)->min(0)->sortable()
+                ->help('Higher priority ads are picked first.'),
+
+            DateTime::make('Starts at')->nullable()->hideFromIndex(),
+            DateTime::make('Ends at')->nullable()->sortable(),
+
+            Number::make('Impressions')->exceptOnForms()->sortable(),
+            Number::make('Clicks')->exceptOnForms()->sortable(),
+            Text::make('CTR', fn () => $this->ctr . '%')->exceptOnForms(),
+        ];
+    }
+}
