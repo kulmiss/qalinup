@@ -2,11 +2,12 @@
 
 namespace App\Nova;
 
-use Illuminate\Http\Request;
 use Laravel\Nova\Auth\PasswordValidationRules;
+use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\Gravatar;
-use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Password;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Http\Requests\NovaRequest;
@@ -67,8 +68,18 @@ class User extends Resource
                 ->creationRules($this->passwordRules())
                 ->updateRules($this->optionalPasswordRules()),
 
+            // Premium
+            Boolean::make('Premium', 'is_premium')
+                ->exceptOnForms(),
+
+            DateTime::make('Premium until')
+                ->exceptOnForms()
+                ->sortable(),
+
             HasMany::make('Posts', 'posts', Post::class),
             HasMany::make('Study Sets', 'studySets', StudySet::class),
+            HasMany::make('Subscriptions', 'subscriptions', Subscription::class),
+            HasMany::make('Payments', 'payments', Payment::class),
         ];
     }
 

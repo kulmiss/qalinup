@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\StudySetController;
 use App\Http\Controllers\Api\StudySetBookmarkController;
 use App\Http\Controllers\Api\StudySessionController;
 use App\Http\Controllers\Api\SponsoredAdController;
+use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\UserController;
 
@@ -35,6 +36,12 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['verifyApiKey', 'checkVersion', 'maintenance', 'auth:sanctum'])->group(function () {
         // Me
         Route::get('/user/me', [UserController::class, 'me']);
+
+        // One-time changes (rate-limited)
+        Route::post('/user/phone', [UserController::class, 'updatePhone'])
+            ->middleware('throttle:5,1');
+        Route::post('/user/name', [UserController::class, 'updateName'])
+            ->middleware('throttle:5,1');
 
         // Search
         Route::get('/search', [SearchController::class, 'index']);
@@ -80,23 +87,34 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/posts/{id}', [PostController::class, 'show']);
 
+        // Devices (push tokens)
         Route::post('/devices', [DeviceController::class, 'store']);
         Route::post('/devices/remove', [DeviceController::class, 'destroy']);
 
+        // Notifications
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('/notifications/read', [NotificationController::class, 'markRead']);
 
+        // Achievements & study
         Route::get('/achievements', [AchievementController::class, 'index']);
         Route::post('/study-sessions', [StudySessionController::class, 'store']);
 
+        // Flashcards
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);
         Route::delete('/study-sets/{id}/progress', [FlashcardProgressController::class, 'reset']);
         Route::post('/flashcards/images', [FlashcardImageController::class, 'store']);
         Route::post('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'store']);
         Route::delete('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'destroy']);
 
+        // Sponsored ads
         Route::post('ads/{ad}/impression', [SponsoredAdController::class, 'impression']);
         Route::post('ads/{ad}/click', [SponsoredAdController::class, 'click']);
+
+        // Subscription (Ilays Plus)
+        Route::get('/subscription', [SubscriptionController::class, 'status']);
+        Route::get('/subscription/plans', [SubscriptionController::class, 'plans']);
+        Route::post('/subscription/subscribe', [SubscriptionController::class, 'subscribe'])
+            ->middleware('throttle:5,1');
     });
 });

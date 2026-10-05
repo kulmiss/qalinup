@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Subscription extends Model
+{
+    protected $fillable = ['user_id', 'plan_id', 'payment_id', 'is_trial', 'starts_at', 'ends_at'];
+
+    protected $casts = [
+        'is_trial' => 'boolean',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        // Empty dates: start when current premium ends (or now), length from the plan.
+        static::creating(function (Subscription $sub) {
+            if (! $sub->starts_at) {
+                $user = $sub->user;
+                $sub->starts_at = $user?->is_premium ? $user->premium_until : now();
+            }
+
+            if (! $sub->ends_at) {
+                $days = $sub->is_trial ? $sub->plan->trial_days : $sub->plan->days;
+                $sub->ends_at = $sub->starts_at->copy()->addDays($days);
+            }
+        });
+
+        // Keep the user's premium_until in sync on create, edit and delete.
+        static::saved(fn (Subscription $sub) => $sub->syncUser());
+        static::deleted(fn (Subscription $sub) => $sub->syncUser());
+    }
+
+    public function syncUser(): void
+    {
+        $user = $this->user;
+
+        if ($user) {
+            $user->forceFill([
+                'premium_until' => $user->subscriptions()->max('ends_at'),
+            ])->save();
+        }
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function plan()
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function payment()
+    {
+        return $this->belongsTo(Payment::class);
+    }
+}
