@@ -8,7 +8,7 @@ import '../models/user_summary.dart';
 import '../services/api_service.dart';
 import '../services/topic_service.dart';
 import '../widgets/custom_app_bar.dart';
-import '../widgets/feed_set_card.dart';
+import '../widgets/home_feed_set_card.dart';
 import '../widgets/post_card.dart';
 import '../widgets/topic_picker.dart';
 import 'create_post_screen.dart';

@@ -136,6 +136,35 @@ class AppToast {
     );
   }
 
+  /// Gold "Ilays Plus" toast for premium users.
+  static ToastificationItem? premium(
+    BuildContext context, {
+    DateTime? until,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    if (!context.mounted) return null;
+    HapticFeedback.mediumImpact();
+
+    return toastification.showCustom(
+      context: context,
+      alignment: Alignment.topCenter,
+      autoCloseDuration: duration,
+      animationDuration: const Duration(milliseconds: 500),
+      animationBuilder: (context, animation, alignment, child) {
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.85, end: 1.0).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+            ),
+            child: child,
+          ),
+        );
+      },
+      builder: (context, item) => _PremiumToastCard(item: item, until: until),
+    );
+  }
+
   /// Clears every visible toast. Handy right before a screen transition so
   /// stale messages don't linger over the new route.
   static void dismissAll({bool delayForAnimation = true}) {
@@ -332,6 +361,220 @@ class _ToastCard extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [accent.withValues(alpha: 0.35), accent],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Premium toast: navy card, gold gradient border, crown, days-left pill
+/// and a moving shine.
+class _PremiumToastCard extends StatefulWidget {
+  final ToastificationItem item;
+  final DateTime? until;
+
+  const _PremiumToastCard({required this.item, this.until});
+
+  @override
+  State<_PremiumToastCard> createState() => _PremiumToastCardState();
+}
+
+class _PremiumToastCardState extends State<_PremiumToastCard>
+    with SingleTickerProviderStateMixin {
+  static const _navy = Color(0xFF0A092D);
+  static const _gold = [
+    Color(0xFFFFE082),
+    Color(0xFFFFB300),
+    Color(0xFFFF8F00),
+  ];
+
+  late final AnimationController _shine = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
+
+  static String _date(DateTime d) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final until = widget.until;
+    final daysLeft = until == null
+        ? null
+        : (until.difference(DateTime.now()).inHours / 24).ceil();
+
+    return Dismissible(
+      key: ValueKey(widget.item.id),
+      direction: DismissDirection.horizontal,
+      onDismissed: (_) => toastification.dismissById(
+        widget.item.id,
+        showRemoveAnimation: false,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: GestureDetector(
+            onTap: () => toastification.dismissById(widget.item.id),
+            child: Container(
+              // Gold gradient border
+              padding: const EdgeInsets.all(1.5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(colors: _gold),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFFB300).withValues(alpha: 0.4),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18.5),
+                child: Stack(
+                  children: [
+                    Container(
+                      color: _navy,
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          // Crown
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: _gold,
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.workspace_premium_rounded,
+                              color: _navy,
+                              size: 26,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+
+                          // Gold title + date
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ShaderMask(
+                                  shaderCallback: (r) =>
+                                      const LinearGradient(colors: _gold)
+                                          .createShader(r),
+                                  child: const Text(
+                                    'Ilays Plus',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  until == null
+                                      ? 'Premium is active'
+                                      : 'Active until ${_date(until)}',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.7),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Days left
+                          if (daysLeft != null && daysLeft > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFB300)
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(0xFFFFB300)
+                                      .withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: Text(
+                                '$daysLeft ${daysLeft == 1 ? 'day' : 'days'} left',
+                                style: const TextStyle(
+                                  color: Color(0xFFFFCA28),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+
+                    // Moving shine
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedBuilder(
+                          animation: _shine,
+                          builder: (_, __) => Align(
+                            alignment: Alignment(-2 + 4 * _shine.value, 0),
+                            child: FractionallySizedBox(
+                              widthFactor: 0.3,
+                              heightFactor: 1,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.white.withValues(alpha: 0),
+                                      Colors.white.withValues(alpha: 0.12),
+                                      Colors.white.withValues(alpha: 0),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

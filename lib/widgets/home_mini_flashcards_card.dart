@@ -88,7 +88,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
     if (_finished) {
       AppLogger.i(
         'Home flashcards on set ${widget.deck.set.id}: '
-            '${_know.length} know, ${_learning.length} learning',
+        '${_know.length} know, ${_learning.length} learning',
         _tag,
       );
       widget.onResults(Map.of(_results));
@@ -155,64 +155,47 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
     );
   }
 
-  /// Set name, "3 / 10" and undo.
+  /// Minimal header: set title, "3 / 10", undo.
   Widget _top(_Colors c) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: _accent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(Icons.style_rounded, color: Colors.white, size: 20),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Flashcards',
-                style: TextStyle(
-                  color: c.text,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              widget.deck.set.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
-              Text(
-                widget.deck.set.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: c.subtext,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (!_finished) ...[
-          Text(
-            '${_index + 1} / ${_deck.length}',
-            style: TextStyle(
-              color: c.text,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          if (_index > 0)
-            IconButton(
-              tooltip: 'Undo',
-              visualDensity: VisualDensity.compact,
-              onPressed: _undo,
-              icon: Icon(Icons.undo_rounded, color: c.subtext, size: 20),
+          if (!_finished) ...[
+            const SizedBox(width: 8),
+            Text(
+              '${_index + 1} / ${_deck.length}',
+              style: TextStyle(
+                color: c.subtext,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
+            if (_index > 0)
+              IconButton(
+                tooltip: 'Undo',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                onPressed: _undo,
+                icon: Icon(Icons.undo_rounded, color: c.subtext, size: 18),
+              ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -495,11 +478,11 @@ class _MiniSwipeCardState extends State<_MiniSwipeCard>
   double get _dx => _tween?.value ?? _drag;
 
   void _animateTo(
-      double target, {
-        required Curve curve,
-        required Duration duration,
-        VoidCallback? then,
-      }) {
+    double target, {
+    required Curve curve,
+    required Duration duration,
+    VoidCallback? then,
+  }) {
     _anim.duration = duration;
     _tween = Tween(begin: _dx, end: target).animate(
       CurvedAnimation(parent: _anim, curve: curve),

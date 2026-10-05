@@ -2,9 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
-import '../Utils/app_routes.dart';
 import '../models/app_notification.dart';
 import '../services/notification_service.dart';
+import '../widgets/achievements_section.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/post_card.dart';
 import 'post_detail_screen.dart';
@@ -88,8 +88,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void _open(AppNotification n) {
     AppLogger.i('Notification ${n.id} tapped', _tag);
     if (n.isAchievement) {
-      // Achievements live on your Profile page.
-      Navigator.pushNamed(context, AppRoutes.profile);
+      // Achievements screen, with this badge popped up.
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AchievementsScreen(openKey: n.achievementKey),
+        ),
+      );
       return;
     }
     if (n.postId != null) {
@@ -199,7 +204,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         showBackButton: true,
         title: const Text('Notifications'),
       ),
-      body: body,
+      body: SafeArea(top: false, child: body),
     );
   }
 }
@@ -224,6 +229,8 @@ class _NotificationTile extends StatelessWidget {
     final excerpt = (n.postExcerpt ?? '').trim();
 
     if (n.isAchievement) {
+      final description = (n.achievementDescription ?? '').trim();
+
       return Material(
         color: n.read
             ? Colors.transparent
@@ -233,6 +240,7 @@ class _NotificationTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: 44,
@@ -241,7 +249,10 @@ class _NotificationTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFFFFC83D).withValues(alpha: 0.18),
-                    border: Border.all(color: const Color(0xFFFFC83D), width: 2),
+                    border: Border.all(
+                      color: const Color(0xFFFFC83D),
+                      width: 2,
+                    ),
                   ),
                   child: Text(
                     n.achievementIcon ?? '🏆',
@@ -262,6 +273,22 @@ class _NotificationTile extends StatelessWidget {
                           height: 1.3,
                         ),
                       ),
+
+                      // Subtitle: what the badge was for.
+                      if (description.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: subtext,
+                            fontSize: 13,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+
                       const SizedBox(height: 4),
                       Text(
                         PostCard.ago(n.createdAt),
@@ -274,15 +301,20 @@ class _NotificationTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!n.read)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      shape: BoxShape.circle,
+                if (!n.read) ...[
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -342,9 +374,7 @@ class _NotificationTile extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: n.actor?.name ?? 'Someone',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           TextSpan(text: ' ${n.action}'),
                         ],

@@ -6,6 +6,7 @@ import '../models/study_set.dart';
 
 /// "Quick quiz" on the Discover tab: 3 multiple-choice questions taken
 /// from one flashcard set (data comes from GET /home → quick_quiz).
+/// Styled like MiniFlashcardsCard: same shell, minimal header, thin bar.
 
 /// Right-answer green (same as "Mastered" across the app; the theme has no
 /// success colour). Wrong answers use the theme's error colour.
@@ -13,26 +14,12 @@ const _green = Color(0xFF18AE79);
 
 /// Every colour comes from AppTheme, so the quiz restyles with the app.
 class _QuizColors {
-  /// App accent (Constants.appAccent via colorScheme.primary).
   final Color accent;
-
-  /// Text colours.
   final Color text, subtext;
-
-  /// Hairline borders (dividerTheme).
   final Color border;
-
-  /// Whole quiz section: cardTheme.color, like every card in the app.
   final Color section;
-
-  /// Question panel and answer cards, raised on the section:
-  /// surfaceContainerLowest (light) / surfaceContainerHigh (dark).
   final Color panel;
-
-  /// Wrong answers: colorScheme.error.
   final Color wrong;
-
-  final bool dark;
 
   const _QuizColors({
     required this.accent,
@@ -42,23 +29,27 @@ class _QuizColors {
     required this.section,
     required this.panel,
     required this.wrong,
-    required this.dark,
   });
 
   static _QuizColors of(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
+    final section = theme.cardTheme.color ?? scheme.surface;
+    final text = scheme.onSurface;
 
     return _QuizColors(
       accent: scheme.primary,
-      text: scheme.onSurface,
+      text: text,
       subtext: theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant,
       border: theme.dividerTheme.color ?? scheme.outlineVariant,
-      section: theme.cardTheme.color ?? scheme.surface,
-      panel: dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest,
+      section: section,
+      // Question panel: the card colour, slightly shaded so it stands out.
+      panel: Color.alphaBlend(
+        text.withValues(alpha: dark ? 0.06 : 0.035),
+        section,
+      ),
       wrong: scheme.error,
-      dark: dark,
     );
   }
 }
@@ -176,85 +167,56 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
   Widget build(BuildContext context) {
     final c = _QuizColors.of(context);
 
+    // Same shell as MiniFlashcardsCard.
     return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.section,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: c.border),
-        boxShadow: c.dark
-            ? null
-            : [
-                BoxShadow(
-                  color: c.accent.withValues(alpha: 0.10),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: c.accent.withValues(alpha: 0.10),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _banner(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 450),
-                // Old card on top so it flies off and uncovers the next one.
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.topCenter,
-                  children: [if (current != null) current, ...previous],
-                ),
-                transitionBuilder: (child, a) {
-                  final currentKey = _done
-                      ? const ValueKey('result')
-                      : ValueKey(_index);
-                  // Solid fill so the two cards don't show through.
-                  final card = ColoredBox(color: c.section, child: child);
-                  return child.key == currentKey
-                      ? _CardIn(animation: a, child: card)
-                      : _CardOut(
-                          animation: a,
-                          // Right answer flies right, wrong flies left.
-                          toRight: _results.isNotEmpty && _results.last,
-                          child: card,
-                        );
-                },
-                child: _done
-                    ? _result(c)
-                    : KeyedSubtree(key: ValueKey(_index), child: _question(c)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ---- Minimal top bar: just the set title ----
-  Widget _banner() {
-    final c = _QuizColors.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.bolt_rounded, size: 18, color: c.accent),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              widget.quiz.set.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: c.subtext,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
+          _top(c),
+          const SizedBox(height: 12),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 450),
+              // Old card on top so it flies off and uncovers the next one.
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.topCenter,
+                children: [if (current != null) current, ...previous],
               ),
+              transitionBuilder: (child, a) {
+                final currentKey = _done
+                    ? const ValueKey('result')
+                    : ValueKey(_index);
+                // Solid fill so the two cards don't show through.
+                final card = ColoredBox(color: c.section, child: child);
+                return child.key == currentKey
+                    ? _CardIn(animation: a, child: card)
+                    : _CardOut(
+                        animation: a,
+                        // Right answer flies right, wrong flies left.
+                        toRight: _results.isNotEmpty && _results.last,
+                        child: card,
+                      );
+              },
+              child: _done
+                  ? _result(c)
+                  : KeyedSubtree(key: ValueKey(_index), child: _question(c)),
             ),
           ),
         ],
@@ -262,14 +224,66 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
     );
   }
 
-  // ---- Question + options + feedback ----
+  /// Minimal header: set title and "1 / 3", like the flashcards card.
+  Widget _top(_QuizColors c) {
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              widget.quiz.set.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (!_done) ...[
+            const SizedBox(width: 8),
+            Text(
+              '${_index + 1} / ${_qs.length}',
+              style: TextStyle(
+                color: c.subtext,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ---- Progress bar + question + options + feedback ----
   Widget _question(_QuizColors c) {
     final q = _q;
     final last = _index + 1 == _qs.length;
+    final answered = _index + (_picked == null ? 0 : 1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Thin progress bar (same as flashcards)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: answered / _qs.length),
+            duration: const Duration(milliseconds: 250),
+            builder: (_, v, __) => LinearProgressIndicator(
+              value: v,
+              minHeight: 4,
+              color: c.accent,
+              backgroundColor: c.text.withValues(alpha: 0.08),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
         // Prompt panel
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
@@ -330,7 +344,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 50,
-                      child: FilledButton.icon(
+                      child: FilledButton(
                         onPressed: _next,
                         style: FilledButton.styleFrom(
                           backgroundColor: c.accent,
@@ -339,19 +353,9 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        iconAlignment: IconAlignment.end,
-                        icon: Icon(
-                          last
-                              ? Icons.emoji_events_rounded
-                              : Icons.arrow_forward_rounded,
-                          size: 20,
-                        ),
-                        label: Text(
+                        child: Text(
                           last ? 'See result' : 'Next question',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
                     ),
@@ -369,13 +373,14 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
     return _OptionState.dimmed;
   }
 
-  // ---- Final score ----
+  // ---- Final score: same layout as the flashcards summary ----
   Widget _result(_QuizColors c) {
     final total = _qs.length;
+    final wrong = total - _score;
+    final pct = total == 0 ? 0.0 : _score / total;
     final perfect = _score == total;
-    final color = perfect ? _green : c.accent;
     final (title, msg) = perfect
-        ? ('Perfect score!', 'You really know this set.')
+        ? ('Perfect score! 🎉', 'You really know this set.')
         : _score == 0
         ? ('Keep going!', 'Practice makes it stick.')
         : ('Nice work!', 'Study the set to master the rest.');
@@ -384,118 +389,103 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
       key: const ValueKey('result'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 4),
-        Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: _score / total),
-            duration: const Duration(milliseconds: 800),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, __) => SizedBox(
-              width: 104,
-              height: 104,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CircularProgressIndicator(
-                    value: v,
-                    strokeWidth: 9,
-                    strokeCap: StrokeCap.round,
-                    color: color,
-                    backgroundColor: color.withValues(alpha: 0.14),
-                  ),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$_score/$total',
-                          style: TextStyle(
-                            color: c.text,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          'correct',
-                          style: TextStyle(
-                            color: c.subtext,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
         Text(
           title,
-          textAlign: TextAlign.center,
           style: TextStyle(
             color: c.text,
             fontSize: 20,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
+            height: 1.25,
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          msg,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: c.subtext,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+        Text(msg, style: TextStyle(color: c.subtext, fontSize: 14)),
+        const SizedBox(height: 16),
+
+        // Ring + breakdown
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: c.border),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: pct),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, __) => CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 9,
+                          strokeCap: StrokeCap.round,
+                          color: _green,
+                          backgroundColor: c.wrong.withValues(alpha: 0.2),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${(pct * 100).round()}%',
+                      style: TextStyle(
+                        color: c.text,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  children: [
+                    _SummaryRow(label: 'Correct', value: _score, color: _green),
+                    const SizedBox(height: 10),
+                    _SummaryRow(label: 'Wrong', value: wrong, color: c.wrong),
+                    const SizedBox(height: 10),
+                    _SummaryRow(
+                      label: 'Questions',
+                      value: total,
+                      color: c.subtext,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: OutlinedButton.icon(
-                  onPressed: _restart,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: c.accent,
-                    side: BorderSide(color: c.accent, width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.refresh_rounded, size: 20),
-                  label: const Text(
-                    'Try again',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
+        const SizedBox(height: 16),
+
+        SizedBox(
+          height: 50,
+          child: FilledButton(
+            onPressed: _restart,
+            style: FilledButton.styleFrom(
+              backgroundColor: c.accent,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SizedBox(
-                height: 50,
-                child: FilledButton.icon(
-                  onPressed: widget.onOpenSet,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.accent,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.style_rounded, size: 20),
-                  label: const Text(
-                    'Study set',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
+            child: const Text(
+              'Try again',
+              style: TextStyle(fontWeight: FontWeight.w800),
             ),
-          ],
+          ),
+        ),
+        TextButton(
+          onPressed: widget.onOpenSet,
+          child: Text(
+            'Open full set',
+            style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     );
@@ -547,10 +537,9 @@ class _OptionTileState extends State<_OptionTile> {
         Colors.transparent,
         c.subtext.withValues(alpha: 0.7),
       ),
-      _OptionState.idle => (c.border, c.panel, c.text),
+      _OptionState.idle => (c.border, c.section, c.text),
     };
 
-    // Badge: letter while idle, check / cross after the pick.
     final Widget badge = switch (widget.state) {
       _OptionState.correct => const Icon(
         Icons.check_rounded,
@@ -666,7 +655,7 @@ class _FeedbackBar extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            right ? Icons.celebration_rounded : Icons.lightbulb_rounded,
+            right ? Icons.check_circle_rounded : Icons.lightbulb_rounded,
             color: color,
             size: 20,
           ),
@@ -685,6 +674,46 @@ class _FeedbackBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Dot + label + count, same as the flashcards summary.
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final int value;
+  final Color color;
+
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Text(
+          '$value',
+          style: TextStyle(color: color, fontWeight: FontWeight.w800),
+        ),
+      ],
     );
   }
 }

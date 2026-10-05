@@ -34,8 +34,6 @@ class _AppInitializerState extends State<AppInitializer> {
       final String? token = await _secureStorage.read(
         key: SharedPrefsKeys.authToken,
       );
-
-      AppLogger.i('TOKEN: $token');
       final User? firebaseUser = _firebaseAuth.currentUser;
 
       if (!mounted) return;
@@ -72,38 +70,42 @@ class _AppInitializerState extends State<AppInitializer> {
 
   Future<void> _fetchUserData() async {
     try {
-      final dynamic userData = await ApiService().get(
+      final dynamic response = await ApiService().get(
         'user/me',
+        forceRefresh: true,
         requireAuth: true,
       );
 
-      if (userData == null) {
-        throw Exception("Backend returned null user data");
+      if (response is! Map) {
+        throw Exception('Backend returned no user data');
       }
 
-      AppLogger.i('User data fetched successfully.', _tag);
-      AppLogger.i('UserData: $userData', _tag);
+      // Works whether ApiService returns the whole body or just "data".
+      final Map<String, dynamic> userData = response['data'] is Map
+          ? Map<String, dynamic>.from(response['data'])
+          : Map<String, dynamic>.from(response);
 
-      if (userData is Map<String, dynamic>) {
-        if (!mounted) return;
-        await Provider.of<UserProvider>(
-          context,
-          listen: false,
-        ).setUserData(userData);
-      }
+      AppLogger.i(
+        'User data fetched (premium: ${userData['subscription']?['is_premium']}).',
+        _tag,
+      );
+
+      if (!mounted) return;
+      await context.read<UserProvider>().setUserData(userData);
 
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     } catch (apiError) {
       AppLogger.e(
         'Failed to fetch user data from backend: $apiError. Forcing re-login.',
+        tag: _tag,
       );
 
       await _secureStorage.delete(key: SharedPrefsKeys.authToken);
       await _firebaseAuth.signOut();
 
       if (mounted) {
-        await Provider.of<UserProvider>(context, listen: false).clearUserData();
+        await context.read<UserProvider>().clearUserData();
       }
 
       _navigateToLogin();

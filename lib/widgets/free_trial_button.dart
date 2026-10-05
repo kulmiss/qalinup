@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../Utils/app_routes.dart';
+
 class FreeTrialButton extends StatelessWidget {
+  /// Defaults to opening the Premium screen.
   final VoidCallback? onTap;
   final double height;
   final double fontSize;
@@ -23,7 +26,8 @@ class FreeTrialButton extends StatelessWidget {
           color: Colors.amber,
           borderRadius: BorderRadius.circular(38),
           child: InkWell(
-            onTap: onTap ?? () {},
+            onTap: onTap ??
+                    () => Navigator.pushNamed(context, AppRoutes.premium),
             borderRadius: BorderRadius.circular(38),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),

@@ -13,12 +13,12 @@ import '../models/topic.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
 import '../services/card_progress_service.dart';
-import '../widgets/feed_set_card.dart';
-import '../widgets/mini_flashcards_card.dart';
-import '../widgets/quick_quiz_card.dart';
+import '../widgets/home_feed_set_card.dart';
+import '../widgets/home_mini_flashcards_card.dart';
+import '../widgets/home_quick_match_card.dart';
+import '../widgets/home_quick_quiz_card.dart';
+import '../widgets/home_sponsored_card.dart';
 import '../widgets/post_card.dart';
-import '../widgets/quick_match_card.dart';
-import '../widgets/sponsored_card.dart';
 import 'posts_feed_screen.dart';
 import 'study_set_detail_screen.dart';
 import 'user_profile_screen.dart';
@@ -61,14 +61,12 @@ String _plural(int n, String word) => '$n ${n == 1 ? word : '${word}s'}';
 // =====================================================================
 
 /// Blocks that get shuffled in between feed posts and sets.
+/// Each one appears once on the home screen.
 enum _Module {
-  // Playable games: a first round near the top, a second further down.
+  // Playable games.
   match,
   quiz,
   flashcards,
-  match2,
-  quiz2,
-  flashcards2,
   // Browse rows.
   othersStudying,
   popularSets,
@@ -285,8 +283,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return out;
   }
 
-  /// Mixes the modules (in a shuffled order) between feed items:
-  /// A game first, then 2–4 feed items between each module.
+  /// Mixes the modules (each once, in a shuffled order) between feed
+  /// items: a game first, then 2–4 feed items between each module.
   /// Sponsored cards go after every [_adEvery] feed items.
   void _rebuildBlocks() {
     final r = Random(_seed);
@@ -298,10 +296,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _Module.popularSets,
       _Module.creators,
     ]..shuffle(r);
-    // Second round of games goes lower down.
-    final more = [_Module.match2, _Module.quiz2, _Module.flashcards2]
-      ..shuffle(r);
-    final modules = [games.first, ...rest, ...more];
+    final modules = [games.first, ...rest];
     _firstModule = games.first;
     final gaps = [for (final _ in modules) 2 + r.nextInt(3)];
 
@@ -442,16 +437,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     if (games) _loadGames(jump, gen);
   }
 
-  /// Builds one match, one quiz and one flashcards round from up to 3 of
-  /// your started sets (in the background), each from a different set
-  /// when possible.
+  /// Builds one match, one quiz and one flashcards round from your
+  /// started sets (in the background), each from a different set when
+  /// possible.
   Future<void> _loadGames(List<_JumpBack> jump, int gen) async {
     final r = Random(_seed);
     final picks = jump.where((j) => j.total >= 2).toList()..shuffle(r);
 
     // Fetch the sets in parallel; a failed one is just skipped.
     final results = await Future.wait(
-      picks.take(5).map((j) async {
+      picks.take(3).map((j) async {
         try {
           final res = await ApiService().get(
             'study-sets/${j.set.id}',
@@ -481,47 +476,38 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         .whereType<(StudySet, List<Flashcard>, Map<int, String>)>()
         .toList();
 
-    // Up to 2 of each game, each from its own set, preferring sets no
-    // other game used yet.
+    // One of each game, each from its own set when possible.
     final used = <int>{};
-    List<T> pick<T>(
-      T? Function(StudySet, List<Flashcard>, Map<int, String>) make,
-    ) {
-      final out = <T>[];
-      final mine = <int>{};
+    T? pick<T>(T? Function(StudySet, List<Flashcard>, Map<int, String>) make) {
       for (final fresh in [true, false]) {
         for (final (set, cards, status) in loaded) {
-          if (out.length == 2) return out;
-          if (mine.contains(set.id) || (fresh && used.contains(set.id))) {
-            continue;
-          }
+          if (fresh && used.contains(set.id)) continue;
           final g = make(set, cards, status);
           if (g != null) {
             used.add(set.id);
-            mine.add(set.id);
-            out.add(g);
+            return g;
           }
         }
       }
-      return out;
+      return null;
     }
 
-    final matches = pick(
+    final match = pick(
       (s, c, st) => MatchGame.fromCards(s, c, status: st, random: r),
     );
-    final quizzes = pick((s, c, st) => _quizFrom(s, c, st, r));
-    final decks = pick((s, c, st) => _deckFrom(s, c, st, r));
+    final quiz = pick((s, c, st) => _quizFrom(s, c, st, r));
+    final deck = pick((s, c, st) => _deckFrom(s, c, st, r));
 
     AppLogger.i(
-      'Games from ${loaded.length} sets: ${matches.length} match, '
-      '${quizzes.length} quiz, ${decks.length} flashcards',
+      'Games from ${loaded.length} sets: match ${match != null}, '
+      'quiz ${quiz != null}, flashcards ${deck != null}',
       _tag,
     );
     if (!mounted || gen != _gen) return;
     setState(() {
-      _matches = matches;
-      _myQuizzes = quizzes;
-      _decks = decks;
+      _matches = [if (match != null) match];
+      _myQuizzes = [if (quiz != null) quiz];
+      _decks = [if (deck != null) deck];
     });
   }
 
@@ -890,34 +876,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         children: [_SectionTitle(title, c), child],
       ),
     );
-    Widget quiz(QuickQuiz q, String title, String keyPrefix) => section(
-      title,
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        child: QuickQuizCard(
-          // Same set = keep progress across rebuilds.
-          key: ValueKey('$keyPrefix-${q.set.id}'),
-          quiz: q,
-          onOpenSet: () => _openSet(q.set),
-        ),
-      ),
-    );
 
     String titled(String fallback) =>
         m == _firstModule ? 'Recommended for you' : fallback;
 
     switch (m) {
       case _Module.match:
-      case _Module.match2:
-        final slot = m == _Module.match ? 0 : 1;
-        if (_matches.length <= slot) return none;
-        final g = _matches[slot];
+        if (_matches.isEmpty) return none;
+        final g = _matches.first;
         return section(
-          titled(slot == 0 ? 'Beat the clock' : 'One more match?'),
+          titled('Beat the clock'),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: QuickMatchCard(
-              key: ValueKey('match-$slot-${g.set.id}'),
+              key: ValueKey('match-${g.set.id}'),
               game: g,
               onOpenSet: () => _openSet(g.set),
             ),
@@ -925,30 +897,31 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         );
 
       case _Module.quiz:
-      case _Module.quiz2:
-        // Your quizzes first; the server's pick fills the remaining slot.
-        final pool = [..._myQuizzes, if (_quiz != null) _quiz!];
-        final slot = m == _Module.quiz ? 0 : 1;
-        if (pool.length <= slot) return none;
-        final q = pool[slot];
-        final mine = slot < _myQuizzes.length;
-        return quiz(
-          q,
-          titled(mine ? 'Test yourself' : 'Quick quiz'),
-          'quiz-$slot',
+        // Your quiz first; otherwise the server's pick.
+        final q = _myQuizzes.isNotEmpty ? _myQuizzes.first : _quiz;
+        if (q == null) return none;
+        return section(
+          titled(_myQuizzes.isNotEmpty ? 'Test yourself' : 'Quick quiz'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: QuickQuizCard(
+              // Same set = keep progress across rebuilds.
+              key: ValueKey('quiz-${q.set.id}'),
+              quiz: q,
+              onOpenSet: () => _openSet(q.set),
+            ),
+          ),
         );
 
       case _Module.flashcards:
-      case _Module.flashcards2:
-        final slot = m == _Module.flashcards ? 0 : 1;
-        if (_decks.length <= slot) return none;
-        final d = _decks[slot];
+        if (_decks.isEmpty) return none;
+        final d = _decks.first;
         return section(
-          titled(slot == 0 ? 'Review your cards' : 'Keep the streak going'),
+          titled('Review your cards'),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: MiniFlashcardsCard(
-              key: ValueKey('deck-$slot-${d.set.id}'),
+              key: ValueKey('deck-${d.set.id}'),
               deck: d,
               onResults: _saveResults,
               onOpenSet: () => _openSet(d.set),

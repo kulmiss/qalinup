@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
@@ -7,7 +9,133 @@ import 'custom_app_bar.dart';
 import 'post_card.dart';
 
 // =====================================================================
-// Categories: one colour + name per metric (flat, Quizlet-style)
+// Quizlet design tokens: flat cards, 2px border, solid bottom "lip"
+// =====================================================================
+class _Q {
+  static const indigo = Color(0xFF4255FF);
+  static const indigoDark = Color(0xFF2E3BC7);
+  static const yellow = Color(0xFFFFCD1F);
+  static const radius = 16.0;
+
+  static Color card(BuildContext c) {
+    final t = Theme.of(c);
+    return t.cardTheme.color ?? t.colorScheme.surface;
+  }
+
+  static Color border(BuildContext c) {
+    final t = Theme.of(c);
+    return t.dividerTheme.color ??
+        (t.brightness == Brightness.dark
+            ? const Color(0xFF2E3856)
+            : const Color(0xFFEDEFF4));
+  }
+
+  static Color text(BuildContext c) => Theme.of(c).colorScheme.onSurface;
+
+  static Color sub(BuildContext c) {
+    final t = Theme.of(c);
+    return t.textTheme.bodyMedium?.color ?? t.colorScheme.onSurfaceVariant;
+  }
+
+  static Color shade(Color c, [double amt = 0.22]) =>
+      Color.lerp(c, Colors.black, amt)!;
+}
+
+const _grayscale = ColorFilter.matrix([
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0, 0, 0, 1, 0,
+]);
+
+/// Quizlet-style card. Presses down onto its lip when tappable.
+class _QCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+  final Color? color;
+  final Color? edge;
+
+  /// Flat: 1px border, no bottom lip, no press animation.
+  final bool flat;
+
+  const _QCard({
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.color,
+    this.edge,
+    this.flat = false,
+  });
+
+  @override
+  State<_QCard> createState() => _QCardState();
+}
+
+class _QCardState extends State<_QCard> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (widget.onTap != null && !widget.flat && _down != v) {
+      setState(() => _down = v);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = widget.edge ?? _Q.border(context);
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          color: widget.color ?? _Q.card(context),
+          borderRadius: BorderRadius.circular(_Q.radius),
+          border: Border.all(color: edge, width: widget.flat ? 1 : 2),
+          boxShadow: widget.flat
+              ? null
+              : [BoxShadow(color: edge, offset: Offset(0, _down ? 1 : 4))],
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Thin rounded progress bar.
+class _QBar extends StatelessWidget {
+  final double value;
+  final Color color;
+  final double height;
+
+  const _QBar({required this.value, required this.color, this.height = 8});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.clamp(0, 1)),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, __) => LinearProgressIndicator(
+          value: v,
+          minHeight: height,
+          color: color,
+          backgroundColor: _Q.border(context),
+        ),
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// Categories: one colour + name per metric
 // =====================================================================
 class _Category {
   final String name;
@@ -63,7 +191,6 @@ class _Category {
       _map[metric] ?? const _Category('Other', Color(0xFF586380));
 }
 
-/// Loads achievements once per call; shared by the section and full screen.
 Future<List<Achievement>> _fetchAchievements() async {
   final res = await ApiService().get(
     'achievements',
@@ -76,7 +203,7 @@ Future<List<Achievement>> _fetchAchievements() async {
 }
 
 // =====================================================================
-// Profile section: summary card + "next up" + recent badges
+// Profile section
 // =====================================================================
 class AchievementsSection extends StatefulWidget {
   const AchievementsSection({super.key});
@@ -123,114 +250,130 @@ class _AchievementsSectionState extends State<AchievementsSection> {
       context,
       MaterialPageRoute(builder: (_) => const AchievementsScreen()),
     );
-    _load(); // may have unlocked something meanwhile
+    _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-
     final unlocked = _items.where((a) => a.unlocked).toList()
       ..sort((a, b) => b.unlockedAt!.compareTo(a.unlockedAt!));
     final locked = _items.where((a) => !a.unlocked).toList()
       ..sort((a, b) => b.fraction.compareTo(a.fraction));
-    final next = locked.isEmpty ? null : locked.first;
-
-    // Earned first (newest), topped up with the closest locked ones.
     final row = [
       ...unlocked.take(12),
       ...locked.take(unlocked.isEmpty ? 6 : 3),
     ];
-    final total = _items.length;
-    final done = unlocked.length;
+
+    final header = Row(
+      children: [
+        Text(
+          'Achievements',
+          style: TextStyle(
+            color: _Q.text(context),
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Spacer(),
+        if (!_loading && !_failed)
+          TextButton(
+            onPressed: _openAll,
+            style: TextButton.styleFrom(foregroundColor: _Q.indigo),
+            child: const Text(
+              'View all',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+      ],
+    );
 
     if (_loading) {
-      return Container(
-        height: 150,
-        decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        alignment: Alignment.center,
-        child: CircularProgressIndicator(color: scheme.primary),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          const SizedBox(height: 8),
+          const _QCard(
+            child: SizedBox(
+              height: 120,
+              child: Center(child: CircularProgressIndicator(color: _Q.indigo)),
+            ),
+          ),
+        ],
       );
     }
 
     if (_failed) {
-      return Center(
-        child: TextButton.icon(
-          onPressed: _load,
-          icon: const Icon(Icons.refresh_rounded),
-          label: const Text("Couldn't load achievements. Retry"),
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          const SizedBox(height: 8),
+          _QCard(
+            onTap: _load,
+            child: Row(
+              children: [
+                const Icon(Icons.refresh_rounded, color: _Q.indigo),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    "Achievements didn't load. Tap to retry.",
+                    style: TextStyle(
+                      color: _Q.text(context),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ================= Hero card =================
-        _HeroCard(
-          done: done,
-          total: total,
-          recent: unlocked.take(3).toList(),
-          next: next,
+        header,
+        const SizedBox(height: 8),
+        _SummaryCard(
+          done: unlocked.length,
+          total: _items.length,
           onTap: _openAll,
         ),
-
-        // ================= Medal row =================
         if (row.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Text(
-                done > 0 ? 'Your badges' : 'Start earning',
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const Spacer(),
-              GestureDetector(
-                onTap: _openAll,
-                child: Text(
-                  'See all $total',
-                  style: TextStyle(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w800,
+          const SizedBox(height: 16),
+          _QCard(
+            flat: true,
+            padding: const EdgeInsets.symmetric(vertical: 18),
+            child: SizedBox(
+              height: 140,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: row.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 14),
+                itemBuilder: (_, i) => _PopIn(
+                  delay: Duration(milliseconds: 50 * i),
+                  child: _MedalTile(
+                    achievement: row[i],
+                    onTap: () => showAchievementSheet(context, row[i]),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 118,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: row.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => _PopIn(
-                delay: Duration(milliseconds: 60 * i),
-                child: _MedalTile(
-                  achievement: row[i],
-                  onTap: () => showAchievementSheet(context, row[i]),
                 ),
               ),
             ),
           ),
         ],
-        if (done == 0)
+        if (unlocked.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Study a set or share a post to earn your first badge 🎯',
-              style: TextStyle(color: subtext, fontWeight: FontWeight.w600),
+              'Study a set or share a post to earn your first badge.',
+              style: TextStyle(
+                color: _Q.sub(context),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
       ],
@@ -238,265 +381,60 @@ class _AchievementsSectionState extends State<AchievementsSection> {
   }
 }
 
-/// Bold brand-colour card: big count, progress, next goal, recent medals.
-class _HeroCard extends StatelessWidget {
+/// Minimal summary: count, percent, thin bar. Flat, 1px border.
+class _SummaryCard extends StatelessWidget {
   final int done;
   final int total;
-  final List<Achievement> recent;
-  final Achievement? next;
   final VoidCallback onTap;
 
-  const _HeroCard({
+  const _SummaryCard({
     required this.done,
     required this.total,
-    required this.recent,
-    required this.next,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = scheme.primary;
-    final card = theme.cardTheme.color ?? scheme.surfaceContainerLow;
-    final border = theme.dividerTheme.color ?? scheme.outlineVariant;
-    final text = scheme.onSurface;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final sub = _Q.sub(context);
     final pct = total == 0 ? 0.0 : done / total;
 
-    return Material(
-      color: card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          children: [
-            // Decorative circles (flat shapes, no gradient)
-            Positioned(
-              right: -40,
-              top: -40,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: 0.06),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 60,
-              bottom: -50,
-              child: Container(
-                width: 110,
-                height: 110,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: 0.04),
-                ),
-              ),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '🏆  ACHIEVEMENTS',
-                              style: TextStyle(
-                                color: subtext,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            // Big animated count
-                            TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: done.toDouble()),
-                              duration: const Duration(milliseconds: 900),
-                              curve: Curves.easeOutCubic,
-                              builder: (_, v, __) => Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: '${v.round()}',
-                                      style: TextStyle(
-                                        color: accent,
-                                        fontSize: 44,
-                                        fontWeight: FontWeight.w900,
-                                        height: 1,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: '  / $total badges',
-                                      style: TextStyle(
-                                        color: subtext,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                style: TextStyle(color: text),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _MedalStack(recent: recent),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Progress bar
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: pct),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, v, __) => LinearProgressIndicator(
-                        value: v,
-                        minHeight: 10,
-                        color: accent,
-                        backgroundColor: accent.withValues(alpha: 0.12),
-                      ),
-                    ),
-                  ),
-
-                  // Next goal
-                  if (next != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            next!.icon,
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Next: ',
-                                    style: TextStyle(color: subtext),
-                                  ),
-                                  TextSpan(
-                                    text: next!.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: text, fontSize: 13.5),
-                            ),
-                          ),
-                          Text(
-                            next!.progressLabel,
-                            style: TextStyle(
-                              color: accent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Up to 3 recent medals overlapping, like stacked coins.
-class _MedalStack extends StatelessWidget {
-  final List<Achievement> recent;
-
-  const _MedalStack({required this.recent});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
-    final card = theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow;
-
-    if (recent.isEmpty) {
-      return Container(
-        width: 58,
-        height: 58,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: accent.withValues(alpha: 0.12),
-        ),
-        child: const Text('🏆', style: TextStyle(fontSize: 28)),
-      );
-    }
-
-    const size = 50.0;
-    const overlap = 30.0;
-    return SizedBox(
-      width: size + overlap * (recent.length - 1),
-      height: size,
-      child: Stack(
+    return _QCard(
+      flat: true,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
+      child: Column(
         children: [
-          for (var i = recent.length - 1; i >= 0; i--)
-            Positioned(
-              left: overlap * i,
-              child: Container(
-                width: size,
-                height: size,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  // Opaque base so overlapping coins don't show through.
-                  color: Color.alphaBlend(accent.withValues(alpha: 0.14), card),
-                  border: Border.all(color: card, width: 3),
-                ),
+          Row(
+            children: [
+              Expanded(
                 child: Text(
-                  recent[i].icon,
-                  style: const TextStyle(fontSize: 22),
+                  '$done of $total badges',
+                  style: TextStyle(
+                    color: _Q.text(context),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
+              Text(
+                '${(pct * 100).round()}%',
+                style: TextStyle(color: sub, fontWeight: FontWeight.w700),
+              ),
+              Icon(Icons.chevron_right_rounded, color: sub, size: 22),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: _QBar(value: pct, color: _Q.text(context), height: 6),
+          ),
         ],
       ),
     );
   }
 }
 
-/// A medal in the row: coloured medal, title, and a "NEW" tag for
-/// badges earned in the last 3 days.
+/// Badge card in the horizontal row, with a yellow "New" tag.
 class _MedalTile extends StatelessWidget {
   final Achievement achievement;
   final VoidCallback onTap;
@@ -505,10 +443,6 @@ class _MedalTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
     final a = achievement;
     final isNew =
         a.unlocked &&
@@ -516,53 +450,49 @@ class _MedalTile extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 76,
+        width: 96,
         child: Column(
           children: [
             Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.topCenter,
               children: [
-                AchievementBadge(achievement: a, size: 68),
+                AchievementBadge(achievement: a, size: 84),
                 if (isNew)
                   Positioned(
-                    top: -8,
+                    top: -10,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
+                        horizontal: 8,
+                        vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: theme.scaffoldBackgroundColor,
-                          width: 2,
-                        ),
+                        color: _Q.yellow,
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
-                        'NEW',
+                        'New',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
+                          color: Color(0xFF282E3E),
+                          fontSize: 11,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 0.6,
                         ),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               a.title,
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: a.unlocked ? scheme.onSurface : subtext,
-                fontSize: 11.5,
+                color: a.unlocked ? _Q.text(context) : _Q.sub(context),
+                fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 height: 1.2,
               ),
@@ -574,7 +504,6 @@ class _MedalTile extends StatelessWidget {
   }
 }
 
-/// Pops a child in with a little bounce after [delay] (staggered rows).
 class _PopIn extends StatefulWidget {
   final Duration delay;
   final Widget child;
@@ -588,7 +517,7 @@ class _PopIn extends StatefulWidget {
 class _PopInState extends State<_PopIn> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 380),
   );
 
   @override
@@ -614,59 +543,30 @@ class _PopInState extends State<_PopIn> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Circular "7/20" progress ring.
-class _CountRing extends StatelessWidget {
-  final int done;
-  final int total;
-
-  const _CountRing({required this.done, required this.total});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final value = total == 0 ? 0.0 : done / total;
-
-    return SizedBox(
-      width: 64,
-      height: 64,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox.expand(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: value),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, __) => CircularProgressIndicator(
-                value: v,
-                strokeWidth: 6,
-                strokeCap: StrokeCap.round,
-                color: Theme.of(context).colorScheme.primary,
-                backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
-              ),
-            ),
-          ),
-          const Text('🏆', style: TextStyle(fontSize: 26)),
-        ],
-      ),
-    );
-  }
-}
-
 // =====================================================================
-// Full screen: badges grouped by category
+// Full screen: filter tabs + badge grids per category
 // =====================================================================
 class AchievementsScreen extends StatefulWidget {
-  const AchievementsScreen({super.key});
+  /// When set, this badge's sheet pops up once the list loads
+  /// (e.g. opened from an "achievement unlocked" notification).
+  final String? openKey;
+
+  const AchievementsScreen({super.key, this.openKey});
 
   @override
   State<AchievementsScreen> createState() => _AchievementsScreenState();
 }
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
+  static const _filters = ['All', 'Earned', 'In progress'];
+
   List<Achievement> _items = [];
   bool _loading = true;
   bool _failed = false;
+  int _filter = 0;
+
+  /// The openKey sheet is shown only once (not again on pull-to-refresh).
+  bool _opened = false;
 
   @override
   void initState() {
@@ -682,6 +582,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     try {
       final list = await _fetchAchievements();
       if (mounted) setState(() => _items = list);
+      _openRequested(list);
     } catch (e) {
       AppLogger.e('Achievements screen load failed: $e', tag: 'Achievements');
       if (mounted) setState(() => _failed = true);
@@ -690,20 +591,37 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     }
   }
 
+  /// Pops up the badge from [AchievementsScreen.openKey], once.
+  void _openRequested(List<Achievement> list) {
+    final key = widget.openKey;
+    if (_opened || key == null) return;
+
+    final match = list.where((a) => a.key == key);
+    if (match.isEmpty) return;
+    _opened = true;
+
+    // After the list has drawn, so the sheet slides in over it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showAchievementSheet(context, match.first);
+    });
+  }
+
+  bool _passes(Achievement a) => switch (_filter) {
+    1 => a.unlocked,
+    2 => !a.unlocked,
+    _ => true,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final bg = theme.scaffoldBackgroundColor;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final bg = Theme.of(context).scaffoldBackgroundColor;
 
     final byMetric = <String, List<Achievement>>{};
-    for (final a in _items) {
+    for (final a in _items.where(_passes)) {
       byMetric.putIfAbsent(a.metric, () => []).add(a);
     }
     for (final list in byMetric.values) {
-      list.sort((a, b) => a.goal.compareTo(b.goal)); // tiers in order
+      list.sort((a, b) => a.goal.compareTo(b.goal));
     }
     final metrics = [
       ..._Category.order.where(byMetric.containsKey),
@@ -718,58 +636,178 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         showBackButton: true,
         title: const Text('Achievements'),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _failed
-          ? Center(
-              child: TextButton.icon(
-                onPressed: _load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                children: [
-                  // Summary
-                  Row(
-                    children: [
-                      _CountRing(done: unlocked, total: _items.length),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$unlocked of ${_items.length} earned',
-                              style: TextStyle(
-                                color: scheme.onSurface,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
+      body: SafeArea(
+        top: false,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator(color: _Q.indigo))
+            : _failed
+            ? Center(
+                child: TextButton.icon(
+                  onPressed: _load,
+                  style: TextButton.styleFrom(foregroundColor: _Q.indigo),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Try again'),
+                ),
+              )
+            : RefreshIndicator(
+                color: _Q.indigo,
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [
+                    _QCard(
+                      child: Row(
+                        children: [
+                          _CountRing(done: unlocked, total: _items.length),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$unlocked of ${_items.length} earned',
+                                  style: TextStyle(
+                                    color: _Q.text(context),
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Tap a badge to see how to earn it',
+                                  style: TextStyle(color: _Q.sub(context)),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Tap any badge to see how to earn it',
-                              style: TextStyle(color: subtext),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _FilterTabs(
+                      labels: _filters,
+                      selected: _filter,
+                      onChanged: (i) => setState(() => _filter = i),
+                    ),
+                    if (metrics.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 48),
+                        child: Center(
+                          child: Text(
+                            _filter == 1
+                                ? 'No badges yet. Study a set to earn one.'
+                                : 'Every badge is unlocked.',
+                            style: TextStyle(
+                              color: _Q.sub(context),
+                              fontWeight: FontWeight.w700,
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
+                    for (final m in metrics)
+                      _CategorySection(
+                        category: _Category.of(m),
+                        items: byMetric[m]!,
+                      ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
 
-                  // One section per category
-                  for (final m in metrics)
-                    _CategorySection(
-                      category: _Category.of(m),
-                      items: byMetric[m]!,
+/// Underlined text tabs, like Quizlet's set/folder tabs.
+class _FilterTabs extends StatelessWidget {
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  const _FilterTabs({
+    required this.labels,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: _Q.border(context), width: 2)),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            GestureDetector(
+              onTap: () => onChanged(i),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                margin: const EdgeInsets.only(right: 22),
+                padding: const EdgeInsets.only(bottom: 10, top: 4),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: i == selected ? _Q.indigo : Colors.transparent,
+                      width: 3,
                     ),
-                ],
+                  ),
+                ),
+                child: Text(
+                  labels[i],
+                  style: TextStyle(
+                    color: i == selected ? _Q.text(context) : _Q.sub(context),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CountRing extends StatelessWidget {
+  final int done;
+  final int total;
+
+  const _CountRing({required this.done, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final value = total == 0 ? 0.0 : done / total;
+    return SizedBox(
+      width: 64,
+      height: 64,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => CircularProgressIndicator(
+                value: v,
+                strokeWidth: 7,
+                strokeCap: StrokeCap.round,
+                color: _Q.indigo,
+                backgroundColor: _Q.border(context),
+              ),
+            ),
+          ),
+          Text(
+            '${(value * 100).round()}%',
+            style: TextStyle(
+              color: _Q.text(context),
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -782,115 +820,52 @@ class _CategorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final card = theme.cardTheme.color ?? scheme.surface;
-    final border = theme.dividerTheme.color ?? scheme.outlineVariant;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
     final done = items.where((a) => a.unlocked).length;
 
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: border, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  shape: BoxShape.circle,
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: _QCard(
+        flat: true,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    category.name,
+                    style: TextStyle(
+                      color: _Q.text(context),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  category.name,
+                Text(
+                  '$done / ${items.length}',
                   style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 16,
+                    color: _Q.sub(context),
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 4),
+              itemCount: items.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 18,
+                crossAxisSpacing: 12,
+                mainAxisExtent: 182,
               ),
-              Text(
-                '$done / ${items.length}',
-                style: TextStyle(color: subtext, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 14,
-            runSpacing: 14,
-            children: [
-              for (final a in items)
-                _BadgeWithLabel(
-                  achievement: a,
-                  size: 64,
-                  showGoal: true,
-                  onTap: () => showAchievementSheet(context, a),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// =====================================================================
-// Badges
-// =====================================================================
-
-/// Badge + short title (and optionally the tier goal).
-class _BadgeWithLabel extends StatelessWidget {
-  final Achievement achievement;
-  final double size;
-  final bool showGoal;
-  final VoidCallback onTap;
-
-  const _BadgeWithLabel({
-    required this.achievement,
-    required this.size,
-    required this.onTap,
-    this.showGoal = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-    final a = achievement;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: size + 12,
-        child: Column(
-          children: [
-            AchievementBadge(achievement: a, size: size),
-            const SizedBox(height: 6),
-            Text(
-              showGoal ? '${a.goal}' : a.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: a.unlocked ? scheme.onSurface : subtext,
-                fontSize: showGoal ? 14 : 11.5,
-                fontWeight: FontWeight.w800,
+              itemBuilder: (_, i) => _GridTile(
+                achievement: items[i],
+                onTap: () => showAchievementSheet(context, items[i]),
               ),
             ),
           ],
@@ -900,8 +875,177 @@ class _BadgeWithLabel extends StatelessWidget {
   }
 }
 
-/// Round medal: solid category colour when earned, grey with a lock and
-/// a progress ring when not. Flat — no gradients.
+class _GridTile extends StatelessWidget {
+  final Achievement achievement;
+  final VoidCallback onTap;
+
+  const _GridTile({required this.achievement, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = achievement;
+    final sub = _Q.sub(context);
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        children: [
+          AchievementBadge(achievement: a, size: 104),
+          const SizedBox(height: 8),
+          Text(
+            a.title,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: a.unlocked ? _Q.text(context) : sub,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            a.unlocked ? 'Earned' : a.progressLabel,
+            style: TextStyle(
+              color: a.unlocked ? _Category.of(a.metric).color : sub,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// Badge
+// =====================================================================
+
+/// Pointy-top hexagon with rounded corners, fitted to [size] and
+/// shrunk by [inset]. Starts just before the top corner and runs
+/// clockwise, so progress strokes begin at the top.
+Path _hexPath(Size size, {double inset = 0, double corner = 0.16}) {
+  final c = size.center(Offset.zero);
+  final r = size.height / 2 - inset;
+  final cr = r * corner; // corner rounding distance along each edge
+
+  final v = [
+    for (var i = 0; i < 6; i++)
+      c +
+          Offset(
+            r * math.cos(math.pi / 3 * i - math.pi / 2),
+            r * math.sin(math.pi / 3 * i - math.pi / 2),
+          ),
+  ];
+
+  Offset toward(Offset from, Offset to) {
+    final d = to - from;
+    return from + d / d.distance * cr;
+  }
+
+  final p = Path();
+  for (var i = 0; i < 6; i++) {
+    final cur = v[i];
+    final before = toward(cur, v[(i + 5) % 6]);
+    final after = toward(cur, v[(i + 1) % 6]);
+    i == 0 ? p.moveTo(before.dx, before.dy) : p.lineTo(before.dx, before.dy);
+    p.quadraticBezierTo(cur.dx, cur.dy, after.dx, after.dy);
+  }
+  return p..close();
+}
+
+/// Earned: filled hexagon, white rim, darker bottom lip.
+class _HexEarnedPainter extends CustomPainter {
+  final Color color;
+  final double rim;
+  final double lip;
+
+  _HexEarnedPainter({
+    required this.color,
+    required this.rim,
+    required this.lip,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _hexPath(size, inset: rim / 2 + lip / 2);
+    Paint fill(Color c) => Paint()..color = c;
+    Paint stroke(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = rim
+      ..strokeJoin = StrokeJoin.round;
+
+    final lipPath = path.shift(Offset(0, lip));
+    final shade = _Q.shade(color);
+    canvas
+      ..drawPath(lipPath, fill(shade))
+      ..drawPath(lipPath, stroke(shade))
+      ..drawPath(path, fill(color))
+      ..drawPath(path, stroke(Colors.white));
+  }
+
+  @override
+  bool shouldRepaint(_HexEarnedPainter o) =>
+      o.color != color || o.rim != rim || o.lip != lip;
+}
+
+/// Locked: hexagon track with progress traced clockwise from the top,
+/// plus a grey inner hexagon.
+class _HexLockedPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final Color track;
+  final double width;
+
+  _HexLockedPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+    required this.width,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ring = _hexPath(size, inset: width / 2);
+    Paint stroke(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawPath(ring, stroke(track));
+    final p = progress.clamp(0.0, 1.0);
+    if (p > 0) {
+      for (final m in ring.computeMetrics()) {
+        canvas.drawPath(m.extractPath(0, m.length * p), stroke(color));
+      }
+    }
+
+    final inner = _hexPath(size, inset: size.height * 0.14);
+    canvas
+      ..drawPath(inner, Paint()..color = track)
+      ..drawPath(
+        inner,
+        Paint()
+          ..color = track
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width * 0.6
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_HexLockedPainter o) =>
+      o.progress != progress || o.color != color || o.track != track;
+}
+
+/// Hexagon medal: category colour when earned; grey with a progress
+/// border and lock when not.
 class AchievementBadge extends StatelessWidget {
   final Achievement achievement;
   final double size;
@@ -916,86 +1060,63 @@ class AchievementBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final a = achievement;
-    final color = scheme.primary;
-    final lockedBg = scheme.surfaceContainerHigh;
+    final color = _Category.of(a.metric).color;
+    final bg = Theme.of(context).scaffoldBackgroundColor;
 
-    return SizedBox(
-      width: size,
-      height: size,
+    if (a.unlocked) {
+      return CustomPaint(
+        size: Size.square(size),
+        painter: _HexEarnedPainter(
+          color: color,
+          rim: size * 0.06,
+          lip: size * 0.06,
+        ),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: size * 0.04),
+              child: Text(a.icon, style: TextStyle(fontSize: size * 0.4)),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox.square(
+      dimension: size,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          // Progress ring around locked badges
-          if (!a.unlocked)
-            SizedBox.expand(
-              child: CircularProgressIndicator(
-                value: a.fraction,
-                strokeWidth: size * 0.06,
-                strokeCap: StrokeCap.round,
-                color: color,
-                backgroundColor: scheme.onSurface.withValues(alpha: 0.06),
-              ),
-            ),
-
-          // The medal
-          Container(
-            width: a.unlocked ? size : size * 0.82,
-            height: a.unlocked ? size : size * 0.82,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: a.unlocked ? color.withValues(alpha: 0.14) : lockedBg,
-              border: a.unlocked
-                  ? Border.all(color: color, width: size * 0.045)
-                  : null,
-            ),
-            child: Opacity(
-              opacity: a.unlocked ? 1 : 0.35,
-              child: Text(a.icon, style: TextStyle(fontSize: size * 0.42)),
+          CustomPaint(
+            size: Size.square(size),
+            painter: _HexLockedPainter(
+              progress: a.fraction,
+              color: color,
+              track: _Q.border(context),
+              width: size * 0.07,
             ),
           ),
-
-          // Small lock for unearned
-          if (!a.unlocked && showLock)
+          Opacity(
+            opacity: 0.45,
+            child: ColorFiltered(
+              colorFilter: _grayscale,
+              child: Text(a.icon, style: TextStyle(fontSize: size * 0.34)),
+            ),
+          ),
+          if (showLock)
             Positioned(
               right: 0,
               bottom: 0,
               child: Container(
                 padding: EdgeInsets.all(size * 0.05),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
                 child: Icon(
                   Icons.lock_rounded,
-                  size: size * 0.22,
-                  color: scheme.onSurface.withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-
-          // Tick for earned
-          if (a.unlocked)
-            Positioned(
-              right: -2,
-              bottom: -2,
-              child: Container(
-                padding: EdgeInsets.all(size * 0.04),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    width: 2,
-                  ),
-                ),
-                child: Icon(
-                  Icons.check_rounded,
                   size: size * 0.2,
-                  color: Colors.white,
+                  color: _Q.sub(context),
                 ),
               ),
             ),
@@ -1009,111 +1130,132 @@ class AchievementBadge extends StatelessWidget {
 // Detail sheet
 // =====================================================================
 void showAchievementSheet(BuildContext context, Achievement a) {
-  final theme = Theme.of(context);
-  final scheme = theme.colorScheme;
-  final subtext = theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
   final cat = _Category.of(a.metric);
-  final accent = scheme.primary;
 
   showModalBottomSheet(
     context: context,
     showDragHandle: true,
-    builder: (_) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Pop-in badge
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.6, end: 1),
-              duration: const Duration(milliseconds: 380),
-              curve: Curves.easeOutBack,
-              builder: (_, s, child) => Transform.scale(scale: s, child: child),
-              child: AchievementBadge(achievement: a, size: 110),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
+    isScrollControlled: true,
+    backgroundColor: _Q.card(context),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) {
+      final text = _Q.text(ctx);
+      final sub = _Q.sub(ctx);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.6, end: 1),
+                duration: const Duration(milliseconds: 360),
+                curve: Curves.easeOutBack,
+                builder: (_, s, child) =>
+                    Transform.scale(scale: s, child: child),
+                child: AchievementBadge(achievement: a, size: 112),
               ),
-              child: Text(
-                cat.name.toUpperCase(),
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              a.title,
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              a.description,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: subtext, fontSize: 15),
-            ),
-            const SizedBox(height: 20),
-            if (a.unlocked)
+              const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                  horizontal: 10,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary
-                      .withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
+                  color: cat.color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: Text(
+                  cat.name,
+                  style: TextStyle(
+                    color: cat.color,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                a.title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: text,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                a.description,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: sub, fontSize: 15, height: 1.35),
+              ),
+              const SizedBox(height: 22),
+              if (a.unlocked)
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.check_circle_rounded,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 18,
+                      color: cat.color,
+                      size: 20,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'Earned ${PostCard.ago(a.unlockedAt)}',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: text,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                Row(
+                  children: [
+                    Text(
+                      'Progress',
+                      style: TextStyle(color: sub, fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    Text(
+                      a.progressLabel,
+                      style: TextStyle(
+                        color: text,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
-              )
-            else ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: a.fraction,
-                  minHeight: 10,
-                  color: accent,
-                  backgroundColor: accent.withValues(alpha: 0.15),
+                const SizedBox(height: 8),
+                _QBar(value: a.fraction, color: cat.color, height: 10),
+              ],
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: _QCard(
+                  onTap: () => Navigator.pop(ctx),
+                  color: _Q.indigo,
+                  edge: _Q.indigoDark,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: const Center(
+                    child: Text(
+                      'Got it',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                a.progressLabel,
-                style: TextStyle(color: subtext, fontWeight: FontWeight.w800),
-              ),
             ],
-          ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

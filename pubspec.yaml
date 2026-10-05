@@ -2,7 +2,7 @@ name: ilays_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.17.0+117
+version: 1.21.0+121
 
 environment:
   sdk: ^3.13.2
@@ -22,7 +22,7 @@ dependencies:
   toastification: ^3.2.0
   logger: ^2.8.0
   confetti: ^0.8.0
-  package_info_plus: ^10.2.1
+  package_info_plus: ^10.2.2
   device_info_plus: ^13.2.0
   restart_app: ^1.10.1
   url_launcher: ^6.3.3

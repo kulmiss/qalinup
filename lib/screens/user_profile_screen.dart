@@ -6,7 +6,7 @@ import '../models/study_set.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
 import '../widgets/custom_app_bar.dart';
-import '../widgets/feed_set_card.dart';
+import '../widgets/home_feed_set_card.dart';
 import '../widgets/post_card.dart';
 
 /// A user's public profile: big header that scrolls away, pinned

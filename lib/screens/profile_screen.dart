@@ -7,6 +7,7 @@ import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/achievements_section.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
 import 'package:ilays_flutter/widgets/free_trial_button.dart';
+import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
 import 'package:provider/provider.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -30,132 +31,138 @@ class ProfileScreen extends StatelessWidget {
     final String photoUrl = userProvider.photo;
     final String name = userProvider.name;
     final String email = userProvider.email;
+    final bool isPremium = userProvider.isPremium;
+
+    final avatar = Container(
+      width: 90,
+      height: 90,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        // The gold frame replaces this border for premium users.
+        border: isPremium
+            ? null
+            : Border.all(
+                color: isDarkMode
+                    ? Colors.white.withValues(alpha: 0.2)
+                    : Colors.black.withValues(alpha: 0.1),
+                width: 2.0,
+              ),
+        color: const Color(0xFF191C32),
+      ),
+      child: ClipOval(
+        child: photoUrl.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: photoUrl,
+                fit: BoxFit.cover,
+                width: 90,
+                height: 90,
+                placeholder: (context, url) => const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                errorWidget: (context, url, error) => const Icon(
+                  Icons.person_rounded,
+                  size: 50,
+                  color: Colors.white,
+                ),
+              )
+            : const Icon(Icons.person_rounded, size: 50, color: Colors.white),
+      ),
+    );
 
     return Scaffold(
       appBar: CustomAppBar(
         customHeight: 70.0,
         showBackButton: true,
         title: const Text('Profile'),
-        trailing: [
-          FreeTrialButton(
-            onTap: () {
-              // Handle free trial tap
-            },
-          ),
-        ],
+        // Premium users don't need the trial button.
+        trailing: [if (!isPremium) const FreeTrialButton()],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Center top profile info
-            Center(
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
+      body: SafeArea(
+        top: false, // app bar already handles the top inset
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Center top profile info
+              Center(
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
 
-                  // 1. Profile Picture Avatar
-                  Container(
-                    width: 90,
-                    height: 90,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isDarkMode
-                            ? Colors.white.withValues(alpha: 0.2)
-                            : Colors.black.withValues(alpha: 0.1),
-                        width: 2.0,
+                    // 1. Profile picture (gold frame for premium)
+                    PremiumAvatarFrame(
+                      isPremium: isPremium,
+                      size: 90,
+                      child: avatar,
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // 2. Name (if available)
+                    if (name.isNotEmpty) ...[
+                      Text(
+                        name,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
-                      color: const Color(0xFF191C32),
-                    ),
-                    child: ClipOval(
-                      child: photoUrl.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: photoUrl,
-                              fit: BoxFit.cover,
-                              width: 90,
-                              height: 90,
-                              placeholder: (context, url) => const Center(
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                              errorWidget: (context, url, error) => const Icon(
-                                Icons.person_rounded,
-                                size: 50,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.person_rounded,
-                              size: 50,
-                              color: Colors.white,
-                            ),
-                    ),
-                  ),
+                      const SizedBox(height: 6),
+                    ],
 
-                  const SizedBox(height: 16),
-
-                  // 2. Name (if available)
-                  if (name.isNotEmpty) ...[
+                    // 3. Email Address
                     Text(
-                      name,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
+                      email.isNotEmpty ? email : 'user@example.com',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.7,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
+
+                    const SizedBox(height: 32),
                   ],
-
-                  // 3. Email Address
-                  Text(
-                    email.isNotEmpty ? email : 'user@example.com',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                    ),
-                  ),
-
-                  const SizedBox(height: 32),
-                ],
+                ),
               ),
-            ),
 
-            // 4. Very Big Vertical Action Buttons
-            _ProfileActionButton(
-              icon: Icons.settings_outlined,
-              label: 'Your Settings',
-              onTap: () {
-                Navigator.pushNamed(context, AppRoutes.settings);
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // Notifications — shows the unread count
-            ValueListenableBuilder<int>(
-              valueListenable: NotificationService.unread,
-              builder: (_, unread, __) => _ProfileActionButton(
-                icon: unread > 0
-                    ? Icons.notifications_active_outlined
-                    : Icons.notifications_outlined,
-                label: 'Notifications',
-                badge: unread,
-                onTap: () => _openNotifications(context),
+              // 4. Very Big Vertical Action Buttons
+              _ProfileActionButton(
+                icon: Icons.settings_outlined,
+                label: 'Your Settings',
+                onTap: () {
+                  Navigator.pushNamed(context, AppRoutes.settings);
+                },
               ),
-            ),
+              const SizedBox(height: 16),
 
-            const SizedBox(height: 40),
+              // Notifications — shows the unread count
+              ValueListenableBuilder<int>(
+                valueListenable: NotificationService.unread,
+                builder: (_, unread, __) => _ProfileActionButton(
+                  icon: unread > 0
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_outlined,
+                  label: 'Notifications',
+                  badge: unread,
+                  onTap: () => _openNotifications(context),
+                ),
+              ),
 
-            // 5. Clean modular Achievements Section
-            const AchievementsSection(),
-          ],
+              const SizedBox(height: 40),
+
+              // 5. Clean modular Achievements Section
+              const AchievementsSection(),
+            ],
+          ),
         ),
       ),
     );

@@ -9,14 +9,16 @@ import '../services/bookmark_service.dart';
 import '../services/card_progress_service.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/flip_card.dart';
-
 import '../widgets/post_card.dart';
 import '../widgets/report_sheet.dart';
 import '../widgets/study_set_widgets.dart';
 import 'flashcards_study_screen.dart';
 import 'match_screen.dart';
+import 'memory_screen.dart';
 import 'set_cards_screen.dart';
+import 'speed_round_screen.dart';
 import 'study_games_screens.dart';
+import 'true_false_screen.dart';
 import 'user_profile_screen.dart';
 
 export '../widgets/study_set_widgets.dart' show showCardPreview;
@@ -261,6 +263,55 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     );
   }
 
+  void _trueFalse() {
+    if (_cards.length < 2) return _needMore('True or False');
+    AppLogger.i('True/False for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TrueFalseScreen(
+          title: widget.set.title,
+          cards: _cards,
+          onResults: _applyResults,
+        ),
+      ),
+    );
+  }
+
+  void _speedRound() {
+    if (_cards.length < 2) return _needMore('Speed Round');
+    AppLogger.i('Speed Round for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SpeedRoundScreen(
+          setId: widget.set.id,
+          title: widget.set.title,
+          cards: _cards,
+        ),
+      ),
+    );
+  }
+
+  void _memory() {
+    if (_cards.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Memory needs at least 3 cards')),
+      );
+      return;
+    }
+    AppLogger.i('Memory for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => MemoryScreen(title: widget.set.title, cards: _cards),
+      ),
+    );
+  }
+
   /// Full image of a card: pinch to zoom, rounded corners.
   void _showImage(Flashcard card) {
     final url = card.imageUrl;
@@ -437,56 +488,62 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             ),
         ],
       ),
-      body: Stack(
-        children: [
-          RefreshIndicator(
-            color: theme.colorScheme.primary,
-            backgroundColor: cardColorOf(theme),
-            onRefresh: _load,
-            child: ListView(
-              controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 110),
-              children: [
-                _carousel(theme),
-                SetHeader(
-                  set: widget.set,
-                  count: count,
-                  onAuthorTap: _openAuthor,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-                  child: ModeGroup(enabled: _cards.isNotEmpty, modes: _modes()),
-                ),
-                if (!_loading && _cards.isNotEmpty)
+      body: SafeArea(
+        top: false, // app bar handles the top
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              color: theme.colorScheme.primary,
+              backgroundColor: cardColorOf(theme),
+              onRefresh: _load,
+              child: ListView(
+                controller: _scroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 110),
+                children: [
+                  _carousel(theme),
+                  SetHeader(
+                    set: widget.set,
+                    count: count,
+                    onAuthorTap: _openAuthor,
+                  ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: ProgressCard(
-                      total: _cards.length,
-                      notStudied: _countOf(CardGroup.notStudied),
-                      learning: _countOf(CardGroup.learning),
-                      mastered: _countOf(CardGroup.mastered),
-                      onSelect: (g) => _openCards(filter: g),
-                      onStudy: (g) => _study(only: g),
-                      onReset: _status.isEmpty ? null : _resetProgress,
+                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                    child: ModeGroup(
+                      enabled: _cards.isNotEmpty,
+                      modes: _modes(),
                     ),
                   ),
-                _cardsSectionWithTabs(theme),
-              ],
-            ),
-          ),
-          if (_cards.isNotEmpty)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: StickyStudyButton(
-                visible: _showStudyButton,
-                count: count,
-                onPressed: () => _study(),
+                  if (!_loading && _cards.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: ProgressCard(
+                        total: _cards.length,
+                        notStudied: _countOf(CardGroup.notStudied),
+                        learning: _countOf(CardGroup.learning),
+                        mastered: _countOf(CardGroup.mastered),
+                        onSelect: (g) => _openCards(filter: g),
+                        onStudy: (g) => _study(only: g),
+                        onReset: _status.isEmpty ? null : _resetProgress,
+                      ),
+                    ),
+                  _cardsSectionWithTabs(theme),
+                ],
               ),
             ),
-        ],
+            if (_cards.isNotEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: StickyStudyButton(
+                  visible: _showStudyButton,
+                  count: count,
+                  onPressed: () => _study(),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -593,10 +650,22 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       onTap: _match,
     ),
     StudyMode(
-      icon: Icons.shuffle_rounded,
-      title: 'Shuffle',
-      subtitle: 'Same cards, random order',
-      onTap: () => _study(shuffle: true),
+      icon: Icons.thumbs_up_down_rounded,
+      title: 'True or False',
+      subtitle: 'Does the definition match? Tap True or False',
+      onTap: _trueFalse,
+    ),
+    StudyMode(
+      icon: Icons.grid_view_rounded,
+      title: 'Memory',
+      subtitle: 'Flip cards to find matching pairs',
+      onTap: _memory,
+    ),
+    StudyMode(
+      icon: Icons.bolt_rounded,
+      title: 'Speed Round',
+      subtitle: 'Beat the clock, answer fast and build combos',
+      onTap: _speedRound,
     ),
   ];
 
@@ -742,10 +811,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             child: Container(
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest,
-                // <-- Card background color
-                borderRadius: BorderRadius.circular(
-                  12,
-                ), // Adjust radius as needed
+                borderRadius: BorderRadius.circular(12),
               ),
               child: TermTile(
                 card: c,

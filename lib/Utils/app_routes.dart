@@ -5,6 +5,7 @@ import '../screens/create_set_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/html_viewer_page.dart';
 import '../screens/login_screen.dart';
+import '../screens/premium_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
@@ -25,6 +26,7 @@ class AppRoutes {
   static const String htmlViewer = '/html_viewer';
   static const String createSet = '/create_set';
   static const String createPost = '/create_post';
+  static const String premium = '/premium';
 
   static final Map<String, WidgetBuilder> routes = <String, WidgetBuilder>{
     initializer: (_) => const AppInitializer(),
@@ -35,6 +37,7 @@ class AppRoutes {
     search: (_) => const SearchScreen(),
     createSet: (_) => const CreateSetScreen(),
     createPost: (_) => const CreatePostScreen(),
+    premium: (_) => const PremiumScreen(),
     htmlViewer: (context) {
       final args =
           ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;

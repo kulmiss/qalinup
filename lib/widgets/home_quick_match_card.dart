@@ -9,31 +9,22 @@ import '../models/study_set.dart';
 import '../services/card_progress_service.dart';
 
 /// "Quick match" on the Discover tab, Quizlet-style.
+/// Styled like MiniFlashcardsCard / QuickQuizCard: same shell, minimal
+/// header, thin progress bar, same summary layout.
 
 /// Right-answer green and best-time gold (the theme has no such colours).
-/// Everything else comes from AppTheme.
 const _green = Color(0xFF18AE79);
 const _gold = Color(0xFFFFB300);
 
 class _MatchColors {
-  /// colorScheme.primary (Constants.appAccent).
   final Color accent;
-
-  /// Whole card: cardTheme.color, like every card in the app.
   final Color card;
-
-  /// Tiles, raised on the card: surfaceContainerLowest / surfaceContainerHigh.
-  final Color tile;
-
   final Color text, subtext, border;
-
-  /// Wrong picks: colorScheme.error.
   final Color wrong;
 
   const _MatchColors({
     required this.accent,
     required this.card,
-    required this.tile,
     required this.text,
     required this.subtext,
     required this.border,
@@ -43,11 +34,9 @@ class _MatchColors {
   static _MatchColors of(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
     return _MatchColors(
       accent: scheme.primary,
       card: theme.cardTheme.color ?? scheme.surface,
-      tile: dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest,
       text: scheme.onSurface,
       subtext: theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant,
       border: theme.dividerTheme.color ?? scheme.outlineVariant,
@@ -275,20 +264,33 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
   @override
   Widget build(BuildContext context) {
     final c = _MatchColors.of(context);
+    final showResult = _done && _started;
 
+    // Same shell as MiniFlashcardsCard.
     return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.card,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: c.border),
+        boxShadow: [
+          BoxShadow(
+            color: c.accent.withValues(alpha: 0.10),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header(c),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+          _top(c),
+          const SizedBox(height: 12),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               switchInCurve: Curves.easeOutCubic,
@@ -299,7 +301,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                   child: child,
                 ),
               ),
-              child: _done && _started ? _result(c) : _board(c),
+              child: showResult ? _result(c) : _board(c),
             ),
           ),
         ],
@@ -307,33 +309,32 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
     );
   }
 
-  /// Minimal top line: ⚡ set title on the left, timer on the right.
-  Widget _header(_MatchColors c) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+  /// Minimal header: set title, then timer (while playing) or pair count.
+  Widget _top(_MatchColors c) {
+    final playing = _started && !_done;
+    return SizedBox(
+      height: 32,
       child: Row(
         children: [
-          Icon(Icons.bolt_rounded, size: 18, color: c.accent),
-          const SizedBox(width: 6),
           Expanded(
             child: Text(
               widget.game.set.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: c.subtext,
-                fontSize: 13.5,
+                color: c.text,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          if (_started) ...[
+          if (!_done || !_started) ...[
             const SizedBox(width: 8),
             Text(
-              '${_seconds.toStringAsFixed(1)}s',
+              playing ? '${_seconds.toStringAsFixed(1)}s' : '$_pairs pairs',
               style: TextStyle(
                 color: c.subtext,
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -344,12 +345,12 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
     );
   }
 
-  /// 2-column grid of mixed terms and definitions. Before you start it's
-  /// dimmed under a Start button.
+  /// Progress bar + 2-column grid of mixed terms and definitions.
+  /// Before you start it's dimmed under a Start button.
   Widget _board(_MatchColors c) {
     final grid = LayoutBuilder(
       builder: (_, box) {
-        const gap = 12.0;
+        const gap = 10.0;
         final w = (box.maxWidth - gap) / 2;
         return Wrap(
           spacing: gap,
@@ -362,51 +363,87 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       },
     );
 
-    if (_started)
-      return KeyedSubtree(key: const ValueKey('board'), child: grid);
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: _pairs == 0 ? 0 : _cleared.length / _pairs),
+        duration: const Duration(milliseconds: 250),
+        builder: (_, v, __) => LinearProgressIndicator(
+          value: v,
+          minHeight: 4,
+          color: c.accent,
+          backgroundColor: c.text.withValues(alpha: 0.08),
+        ),
+      ),
+    );
+
+    if (_started) {
+      return Column(
+        key: const ValueKey('board'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          bar,
+          const SizedBox(height: 14),
+          grid,
+          const SizedBox(height: 12),
+          Text(
+            'Tap a term, then its definition',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.subtext, fontSize: 12),
+          ),
+        ],
+      );
+    }
 
     final best = _bestTime;
-    return Stack(
+    return Column(
       key: const ValueKey('intro'),
-      alignment: Alignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        IgnorePointer(child: Opacity(opacity: 0.18, child: grid)),
-        Column(
-          mainAxisSize: MainAxisSize.min,
+        bar,
+        const SizedBox(height: 14),
+        Stack(
+          alignment: Alignment.center,
           children: [
-            Text(
-              'Match $_pairs pairs',
-              style: TextStyle(
-                color: c.text,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              best == null
-                  ? 'As fast as you can'
-                  : 'Your best: ${best.toStringAsFixed(1)}s',
-              style: TextStyle(color: c.subtext, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: _start,
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 14,
+            IgnorePointer(child: Opacity(opacity: 0.15, child: grid)),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Match $_pairs pairs',
+                  style: TextStyle(
+                    color: c.text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+                const SizedBox(height: 4),
+                Text(
+                  best == null
+                      ? 'As fast as you can'
+                      : 'Your best: ${best.toStringAsFixed(1)}s',
+                  style: TextStyle(color: c.subtext, fontSize: 14),
                 ),
-              ),
-              icon: const Icon(Icons.play_arrow_rounded, size: 26),
-              label: const Text(
-                'Start',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-              ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 50,
+                  width: 160,
+                  child: FilledButton(
+                    onPressed: _start,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: c.accent,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Start game',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -435,7 +472,8 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: tone?.withValues(alpha: 0.12) ?? c.tile,
+        // Same as the quiz options: card colour, outlined.
+        color: tone?.withValues(alpha: 0.12) ?? c.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: tone ?? c.border,
@@ -489,117 +527,168 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
     );
   }
 
+  // ---- Result: same layout as the flashcards / quiz summary ----
   Widget _result(_MatchColors c) {
     final perfect = _mistakes == 0;
+    final best = _bestTime ?? _seconds;
+    final ringColor = _newBest ? _gold : _green;
+    final (title, msg) = _newBest
+        ? ('New best time! 🎉', 'You beat your record on this set.')
+        : perfect
+        ? ('No mistakes!', 'Try again to beat your best time.')
+        : ('Nice work!', 'Play again to go faster.');
+
     return Column(
       key: const ValueKey('result'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 6),
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: (_newBest ? _gold : _green).withValues(alpha: 0.15),
-          ),
-          child: Icon(
-            _newBest ? Icons.emoji_events_rounded : Icons.check_rounded,
-            color: _newBest ? _gold : _green,
-            size: 36,
+        Text(
+          title,
+          style: TextStyle(
+            color: c.text,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            height: 1.25,
           ),
         ),
-        const SizedBox(height: 10),
-        Text.rich(
-          TextSpan(
+        const SizedBox(height: 4),
+        Text(msg, style: TextStyle(color: c.subtext, fontSize: 14)),
+        const SizedBox(height: 16),
+
+        // Time ring + breakdown
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: c.border),
+          ),
+          child: Row(
             children: [
-              TextSpan(
-                text: _seconds.toStringAsFixed(1),
-                style: const TextStyle(fontSize: 34),
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, __) => CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 9,
+                          strokeCap: StrokeCap.round,
+                          color: ringColor,
+                          backgroundColor: ringColor.withValues(alpha: 0.2),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${_seconds.toStringAsFixed(1)}s',
+                      style: TextStyle(
+                        color: c.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const TextSpan(text: 's', style: TextStyle(fontSize: 20)),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  children: [
+                    _SummaryRow(
+                      label: 'Pairs',
+                      value: '$_pairs',
+                      color: _green,
+                    ),
+                    const SizedBox(height: 10),
+                    _SummaryRow(
+                      label: 'Mistakes',
+                      value: '$_mistakes',
+                      color: perfect ? c.subtext : c.wrong,
+                    ),
+                    const SizedBox(height: 10),
+                    _SummaryRow(
+                      label: 'Best',
+                      value: '${best.toStringAsFixed(1)}s',
+                      color: _gold,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          style: TextStyle(color: c.text, fontWeight: FontWeight.w900),
         ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            if (_newBest) _chip(_gold, Icons.star_rounded, 'New best'),
-            _chip(
-              perfect ? _green : c.wrong,
-              perfect ? Icons.verified_rounded : Icons.close_rounded,
-              perfect
-                  ? 'No mistakes'
-                  : '$_mistakes ${_mistakes == 1 ? 'mistake' : 'mistakes'}',
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: widget.onOpenSet,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: c.accent,
-                  side: BorderSide(color: c.border, width: 1.5),
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'Study set',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
+        const SizedBox(height: 16),
+
+        SizedBox(
+          height: 50,
+          child: FilledButton(
+            onPressed: _start,
+            style: FilledButton.styleFrom(
+              backgroundColor: c.accent,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _start,
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.accent,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                icon: const Icon(Icons.replay_rounded),
-                label: const Text(
-                  'Play again',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
+            child: const Text(
+              'Play again',
+              style: TextStyle(fontWeight: FontWeight.w800),
             ),
-          ],
+          ),
+        ),
+        TextButton(
+          onPressed: widget.onOpenSet,
+          child: Text(
+            'Open full set',
+            style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     );
   }
+}
 
-  Widget _chip(Color color, IconData icon, String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
+/// Dot + label + value, same as the flashcards summary.
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
       children: [
-        Icon(icon, size: 15, color: color),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
+        Text(
+          value,
+          style: TextStyle(color: color, fontWeight: FontWeight.w800),
+        ),
       ],
-    ),
-  );
+    );
+  }
 }

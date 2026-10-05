@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
 
+import '../Providers/user_provider.dart';
+import '../Utils/app_toast.dart';
 import '../dialogs/appearance_bottom_sheet.dart';
 import '../main.dart';
+import '../services/api_service.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/subscription_promo_card.dart';
 
-
 class SettingsScreen extends StatefulWidget {
-
-  const SettingsScreen({
-    super.key,
-  });
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -68,6 +69,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
+    final user = context.watch<UserProvider>();
+    final hasPhone = user.phone.isNotEmpty;
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -81,12 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.all(24.0),
           children: [
             // --- SUBSCRIPTION PROMO WIDGET ---
-            SubscriptionPromoCard(
-              appName: Constants.appNameStill,
-              onStartTrialPressed: () {
-                // Handle starting free trial
-              },
-            ),
+            SubscriptionPromoCard(appName: Constants.appNameStill),
 
             const SizedBox(height: 32),
 
@@ -96,25 +94,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
+                // Name (can be changed once)
                 _SettingsTile(
                   icon: Icons.person_outline_rounded,
-                  title: 'Edit Profile',
-                  subtitle: 'Update your name, photo, and handle',
-                  onTap: () {},
+                  title: 'Name',
+                  subtitle: user.name.isEmpty ? 'Add your name' : user.name,
+                  showArrow: user.canChangeName,
+                  onTap: () {
+                    if (user.canChangeName) {
+                      _EditNameSheet.show(context);
+                    } else {
+                      AppToast.info(
+                        context,
+                        'Name already changed',
+                        description: 'You can change your name only once.',
+                      );
+                    }
+                  },
                 ),
                 _buildDivider(isDarkMode),
+
+                // Phone (can be set once)
+                _SettingsTile(
+                  icon: Icons.phone_outlined,
+                  title: 'Phone Number',
+                  subtitle: hasPhone
+                      ? '+252 ${user.phone}'
+                      : 'Add your WAAFI number',
+                  showArrow: !hasPhone,
+                  onTap: () {
+                    if (!hasPhone) {
+                      _EditPhoneSheet.show(context);
+                    } else {
+                      AppToast.info(
+                        context,
+                        'Phone number linked',
+                        description: "This number is linked to your account and can't be changed.",
+                      );
+                    }
+                  },
+                ),
+                _buildDivider(isDarkMode),
+
+                // Email (from Google)
                 _SettingsTile(
                   icon: Icons.email_outlined,
                   title: 'Email Address',
-                  subtitle: 'user@example.com',
-                  onTap: () {},
-                ),
-                _buildDivider(isDarkMode),
-                _SettingsTile(
-                  icon: Icons.lock_outline_rounded,
-                  title: 'Change Password',
-                  subtitle: 'Update your security credentials',
-                  onTap: () {},
+                  subtitle: user.email.isEmpty ? '—' : user.email,
+                  showArrow: false,
+                  onTap: () => AppToast.info(
+                    context,
+                    'Email from Google',
+                    description: "Your email comes from your Google account and can't be changed here.",
+                  ),
                 ),
               ],
             ),
@@ -127,14 +159,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
-                // --- APPEARANCE BOTTOM SHEET TRIGGER ---
-                // Inside SettingsScreen's build method (Preferences Section):
                 _SettingsTile(
                   icon: Icons.palette_outlined,
                   title: 'Appearance',
-                  subtitle: _getThemeModeSubtitle(MyApp.of(context)?.themeMode ?? ThemeMode.system),
+                  subtitle: _getThemeModeSubtitle(
+                    MyApp.of(context)?.themeMode ?? ThemeMode.system,
+                  ),
                   onTap: () {
-                    final currentMode = MyApp.of(context)?.themeMode ?? ThemeMode.system;
+                    final currentMode =
+                        MyApp.of(context)?.themeMode ?? ThemeMode.system;
                     AppearanceBottomSheet.show(
                       context,
                       currentMode: currentMode,
@@ -348,6 +381,377 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
+// =====================================================================
+// Shared helpers for the one-time sheets
+// =====================================================================
+
+/// Calls POST [path] and throws the server's message on {status: false}.
+Future<Map<String, dynamic>?> _postOnce(
+  String path,
+  Map<String, dynamic> body,
+) async {
+  final res = await ApiService().post(path, body, requireAuth: true);
+  if (res is Map && res['status'] == false) {
+    throw Exception(res['message'] ?? 'Something went wrong.');
+  }
+  return res is Map && res['data'] is Map
+      ? Map<String, dynamic>.from(res['data'])
+      : null;
+}
+
+/// "This can't be undone" confirmation. Returns true on confirm.
+Future<bool> _confirmOnce(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Confirm'),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+/// Sheet layout shared by name and phone.
+class _OnceSheetLayout extends StatelessWidget {
+  final String title;
+  final String description;
+  final Widget field;
+  final bool saving;
+  final String buttonLabel;
+  final VoidCallback onSave;
+
+  const _OnceSheetLayout({
+    required this.title,
+    required this.description,
+    required this.field,
+    required this.saving,
+    required this.buttonLabel,
+    required this.onSave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).colorScheme.onSurface;
+    final sub = text.withValues(alpha: 0.6);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: text,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              style: TextStyle(color: sub, fontSize: 14, height: 1.4),
+            ),
+            const SizedBox(height: 18),
+            field,
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 54,
+              child: FilledButton(
+                onPressed: saving ? null : onSave,
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: saving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        buttonLabel,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// One-time name change sheet
+// =====================================================================
+class _EditNameSheet extends StatefulWidget {
+  const _EditNameSheet();
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => const _EditNameSheet(),
+    );
+  }
+
+  @override
+  State<_EditNameSheet> createState() => _EditNameSheetState();
+}
+
+class _EditNameSheetState extends State<_EditNameSheet> {
+  late final _controller = TextEditingController(
+    text: context.read<UserProvider>().name,
+  );
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final user = context.read<UserProvider>();
+    final name = _controller.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+    if (name.length < 2) {
+      setState(() => _error = 'Your name is too short.');
+      return;
+    }
+    if (name == user.name) {
+      setState(() => _error = 'This is already your name.');
+      return;
+    }
+
+    final ok = await _confirmOnce(
+      context,
+      title: 'Change your name?',
+      message:
+          'Your name will be "$name".\n\n'
+          "You can only change it once.",
+    );
+    if (!ok || !mounted) return;
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      final data = await _postOnce('user/name', {'name': name});
+      await user.setName('${data?['name'] ?? name}');
+
+      if (!mounted) return;
+      Navigator.pop(context);
+      AppToast.success(context, 'Name updated', description: name);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).colorScheme.onSurface;
+
+    return _OnceSheetLayout(
+      title: 'Your name',
+      description: 'This is how others see you. You can change it only once.',
+      saving: _saving,
+      buttonLabel: 'Save name',
+      onSave: _save,
+      field: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 40,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _save(),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        style: TextStyle(
+          color: text,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+        decoration: InputDecoration(
+          labelText: 'Name',
+          errorText: _error,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+    );
+  }
+}
+
+// =====================================================================
+// One-time phone sheet (same number is used for WAAFI payments)
+// =====================================================================
+class _EditPhoneSheet extends StatefulWidget {
+  const _EditPhoneSheet();
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => const _EditPhoneSheet(),
+    );
+  }
+
+  @override
+  State<_EditPhoneSheet> createState() => _EditPhoneSheetState();
+}
+
+class _EditPhoneSheetState extends State<_EditPhoneSheet> {
+  final _controller = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// "061 512 3456" or "+252615123456" -> "615123456", or null if invalid.
+  static String? _normalize(String raw) {
+    var d = raw.replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('252')) d = d.substring(3);
+    d = d.replaceFirst(RegExp(r'^0+'), '');
+    return RegExp(r'^[679]\d{8}$').hasMatch(d) ? d : null;
+  }
+
+  Future<void> _save() async {
+    final user = context.read<UserProvider>();
+    final phone = _normalize(_controller.text);
+
+    if (phone == null) {
+      setState(() => _error = 'Enter a valid number, e.g. 61xxxxxxx');
+      return;
+    }
+
+    final ok = await _confirmOnce(
+      context,
+      title: 'Link this number?',
+      message:
+          '+252 $phone will be linked to your account and used for '
+          "WAAFI payments.\n\nIt can't be changed later.",
+    );
+    if (!ok || !mounted) return;
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      final data = await _postOnce('user/phone', {'phone': phone});
+      await user.setPhone('${data?['phone'] ?? phone}');
+
+      if (!mounted) return;
+      Navigator.pop(context);
+      AppToast.success(
+        context,
+        'Phone number linked',
+        description: '+252 $phone',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).colorScheme.onSurface;
+
+    return _OnceSheetLayout(
+      title: 'Phone number',
+      description:
+          'Your EVC Plus, ZAAD or SAHAL number for WAAFI payments. '
+          'You can set it only once.',
+      saving: _saving,
+      buttonLabel: 'Save number',
+      onSave: _save,
+      field: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.phone,
+        textInputAction: TextInputAction.done,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
+          LengthLimitingTextInputFormatter(15),
+        ],
+        onSubmitted: (_) => _save(),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        style: TextStyle(
+          color: text,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.5,
+        ),
+        decoration: InputDecoration(
+          labelText: 'Phone number',
+          hintText: '61xxxxxxx',
+          prefixText: '+252 ',
+          errorText: _error,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+    );
+  }
+}
+
 // Reusable Navigation Tile
 class _SettingsTile extends StatelessWidget {
   final IconData icon;
@@ -407,6 +811,8 @@ class _SettingsTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.5),

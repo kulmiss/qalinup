@@ -4,12 +4,10 @@ import 'free_trial_button.dart';
 
 class SubscriptionPromoCard extends StatelessWidget {
   final String appName;
-  final VoidCallback onStartTrialPressed;
 
   const SubscriptionPromoCard({
     super.key,
     required this.appName,
-    required this.onStartTrialPressed,
   });
 
   @override
@@ -59,7 +57,6 @@ class SubscriptionPromoCard extends StatelessWidget {
             text: 'Start Free Trial',
             height: 42.0,
             fontSize: 15.5,
-            onTap: onStartTrialPressed,
           ),
         ],
       ),

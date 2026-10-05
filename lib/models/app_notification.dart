@@ -4,15 +4,17 @@ import 'user_summary.dart';
 /// One item in the notifications list ("Hodan liked your post").
 class AppNotification {
   final int id;
-  final String type; // post_like, …
+  final String type; // post_like, achievement, …
   final UserSummary? actor;
   final int? postId;
   final String? postExcerpt;
   final String? postImagePath;
 
   /// For "achievement" notifications.
+  final String? achievementKey;
   final String? achievementTitle;
   final String? achievementIcon;
+  final String? achievementDescription;
 
   final bool read;
   final DateTime? createdAt;
@@ -24,8 +26,10 @@ class AppNotification {
     this.postId,
     this.postExcerpt,
     this.postImagePath,
+    this.achievementKey,
     this.achievementTitle,
     this.achievementIcon,
+    this.achievementDescription,
     this.read = false,
     this.createdAt,
   });
@@ -34,9 +38,9 @@ class AppNotification {
       ? null
       : '${Constants.baseUrl}/storage/$postImagePath';
 
-  /// The sentence shown in the list (without the name, which is bold).
   bool get isAchievement => type == 'achievement';
 
+  /// The sentence shown in the list (without the name, which is bold).
   String get action => switch (type) {
     'post_like' => 'liked your post',
     'achievement' => 'You unlocked ${achievementTitle ?? 'an achievement'}!',
@@ -50,8 +54,10 @@ class AppNotification {
     postId: postId,
     postExcerpt: postExcerpt,
     postImagePath: postImagePath,
+    achievementKey: achievementKey,
     achievementTitle: achievementTitle,
     achievementIcon: achievementIcon,
+    achievementDescription: achievementDescription,
     read: read ?? this.read,
     createdAt: createdAt,
   );
@@ -67,8 +73,10 @@ class AppNotification {
       postId: json['post_id'] as int?,
       postExcerpt: post is Map ? post['body'] as String? : null,
       postImagePath: post is Map ? post['image_path'] as String? : null,
+      achievementKey: ach is Map ? ach['key'] as String? : null,
       achievementTitle: ach is Map ? ach['title'] as String? : null,
       achievementIcon: ach is Map ? ach['icon'] as String? : null,
+      achievementDescription: ach is Map ? ach['description'] as String? : null,
       read: json['read_at'] != null,
       createdAt: DateTime.tryParse(json['created_at'] ?? ''),
     );

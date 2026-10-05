@@ -9,7 +9,7 @@ import '../models/topic.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
 import '../services/topic_service.dart';
-import '../widgets/feed_set_card.dart';
+import '../widgets/home_feed_set_card.dart';
 import '../widgets/live_course_banner.dart';
 import '../widgets/post_card.dart';
 import '../widgets/topic_picker.dart';
