@@ -1,0 +1,853 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../Utils/app_logger.dart';
+import '../../models/post.dart';
+import '../../models/topic.dart';
+import '../../services/api_service.dart';
+import '../../services/config_service.dart';
+import '../../services/topic_service.dart';
+import '../../widgets/custom_app_bar.dart';
+import '../../widgets/post_card.dart';
+import '../../widgets/topic_picker.dart';
+
+/// Create a new post, or edit an existing one when [post] is given.
+/// Returns the saved [Post], or null if cancelled.
+class CreatePostScreen extends StatefulWidget {
+  final Post? post;
+
+  const CreatePostScreen({super.key, this.post});
+
+  @override
+  State<CreatePostScreen> createState() => _CreatePostScreenState();
+}
+
+class _CreatePostScreenState extends State<CreatePostScreen> {
+  static const _tag = 'CreatePostScreen';
+  static const _maxChars = 1000;
+
+  /// Fallback when the `post_max_images` config row is missing.
+  static const _defaultMaxImages = 4;
+
+  late final TextEditingController _textCtrl;
+  final _picker = ImagePicker();
+
+  /// Edit mode: photos already on the post that the user keeps (in order).
+  late List<PostImage> _existing;
+
+  /// Newly picked photos, appended after the kept ones.
+  final List<File> _newImages = [];
+
+  late String _visibility;
+  late List<Topic> _topics;
+  bool _posting = false;
+  bool _submitted = false; // lets the screen close without the discard dialog
+
+  /// Local draft (one per post, plus one for a new post).
+  String get _draftKey =>
+      _isEdit ? 'draft_post_${widget.post!.id}' : 'draft_new_post';
+  Timer? _draftTimer;
+
+  /// True once posted or discarded: stop autosaving.
+  bool _draftDone = false;
+
+  bool get _isEdit => widget.post != null;
+
+  /// Photo limit from the configs table (key: post_max_images).
+  int get _maxImages {
+    final raw = ConfigService.all['post_max_images']?.toString();
+    final n = int.tryParse(raw ?? '');
+    return (n == null || n < 1) ? _defaultMaxImages : n;
+  }
+
+  int get _imageCount => _existing.length + _newImages.length;
+
+  int get _remaining => (_maxImages - _imageCount).clamp(0, _maxImages);
+
+  bool get _hasChanges {
+    final text = _textCtrl.text.trim();
+    if (!_isEdit) return text.isNotEmpty || _newImages.isNotEmpty;
+
+    final p = widget.post!;
+    final keptIds = _existing.map((i) => i.id).toList();
+    final origIds = p.images.map((i) => i.id).toList();
+    return text != (p.body ?? '') ||
+        _newImages.isNotEmpty ||
+        keptIds.join(',') != origIds.join(',') ||
+        _visibility != p.visibleTo ||
+        _topics.map((x) => x.slug).join(',') !=
+            p.topics.map((x) => x.slug).join(',');
+  }
+
+  bool get _canPost =>
+      !_posting &&
+      (_textCtrl.text.trim().isNotEmpty || _imageCount > 0) &&
+      (!_isEdit || _hasChanges);
+
+  @override
+  void initState() {
+    super.initState();
+    _textCtrl = TextEditingController(text: widget.post?.body ?? '')
+      ..addListener(() {
+        setState(() {});
+        _scheduleDraftSave();
+      });
+    _existing = [...?widget.post?.images];
+    _visibility = widget.post?.visibleTo ?? 'everyone';
+    _topics = [...?widget.post?.topics];
+    TopicService.popular(); // warm the list so the picker opens instantly
+    AppLogger.i(
+      _isEdit
+          ? 'Editor opened for post ${widget.post!.id} '
+                '(${_existing.length} photos, max $_maxImages)'
+          : 'Composer opened (max $_maxImages photos)',
+      _tag,
+    );
+    _restoreDraft();
+  }
+
+  @override
+  void dispose() {
+    _draftTimer?.cancel();
+    // Last save on leaving (read now, before the controller is disposed).
+    if (!_draftDone) _writeDraft(_draftJson());
+    _textCtrl.dispose();
+    super.dispose();
+  }
+
+  // ---------------- Draft ----------------
+
+  /// Save shortly after the last change.
+  void _scheduleDraftSave() {
+    if (_draftDone) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted && !_draftDone) _writeDraft(_draftJson());
+    });
+  }
+
+  /// The form as JSON, or null when nothing changed.
+  String? _draftJson() {
+    if (!_hasChanges) return null;
+    return jsonEncode({
+      'body': _textCtrl.text,
+      'visible_to': _visibility,
+      'topics': [
+        for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
+      ],
+      'keep_image_ids': [for (final i in _existing) i.id],
+      'new_images': [for (final f in _newImages) f.path],
+    });
+  }
+
+  /// null clears the draft.
+  Future<void> _writeDraft(String? json) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (json == null) {
+        await prefs.remove(_draftKey);
+      } else {
+        await prefs.setString(_draftKey, json);
+      }
+    } catch (e) {
+      AppLogger.w('Draft save failed: $e', _tag);
+    }
+  }
+
+  Future<void> _clearDraft() {
+    _draftDone = true;
+    _draftTimer?.cancel();
+    return _writeDraft(null);
+  }
+
+  /// Bring back unsaved changes from last time.
+  Future<void> _restoreDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_draftKey);
+      if (raw == null || !mounted) return;
+
+      final d = Map<String, dynamic>.from(jsonDecode(raw));
+      final keepIds = [
+        for (final id in (d['keep_image_ids'] as List? ?? [])) '$id',
+      ];
+      final original = widget.post?.images ?? const <PostImage>[];
+      final kept = [
+        for (final id in keepIds) ...original.where((i) => '${i.id}' == id),
+      ];
+      // Picked photos live in the app cache; skip any that were cleaned up.
+      final files = [
+        for (final p in (d['new_images'] as List? ?? []))
+          if (File('$p').existsSync()) File('$p'),
+      ].take((_maxImages - kept.length).clamp(0, _maxImages)).toList();
+
+      setState(() {
+        _textCtrl.text = '${d['body'] ?? ''}';
+        _visibility = '${d['visible_to'] ?? _visibility}';
+        _topics = [
+          for (final t in (d['topics'] as List? ?? []))
+            Topic.fromJson(Map<String, dynamic>.from(t)),
+        ];
+        _existing = kept;
+        _newImages
+          ..clear()
+          ..addAll(files);
+      });
+      AppLogger.i(
+        'Draft restored (${kept.length} kept, ${files.length} new photos)',
+        _tag,
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isEdit ? 'Unsaved changes restored' : 'Unsaved post restored',
+          ),
+          action: SnackBarAction(label: 'Discard', onPressed: _discardDraft),
+        ),
+      );
+    } catch (e) {
+      AppLogger.w('Draft restore failed: $e', _tag);
+    }
+  }
+
+  /// Back to an empty post (new) or the saved version (edit).
+  void _discardDraft() {
+    if (!mounted) return;
+    AppLogger.i('Draft discarded', _tag);
+    _writeDraft(null);
+    setState(() {
+      _textCtrl.text = widget.post?.body ?? '';
+      _existing = [...?widget.post?.images];
+      _newImages.clear();
+      _visibility = widget.post?.visibleTo ?? 'everyone';
+      _topics = [...?widget.post?.topics];
+    });
+  }
+
+  // ---------------- Photos ----------------
+
+  void _limitReached() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('You can add up to $_maxImages photos.')),
+    );
+  }
+
+  Future<void> _pickFromGallery() async {
+    if (_remaining == 0) return _limitReached();
+    AppLogger.i('Picking up to $_remaining photos from gallery', _tag);
+
+    try {
+      // pickMultiImage's `limit` must be >= 2, so one slot uses pickImage.
+      final picked = _remaining == 1
+          ? [
+              if (await _picker.pickImage(
+                    source: ImageSource.gallery,
+                    imageQuality: 80,
+                    maxWidth: 1600,
+                  )
+                  case final x?)
+                x,
+            ]
+          : await _picker.pickMultiImage(
+              imageQuality: 80,
+              maxWidth: 1600,
+              limit: _remaining,
+            );
+
+      if (picked.isEmpty) {
+        AppLogger.i('Photo pick cancelled', _tag);
+        return;
+      }
+      if (!mounted) return;
+
+      final allowed = picked.take(_remaining).toList();
+      setState(() => _newImages.addAll(allowed.map((x) => File(x.path))));
+      _scheduleDraftSave();
+      AppLogger.i('Added ${allowed.length} photo(s), now $_imageCount', _tag);
+
+      if (picked.length > allowed.length) _limitReached();
+    } catch (e) {
+      AppLogger.e('Gallery pick failed: $e', tag: _tag);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Couldn't open the gallery: $e")));
+    }
+  }
+
+  Future<void> _pickFromCamera() async {
+    if (_remaining == 0) return _limitReached();
+    AppLogger.i('Opening camera', _tag);
+
+    try {
+      final shot = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (shot == null || !mounted) return;
+      setState(() => _newImages.add(File(shot.path)));
+      _scheduleDraftSave();
+      AppLogger.i('Camera photo added, now $_imageCount', _tag);
+    } catch (e) {
+      AppLogger.e('Camera failed: $e', tag: _tag);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Couldn't open the camera: $e")));
+    }
+  }
+
+  // ---------------- Submit ----------------
+
+  Future<void> _submit() async {
+    if (!_canPost) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _posting = true);
+
+    final text = _textCtrl.text.trim();
+    AppLogger.i(
+      '${_isEdit ? "Updating post ${widget.post!.id}" : "Submitting post"} '
+      '(chars: ${text.length}, kept: ${_existing.length}, '
+      'new: ${_newImages.length}, visibility: $_visibility, '
+      'topics: ${_topics.map((x) => x.slug).join(",")})',
+      _tag,
+    );
+
+    try {
+      final res = await ApiService().postMultipart(
+        _isEdit ? 'posts/${widget.post!.id}' : 'posts',
+        fields: {
+          // In edit mode always send body, so clearing the text works.
+          if (_isEdit || text.isNotEmpty) 'body': text,
+          'visible_to': _visibility,
+          // Always sent, so removing every tag also works on edit.
+          // Names, not ids: new topics are created by the server.
+          'topics_sent': '1',
+          for (var i = 0; i < _topics.length; i++)
+            'topics[$i]': _topics[i].name,
+          // Edit: which existing photos to keep, in order.
+          if (_isEdit) 'keep_images_sent': '1',
+          if (_isEdit)
+            for (var i = 0; i < _existing.length; i++)
+              'keep_image_ids[$i]': '${_existing[i].id}',
+        },
+        // Indexed keys -> Laravel receives an images[] array.
+        files: {
+          for (var i = 0; i < _newImages.length; i++)
+            'images[$i]': _newImages[i],
+        },
+        requireAuth: true,
+        // Several photos can take a while on slow networks.
+        timeout: Duration(seconds: 60 + 20 * _newImages.length),
+      );
+
+      final post = Post.fromJson(Map<String, dynamic>.from(res));
+      AppLogger.i('Post ${post.id} ${_isEdit ? "updated" : "created"}', _tag);
+
+      // Saved on the server: the local draft is no longer needed.
+      await _clearDraft();
+      if (!mounted) return;
+
+      // Rebuild with canPop = true first, then close with the saved post.
+      setState(() => _submitted = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pop(context, post);
+      });
+    } catch (e) {
+      AppLogger.e(
+        'Post ${_isEdit ? "update" : "submit"} failed: $e',
+        tag: _tag,
+      );
+      if (!mounted) return;
+      setState(() => _posting = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  // ---------------- Visibility ----------------
+
+  Future<void> _pickVisibility() async {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Who can see this post?',
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            for (final v in PostVisibility.options)
+              ListTile(
+                leading: Icon(
+                  PostCard.visibilityIcon(v),
+                  color: scheme.primary,
+                ),
+                title: Text(
+                  PostVisibility.label(v),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  PostVisibility.description(v),
+                  style: TextStyle(color: subtext),
+                ),
+                trailing: v == _visibility
+                    ? Icon(Icons.check_circle_rounded, color: scheme.primary)
+                    : null,
+                onTap: () => Navigator.pop(ctx, v),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+    if (picked != null && mounted) {
+      AppLogger.i('Visibility set to $picked', _tag);
+      setState(() => _visibility = picked);
+      _scheduleDraftSave();
+    }
+  }
+
+  Future<void> _pickTopics() async {
+    final picked = await showTopicPicker(
+      context,
+      selected: _topics,
+      max: TopicService.maxPerPost,
+    );
+    if (picked != null && mounted) {
+      AppLogger.i('Topics set: ${picked.map((x) => x.slug).join(",")}', _tag);
+      setState(() => _topics = picked);
+      _scheduleDraftSave();
+    }
+  }
+
+  /// Leaving with changes: keep the draft, discard it, or stay.
+  /// Returns true when the screen should close.
+  Future<bool> _confirmDiscard() async {
+    if (!_hasChanges) return true;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_isEdit ? 'Leave without saving?' : 'Leave this post?'),
+        content: Text(
+          _isEdit
+              ? 'Keep your edits as a draft, or discard them.'
+              : 'Keep it as a draft for later, or discard it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'stay'),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'discard'),
+            child: const Text(
+              'Discard',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'draft'),
+            child: const Text('Save draft'),
+          ),
+        ],
+      ),
+    );
+    AppLogger.i('Leave dialog: ${choice ?? "dismissed"}', _tag);
+
+    if (choice == 'discard') {
+      await _clearDraft();
+      return true;
+    }
+    return choice == 'draft'; // dispose() writes the draft
+  }
+
+  // ---------------- UI ----------------
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bg = theme.scaffoldBackgroundColor;
+    final card = theme.cardTheme.color ?? scheme.surface;
+    final text = scheme.onSurface;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final border = theme.dividerTheme.color ?? scheme.outlineVariant;
+    final accent = scheme.primary;
+
+    final remainingChars = _maxChars - _textCtrl.text.length;
+
+    return PopScope(
+      canPop: _submitted || (!_hasChanges && !_posting),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _posting) return;
+        if (await _confirmDiscard() && context.mounted) {
+          setState(() => _submitted = true);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) Navigator.pop(context);
+          });
+        }
+      },
+      child: Scaffold(
+        backgroundColor: bg,
+        appBar: CustomAppBar(
+          backgroundColor: bg,
+          // ✕ instead of a back arrow: this is a composer.
+          leading: AppBarCircularButton(
+            icon: Icons.close_rounded,
+            iconSize: 20,
+            tooltip: 'Close',
+            onPressed: _posting ? null : () => Navigator.maybePop(context),
+          ),
+          title: Text(_isEdit ? 'Edit post' : 'New post'),
+          trailing: [
+            FilledButton(
+              onPressed: _canPost ? _submit : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: scheme.onPrimary,
+                disabledBackgroundColor: accent.withValues(alpha: 0.35),
+                disabledForegroundColor: Colors.white70,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                minimumSize: const Size(0, 38),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+              child: _posting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      _isEdit ? 'Save' : 'Post',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+            ),
+          ],
+        ),
+        body: AbsorbPointer(
+          absorbing: _posting, // freeze the form while saving
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  children: [
+                    TextField(
+                      controller: _textCtrl,
+                      autofocus: !_isEdit,
+                      maxLines: null,
+                      minLines: 5,
+                      maxLength: _maxChars,
+                      keyboardType: TextInputType.multiline,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: TextStyle(color: text, fontSize: 17, height: 1.4),
+                      decoration: InputDecoration(
+                        hintText: 'What do you want to share?',
+                        hintStyle: TextStyle(color: subtext, fontSize: 17),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        counterText: '',
+                      ),
+                    ),
+
+                    // ---- Topic tags ----
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final t in _topics)
+                          TopicChip(
+                            topic: t,
+                            selected: true,
+                            compact: true,
+                            onTap: _pickTopics,
+                          ),
+                        ActionChip(
+                          onPressed: _pickTopics,
+                          avatar: Icon(
+                            Icons.tag_rounded,
+                            size: 16,
+                            color: accent,
+                          ),
+                          label: Text(_topics.isEmpty ? 'Add topics' : 'Edit'),
+                          labelStyle: TextStyle(
+                            color: text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                          backgroundColor: accent.withValues(alpha: 0.10),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // ---- Photos ----
+                    if (_imageCount > 0) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Text(
+                            'Photos',
+                            style: TextStyle(
+                              color: text,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '$_imageCount/$_maxImages',
+                            style: TextStyle(
+                              color: _remaining == 0
+                                  ? Colors.redAccent
+                                  : subtext,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 116,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (var i = 0; i < _existing.length; i++)
+                              _Thumb(
+                                key: ValueKey('e${_existing[i].id}'),
+                                image: CachedNetworkImage(
+                                  imageUrl: _existing[i].url,
+                                  httpHeaders: const {
+                                    'ngrok-skip-browser-warning': 'true',
+                                  },
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) =>
+                                      const ImageSkeleton(showIcon: false),
+                                ),
+                                onRemove: () {
+                                  setState(() => _existing.removeAt(i));
+                                  _scheduleDraftSave();
+                                },
+                              ),
+                            for (var i = 0; i < _newImages.length; i++)
+                              _Thumb(
+                                key: ValueKey(_newImages[i].path),
+                                image: Image.file(
+                                  _newImages[i],
+                                  fit: BoxFit.cover,
+                                ),
+                                onRemove: () {
+                                  setState(() => _newImages.removeAt(i));
+                                  _scheduleDraftSave();
+                                },
+                              ),
+                            // "Add more" tile while there's room.
+                            if (_remaining > 0)
+                              _AddTile(
+                                border: border,
+                                color: subtext,
+                                onTap: _pickFromGallery,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              // ---- Bottom toolbar ----
+              Container(
+                decoration: BoxDecoration(
+                  color: card,
+                  border: Border(top: BorderSide(color: border)),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  8,
+                  6,
+                  16,
+                  6 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Photos',
+                      icon: Icon(
+                        Icons.photo_library_outlined,
+                        color: _remaining == 0 ? subtext : accent,
+                      ),
+                      onPressed: _pickFromGallery,
+                    ),
+                    IconButton(
+                      tooltip: 'Camera',
+                      icon: Icon(
+                        Icons.photo_camera_outlined,
+                        color: _remaining == 0 ? subtext : accent,
+                      ),
+                      onPressed: _pickFromCamera,
+                    ),
+                    const SizedBox(width: 4),
+                    ActionChip(
+                      onPressed: _pickVisibility,
+                      avatar: Icon(
+                        PostCard.visibilityIcon(_visibility),
+                        size: 16,
+                        color: accent,
+                      ),
+                      label: Text(PostVisibility.label(_visibility)),
+                      labelStyle: TextStyle(
+                        color: text,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                      backgroundColor: accent.withValues(alpha: 0.10),
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$remainingChars',
+                      style: TextStyle(
+                        color: remainingChars < 50 ? Colors.redAccent : subtext,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A square photo preview with a remove (✕) button.
+class _Thumb extends StatelessWidget {
+  final Widget image;
+  final VoidCallback onRemove;
+
+  const _Thumb({super.key, required this.image, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(width: 116, height: 116, child: image),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: Material(
+              color: Colors.black54,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onRemove,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dashed-style "+" tile to add more photos.
+class _AddTile extends StatelessWidget {
+  final Color border;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _AddTile({
+    required this.border,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 116,
+        height: 116,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border, width: 1.5),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_photo_alternate_outlined, color: color, size: 28),
+            const SizedBox(height: 4),
+            Text(
+              'Add',
+              style: TextStyle(color: color, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

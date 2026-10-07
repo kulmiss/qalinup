@@ -18,7 +18,8 @@ class HomeBottomNavBar extends StatelessWidget {
 
   // ---------------- "Create" sheet ----------------
 
-  void _showCreateSheet(BuildContext context) {
+  /// Public so other screens (e.g. the library's +) open the same sheet.
+  static void showCreateSheet(BuildContext context) {
     final theme = Theme.of(context);
 
     showModalBottomSheet(
@@ -82,7 +83,7 @@ class HomeBottomNavBar extends StatelessWidget {
           message: tooltip,
           child: InkResponse(
             onTap: () => index == 1
-                ? _showCreateSheet(context)
+                ? showCreateSheet(context)
                 : onDestinationSelected(index),
             radius: 34,
             highlightColor: Colors.transparent,

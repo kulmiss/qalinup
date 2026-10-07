@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../screens/notifications_screen.dart';
+import '../Utils/app_routes.dart';
+import '../screens/shared/notifications_screen.dart';
 import '../services/notification_service.dart';
 import 'custom_app_bar.dart';
 
@@ -29,7 +30,7 @@ class _NotificationBellState extends State<NotificationBell>
     NotificationService.refreshUnread();
     _timer = Timer.periodic(
       const Duration(minutes: 1),
-          (_) => NotificationService.refreshUnread(),
+      (_) => NotificationService.refreshUnread(),
     );
   }
 
@@ -48,10 +49,7 @@ class _NotificationBellState extends State<NotificationBell>
   }
 
   Future<void> _open() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-    );
+    await Navigator.pushNamed(context, AppRoutes.notifications);
     NotificationService.refreshUnread();
   }
 

@@ -2,17 +2,23 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 // import 'package:sentry_flutter/sentry_flutter.dart';
 
+import '../Providers/user_provider.dart';
 import '../Utils/app_logger.dart';
+import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/utils.dart';
+import '../dialogs/session_expired_dialog.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -160,18 +166,6 @@ class ApiService {
 
     try {
       AppLogger.i("POST Request: $url", _tag);
-
-      // =========================
-      // SENTRY BREADCRUMB
-      // =========================
-
-      // await Sentry.addBreadcrumb(
-      //   Breadcrumb(
-      //     category: 'api',
-      //     message: 'POST $endpoint',
-      //     level: SentryLevel.info,
-      //   ),
-      // );
 
       final response = await http
           .post(url, headers: headers, body: jsonEncode(body))
@@ -408,9 +402,8 @@ class ApiService {
       // content behind a wall the server is actively enforcing.
       if (_isServerWall(e)) rethrow;
 
-      // ADDED: a mid-response connection drop (ClientException /
-      // HttpException) used to sail past both handlers above and rethrow,
-      // so a flaky tunnel produced a null profile instead of the cached one.
+      // A mid-response connection drop (ClientException / HttpException)
+      // falls back to cache like the handlers above.
       if (_isConnectionDrop(e)) {
         AppLogger.w("Connection dropped on GET $endpoint: $e", _tag);
 
@@ -423,6 +416,45 @@ class ApiService {
       await _logError(e, st, "GET $endpoint");
       rethrow;
     }
+  }
+
+  // =========================
+  // SESSION EXPIRED (401)
+  // =========================
+
+  /// Shows the blocking "log in again" dialog, then clears the whole
+  /// session and sends the user to Login.
+  Future<void> _handleSessionExpired() async {
+    // 1. Token goes first, so every parallel 401 takes the quiet path.
+    await _storage.delete(key: SharedPrefsKeys.authToken);
+    _inflightRequests.clear();
+
+    AppLogger.w("Session expired (401) -- asking user to log in again", _tag);
+
+    // 2. Blocking dialog on whatever screen is open.
+    final dialogContext = Constants.navigatorKey.currentContext;
+    if (dialogContext != null && dialogContext.mounted) {
+      await SessionExpiredDialog.show(dialogContext);
+    }
+
+    // 3. Clear user data, cache and sign-ins.
+    final ctx = Constants.navigatorKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await ctx.read<UserProvider>().clearUserData();
+    }
+
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {}
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
+
+    // 4. Login, with nothing behind it.
+    Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppRoutes.login,
+      (_) => false,
+    );
   }
 
   // =========================
@@ -477,18 +509,15 @@ class ApiService {
       _handlingMaintenance = true;
 
       try {
-        // Drop deduplicated futures so nothing resolves into a screen that
-        // is being removed.
         _inflightRequests.clear();
 
-        // ADDED LOGGER
         AppLogger.w(
           "Navigating to AppInitializer: System under maintenance (503)",
           _tag,
         );
 
         // Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        //   AppRoutes.appInitializer,
+        //   AppRoutes.initializer,
         //       (route) => false,
         // );
       } catch (e) {
@@ -526,14 +555,13 @@ class ApiService {
       try {
         _inflightRequests.clear();
 
-        // ADDED LOGGER
         AppLogger.w(
           "Navigating to AppInitializer: Force update required (426)",
           _tag,
         );
 
         // Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        //   AppRoutes.appInitializer,
+        //   AppRoutes.initializer,
         //       (route) => false,
         // );
       } catch (e) {
@@ -543,11 +571,22 @@ class ApiService {
       throw ApiException(message, statusCode: 426);
     }
 
+    // =========================
+    // UNAUTHORIZED (401)
+    // =========================
+
     if (response.statusCode == 401) {
-      // No token means there is no session to expire -- this is an ordinary
-      // unauthenticated call (login screen, app initializer), not a timeout.
-      // performLogout() deletes the token, so every 401 after the first one
-      // lands here and stays quiet.
+      const message = "Unauthorized. Please login again.";
+
+      // Logging out with an already-expired token is fine -- no dialog.
+      final path = response.request?.url.path ?? '';
+      if (path.endsWith('/logout')) {
+        throw ApiException(message, statusCode: 401);
+      }
+
+      // No token means there is no session to expire -- an ordinary
+      // unauthenticated call (login screen), or a parallel request after
+      // the first 401 already deleted the token. Stay quiet.
       final existingToken = await _storage.read(key: SharedPrefsKeys.authToken);
 
       if (existingToken == null || existingToken.isEmpty) {
@@ -555,62 +594,26 @@ class ApiService {
           "401 with no stored token -- skipping session dialog.",
           _tag,
         );
-        throw ApiException(
-          "Unauthorized. Please login again.",
-          statusCode: 401,
-        );
+        throw ApiException(message, statusCode: 401);
       }
 
-      // Parallel requests can all 401 at once. Only the first one runs the
-      // logout + dialog; the rest just throw so they don't stack modals.
+      // Only the first 401 runs the dialog; the rest just throw.
       if (_handlingUnauthorized) {
-        throw ApiException(
-          "Unauthorized. Please login again.",
-          statusCode: 401,
-        );
+        throw ApiException(message, statusCode: 401);
       }
       _handlingUnauthorized = true;
 
       try {
-        // 1. Clear session data immediately so the app is "logged out"
-        // await Utils.performLogout();
-
-        // Drop any deduplicated futures so nothing resolves with stale
-        // rejections after the session ends.
-        _inflightRequests.clear();
-
-        final context = Constants.navigatorKey.currentContext;
-
-        if (context != null && context.mounted) {
-          // 2. Show dialog on the current screen
-          await showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (dialogContext) =>
-                Utils.buildSessionExpiredDialog(dialogContext),
-          );
-        }
-
-        // 3. Only navigate AFTER the user acknowledges the dialog
-
-        // ADDED LOGGER
-        AppLogger.w(
-          "Navigating to AppInitializer: Session expired / Unauthorized (401)",
-          _tag,
-        );
-
-        // Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        //   AppRoutes.appInitializer,
-        //       (route) => false,
-        // );
+        await _handleSessionExpired();
       } catch (e) {
         AppLogger.e("Session-expired handling failed: $e", tag: _tag);
       }
 
-      // Deliberately no finally-reset here. The flag stays set through the
-      // whole logout -> dialog -> login window; it clears on the first 2xx.
-      throw ApiException("Unauthorized. Please login again.", statusCode: 401);
+      // The flag stays set through the logout -> dialog -> login window;
+      // it clears on the first 2xx after the user logs back in.
+      throw ApiException(message, statusCode: 401);
     }
+
     // =========================
     // SUCCESS
     // =========================
@@ -647,14 +650,8 @@ class ApiService {
   // =========================
 
   Future<void> _logError(dynamic error, StackTrace stack, String reason) async {
-    // =========================
-    // FILTER EXPECTED ERRORS
-    // =========================
-    //
-    // ADDED: connection drops. A closed tunnel or a restarted server is an
-    // environment problem, not a code defect -- reporting every one buries
-    // real crashes in Sentry noise.
-
+    // Expected errors (offline, timeouts, dropped tunnels, server walls,
+    // 4xx) are logged locally only -- reporting them buries real crashes.
     final bool isExpected =
         error is SocketException ||
         error is TimeoutException ||
@@ -666,47 +663,12 @@ class ApiService {
 
     if (isExpected) {
       AppLogger.w("Handled API Error [$reason]: $error", _tag);
-
       return;
     }
 
     AppLogger.e("Unexpected API Error [$reason]: $error");
 
     try {
-      // =========================
-      // SENTRY
-      // =========================
-
-      // await Sentry.captureException(
-      //   error,
-      //   stackTrace: stack,
-      //   withScope: (scope) {
-      //     scope.setTag("service", "api");
-      //
-      //     scope.setTag("reason", reason);
-      //
-      //     scope.level = SentryLevel.error;
-      //
-      //     final Map<String, dynamic> apiContext = {
-      //       "base_url": Constants.baseUrl,
-      //       "reason": reason,
-      //     };
-      //
-      //     if (error is ApiException) {
-      //       apiContext["status_code"] = error.statusCode;
-      //       apiContext["message"] = error.message;
-      //     }
-      //
-      //     // FIXED: the context map was built and then discarded -- the
-      //     // status code and message never reached Sentry.
-      //     scope.setContexts("api", apiContext);
-      //   },
-      // );
-
-      // =========================
-      // CRASHLYTICS
-      // =========================
-
       await FirebaseCrashlytics.instance.recordError(
         error,
         stack,
@@ -738,7 +700,6 @@ class ApiService {
       return (data is List) ? data.map((e) => fromJson(e)).toList() : [];
     } catch (e) {
       AppLogger.e("fetchList failed [$endpoint]: $e");
-
       return [];
     }
   }
@@ -767,7 +728,6 @@ class ApiService {
       return null;
     } catch (e) {
       AppLogger.e("fetchSingle failed [$endpoint]: $e");
-
       return null;
     }
   }

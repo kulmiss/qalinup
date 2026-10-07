@@ -8,7 +8,7 @@ import '../Utils/constants.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
-import '../screens/posts_feed_screen.dart';
+import '../screens/social/posts_feed_screen.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
 

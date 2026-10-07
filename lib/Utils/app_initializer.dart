@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../Providers/user_provider.dart';
 import '../Services/api_service.dart';
+import '../Services/device_info_service.dart';
+import '../screens/onboarding/onboarding_screen.dart';
 import 'app_logger.dart';
 import 'app_routes.dart';
 
@@ -86,15 +88,20 @@ class _AppInitializerState extends State<AppInitializer> {
           : Map<String, dynamic>.from(response);
 
       AppLogger.i(
-        'User data fetched (premium: ${userData['subscription']?['is_premium']}).',
+        'User data fetched (premium: ${userData['subscription']?['is_premium']}, '
+        'onboarded: ${userData['onboarding']?['done']}).',
         _tag,
       );
 
       if (!mounted) return;
       await context.read<UserProvider>().setUserData(userData);
 
+      // Phone details -> server, in the background.
+      DeviceInfoService.sync();
+
+      // Home, or the walkthrough if this account hasn't finished it.
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
+      OnboardingScreen.continueAfterLogin(context);
     } catch (apiError) {
       AppLogger.e(
         'Failed to fetch user data from backend: $apiError. Forcing re-login.',

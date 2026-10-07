@@ -7,7 +7,7 @@ class Constants {
   static String appNameStill = dotenv.get('APP_NAME', fallback: 'Ilays');
   static int gradeId = int.tryParse(dotenv.get('GRADE_ID', fallback: '0')) ?? 0;
   static String packageName = "";
-  static String firebaseTopic = "the_new_class_lite_topics";
+  static String firebaseTopic = "ilays_topics";
   static String currentVersion = "1.0.0";
 
   // ------ 2. NETWORK & API ------

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/study_set.dart';
-import '../screens/posts_feed_screen.dart';
+import '../screens/social/posts_feed_screen.dart';
 import '../services/card_progress_service.dart';
 import 'flip_card.dart';
 import 'post_card.dart';

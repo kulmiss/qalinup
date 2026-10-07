@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
 import '../models/study_set.dart';
-import '../screens/posts_feed_screen.dart';
-import '../screens/study_set_detail_screen.dart';
+import '../screens/social/posts_feed_screen.dart';
+import '../screens/study/study_set_detail_screen.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
 

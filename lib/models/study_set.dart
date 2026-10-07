@@ -13,6 +13,10 @@ class StudySet {
   final DateTime? createdAt;
   final UserSummary? user;
 
+  /// Cards YOU have studied / mastered in this set (list endpoints only).
+  final int studiedCount;
+  final int masteredCount;
+
   /// Topic tags (#Biology, #ExamTips, …).
   final List<Topic> topics;
 
@@ -29,12 +33,17 @@ class StudySet {
     required this.flashcardsCount,
     this.createdAt,
     this.user,
+    this.studiedCount = 0,
+    this.masteredCount = 0,
     this.topics = const [],
     this.flashcards = const [],
   });
 
   /// Kept so existing UI code (set.authorName) still works.
   String? get authorName => user?.name;
+
+  /// Started but not all cards mastered.
+  bool get inProgress => studiedCount > 0 && masteredCount < flashcardsCount;
 
   factory StudySet.fromJson(Map<String, dynamic> json) {
     final cards = (json['flashcards'] as List? ?? [])
@@ -53,6 +62,8 @@ class StudySet {
       flashcardsCount: json['flashcards_count'] ?? cards.length,
       createdAt: DateTime.tryParse(json['created_at'] ?? ''),
       user: u is Map<String, dynamic> ? UserSummary.fromJson(u) : null,
+      studiedCount: json['studied_count'] ?? 0,
+      masteredCount: json['mastered_count'] ?? 0,
       topics: (json['topics'] as List? ?? [])
           .map((e) => Topic.fromJson(Map<String, dynamic>.from(e)))
           .toList(),

@@ -8,7 +8,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/nav.dart';
-import '../screens/post_detail_screen.dart';
+import '../Utils/shared_prefs_keys.dart';
+import '../Utils/shared_prefs_manager.dart';
+import '../screens/social/post_detail_screen.dart';
 import 'api_service.dart';
 import 'notification_service.dart';
 
@@ -16,6 +18,9 @@ import 'notification_service.dart';
 /// The system tray already shows `notification` messages, so nothing to do.
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundHandler(RemoteMessage message) async {}
+
+/// Result of turning push on from Settings.
+enum PushToggleResult { ok, blocked, failed }
 
 /// Firebase push: permission, device token, showing messages while the app
 /// is open, and opening the right screen when one is tapped.
@@ -33,102 +38,165 @@ class PushService {
     importance: Importance.high,
   );
 
-  static bool _started = false;
+  /// Listeners and the local plugin: set up once per app run.
+  static bool _setupDone = false;
   static String? _token;
 
-  /// Call once the user is logged in (the token is saved to their account).
-  static Future<void> init() async {
-    if (_started) return;
-    _started = true;
+  /// The user's choice in Settings (device setting, survives logout).
+  static bool get enabled => SharedPrefsManager.getBool(
+    SharedPrefsKeys.notificationsEnabled,
+    defaultValue: true,
+  );
 
+  /// Call once the user is logged in (the token is saved to their account).
+  /// Safe to call again after logging in with another account.
+  static Future<void> init() async {
     try {
+      await _setup();
+
+      if (!enabled) {
+        AppLogger.i('Push disabled in settings -- not registering', _tag);
+        return;
+      }
+
       final perm = await _fm.requestPermission();
       AppLogger.i('Push permission: ${perm.authorizationStatus.name}', _tag);
 
-      await _local.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        ),
-        // Tapped a notification we showed while the app was open.
-        onDidReceiveNotificationResponse: (r) {
-          final data = r.payload == null
-              ? <String, dynamic>{}
-              : Map<String, dynamic>.from(jsonDecode(r.payload!));
-          _open(data);
-        },
-      );
-      await _local
-          .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
-          ?.createNotificationChannel(_channel);
-
-      // Token -> server, now and whenever Firebase rotates it.
       final token = await _fm.getToken();
       if (token != null) await _register(token);
-      _fm.onTokenRefresh.listen(_register);
-
-      // App open: Android doesn't show it by itself, so we do.
-      FirebaseMessaging.onMessage.listen((m) {
-        AppLogger.i('Push while open: ${m.data}', _tag);
-        NotificationService.refreshUnread();
-        final n = m.notification;
-        if (n == null) return;
-        _local.show(
-          id: m.hashCode,
-          title: n.title,
-          body: n.body,
-          notificationDetails: NotificationDetails(
-            android: AndroidNotificationDetails(
-              _channel.id,
-              _channel.name,
-              channelDescription: _channel.description,
-              importance: Importance.high,
-              priority: Priority.high,
-            ),
-          ),
-          payload: jsonEncode(m.data),
-        );
-      });
-
-      // Tapped while the app was in the background.
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));
-
-      // Tapped while the app was closed (opened the app).
-      final initial = await _fm.getInitialMessage();
-      if (initial != null) {
-        // Wait for the first screen to be on the navigator.
-        WidgetsBinding.instance.addPostFrameCallback((_) => _open(initial.data));
-      }
     } catch (e) {
       AppLogger.e('Push init failed: $e', tag: _tag);
     }
   }
 
+  /// One-time: local notifications, channel and Firebase listeners.
+  static Future<void> _setup() async {
+    if (_setupDone) return;
+    _setupDone = true;
+
+    await _local.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+      // Tapped a notification we showed while the app was open.
+      onDidReceiveNotificationResponse: (r) {
+        final data = r.payload == null
+            ? <String, dynamic>{}
+            : Map<String, dynamic>.from(jsonDecode(r.payload!));
+        _open(data);
+      },
+    );
+    await _local
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(_channel);
+
+    // Firebase rotated the token: send the new one (if push is on).
+    _fm.onTokenRefresh.listen(_register);
+
+    // App open: Android doesn't show it by itself, so we do.
+    FirebaseMessaging.onMessage.listen((m) {
+      AppLogger.i('Push while open: ${m.data}', _tag);
+      NotificationService.refreshUnread();
+
+      final n = m.notification;
+      if (n == null || !enabled) return;
+
+      _local.show(
+        id: m.hashCode,
+        title: n.title,
+        body: n.body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channel.id,
+            _channel.name,
+            channelDescription: _channel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+        payload: jsonEncode(m.data),
+      );
+    });
+
+    // Tapped while the app was in the background.
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m.data));
+
+    // Tapped while the app was closed (opened the app).
+    final initial = await _fm.getInitialMessage();
+    if (initial != null) {
+      // Wait for the first screen to be on the navigator.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open(initial.data));
+    }
+  }
+
   static Future<void> _register(String token) async {
     _token = token;
+    if (!enabled) return;
+
     try {
-      await ApiService().post(
-        'devices',
-        {'token': token, 'platform': Platform.isIOS ? 'ios' : 'android'},
-        requireAuth: true,
-      );
+      await ApiService().post('devices', {
+        'token': token,
+        'platform': Platform.isIOS ? 'ios' : 'android',
+      }, requireAuth: true);
       AppLogger.i('Push token registered', _tag);
     } catch (e) {
       AppLogger.w('Push token register failed: $e', _tag);
     }
   }
 
-  /// Call on logout so this phone stops getting the old account's pushes.
-  static Future<void> unregister() async {
+  /// Removes this phone's token from the current account.
+  static Future<void> _removeToken() async {
     final token = _token ?? await _fm.getToken();
     if (token == null) return;
+    await ApiService().post('devices/remove', {
+      'token': token,
+    }, requireAuth: true);
+    AppLogger.i('Push token removed', _tag);
+  }
+
+  /// Settings toggle. Saves the choice and registers or removes the token.
+  static Future<PushToggleResult> setEnabled(bool on) async {
     try {
-      await ApiService().post('devices/remove', {'token': token}, requireAuth: true);
-      AppLogger.i('Push token removed', _tag);
+      if (on) {
+        final perm = await _fm.requestPermission();
+        if (perm.authorizationStatus == AuthorizationStatus.denied) {
+          AppLogger.w('Push blocked by the system', _tag);
+          return PushToggleResult.blocked;
+        }
+
+        await SharedPrefsManager.saveBool(
+          SharedPrefsKeys.notificationsEnabled,
+          true,
+        );
+        await _setup();
+
+        final token = await _fm.getToken();
+        if (token != null) await _register(token);
+      } else {
+        await _removeToken();
+        await SharedPrefsManager.saveBool(
+          SharedPrefsKeys.notificationsEnabled,
+          false,
+        );
+      }
+
+      AppLogger.i('Push ${on ? 'enabled' : 'disabled'} from settings', _tag);
+      return PushToggleResult.ok;
+    } catch (e) {
+      AppLogger.w('Push toggle failed: $e', _tag);
+      return PushToggleResult.failed;
+    }
+  }
+
+  /// Call on logout so this phone stops getting the old account's pushes.
+  /// Listeners stay; init() registers again for the next account.
+  static Future<void> unregister() async {
+    try {
+      await _removeToken();
     } catch (e) {
       AppLogger.w('Push token remove failed: $e', _tag);
-    } finally {
-      _started = false;
     }
   }
 

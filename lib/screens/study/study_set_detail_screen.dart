@@ -1,0 +1,918 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../Utils/app_logger.dart';
+import '../../models/study_set.dart';
+import '../../services/api_service.dart';
+import '../../services/bookmark_service.dart';
+import '../../services/card_progress_service.dart';
+import '../../widgets/custom_app_bar.dart';
+import '../../widgets/flip_card.dart';
+import '../../widgets/post_card.dart';
+import '../../widgets/report_sheet.dart';
+import '../../widgets/study_set_widgets.dart';
+import '../games/speed_round_screen.dart';
+import 'flashcards_study_screen.dart';
+import '../games/match_screen.dart';
+import '../games/memory_screen.dart';
+import 'set_cards_screen.dart';
+import '../games/study_games_screens.dart';
+import '../games/true_false_screen.dart';
+import '../social/user_profile_screen.dart';
+
+export '../../widgets/study_set_widgets.dart' show showCardPreview;
+
+/// Quizlet-style set page: card carousel, title/author, study modes,
+/// progress, card preview and a sticky "Study" button.
+class StudySetDetailScreen extends StatefulWidget {
+  final StudySet set;
+  final bool canReport;
+
+  const StudySetDetailScreen({
+    super.key,
+    required this.set,
+    this.canReport = true,
+  });
+
+  @override
+  State<StudySetDetailScreen> createState() => _StudySetDetailScreenState();
+}
+
+class _StudySetDetailScreenState extends State<StudySetDetailScreen>
+    with TickerProviderStateMixin {
+  static const _tag = 'StudySetDetail';
+
+  final _pages = PageController(viewportFraction: 0.88);
+  final _scroll = ScrollController();
+  final _cardsKey = GlobalKey();
+  bool _showStudyButton = false;
+
+  // Tab controller for the cards section tabs (All / Bookmarked)
+  late final TabController _cardsTabController;
+
+  List<Flashcard> _cards = [];
+  bool _loading = true;
+  String? _error;
+  int _page = 0;
+
+  /// Cards section order: false = original, true = A–Z by term.
+  bool _alphabetic = false;
+
+  /// cardId -> 'mastered' | 'learning'; missing = not studied.
+  Map<int, String> _status = {};
+  Set<int> _starred = {};
+
+  /// Whether you saved this whole set to your library.
+  bool _saved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cardsTabController = TabController(length: 2, vsync: this);
+    _scroll.addListener(_checkStudyButton);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _cardsTabController.dispose();
+    _scroll.dispose();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  // ----------------------------------------------------------------- logic
+
+  void _checkStudyButton() {
+    final box = _cardsKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final screen = MediaQuery.sizeOf(context).height;
+    // Hysteresis so it doesn't flicker at the edge.
+    final show = _showStudyButton ? top < screen - 20 : top < screen - 120;
+    if (show != _showStudyButton) setState(() => _showStudyButton = show);
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    AppLogger.i('Loading cards for set ${widget.set.id}', _tag);
+    try {
+      final res = await ApiService().get(
+        'study-sets/${widget.set.id}',
+        requireAuth: true,
+        forceRefresh: true, // sets can be edited
+      );
+      final raw = (res as Map<String, dynamic>)['flashcards'] as List? ?? [];
+      final cards = raw
+          .map((e) => Flashcard.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      // {"12": "mastered"}; an empty one may arrive as [].
+      final p = res['progress'];
+      final status = <int, String>{
+        for (final e in (p is Map ? p : const {}).entries)
+          if (int.tryParse('${e.key}') != null)
+            int.parse('${e.key}'): '${e.value}',
+      };
+      final b = res['bookmarks'];
+      final starred = <int>{
+        if (b is List)
+          for (final id in b)
+            if (int.tryParse('$id') != null) int.parse('$id'),
+      };
+      AppLogger.i(
+        'Loaded ${cards.length} cards for set ${widget.set.id} '
+        '(${status.length} with progress)',
+        _tag,
+      );
+
+      if (mounted) {
+        setState(() {
+          _cards = cards;
+          _status = status;
+          _starred = starred;
+          _saved = res['is_saved'] == true;
+        });
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _checkStudyButton(),
+        );
+      }
+    } catch (e) {
+      AppLogger.e('Cards load failed for set ${widget.set.id}: $e', tag: _tag);
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Cards in the chosen order (original or A–Z).
+  List<Flashcard> get _sortedCards {
+    if (!_alphabetic) return _cards;
+    return [..._cards]
+      ..sort((a, b) => a.term.toLowerCase().compareTo(b.term.toLowerCase()));
+  }
+
+  /// Optimistic save/unsave of the whole set, rolled back if it fails.
+  Future<void> _toggleSaved() async {
+    final next = !_saved;
+    HapticFeedback.selectionClick();
+    setState(() => _saved = next);
+
+    final ok = await BookmarkService.saveSet(widget.set.id, next);
+    if (!mounted) return;
+    if (!ok) setState(() => _saved = !next);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            !ok
+                ? "Couldn't update. Try again."
+                : next
+                ? 'Saved to your library'
+                : 'Removed from saved',
+          ),
+        ),
+      );
+  }
+
+  void _report() {
+    AppLogger.i('Report tapped for set ${widget.set.id}', _tag);
+    showReportSheet(context, type: ReportTarget.set, id: widget.set.id);
+  }
+
+  void _openAuthor() {
+    final set = widget.set;
+    AppLogger.i('Opening author ${set.userId} of set ${set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            UserProfileScreen(userId: set.userId, initialUser: set.user),
+      ),
+    );
+  }
+
+  /// Optimistic star toggle, rolled back if saving fails.
+  Future<void> _toggleStar(int cardId) async {
+    final star = !_starred.contains(cardId);
+    HapticFeedback.selectionClick();
+    setState(() => star ? _starred.add(cardId) : _starred.remove(cardId));
+
+    final ok = await BookmarkService.set(cardId, star);
+    if (!ok && mounted) {
+      setState(() => star ? _starred.remove(cardId) : _starred.add(cardId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't save. Try again.")),
+      );
+    }
+  }
+
+  CardGroup _groupOf(Flashcard c) => CardGroup.of(c, _status);
+
+  int _countOf(CardGroup g) => CardGroup.count(_cards, _status, g);
+
+  void _openStudy(List<Flashcard> deck, String why) {
+    if (deck.isEmpty) return;
+    AppLogger.i(
+      'Study set ${widget.set.id} ($why, ${deck.length} cards)',
+      _tag,
+    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => FlashcardsStudyScreen(
+          setId: widget.set.id,
+          title: widget.set.title,
+          cards: deck,
+          onResults: _applyResults,
+        ),
+      ),
+    );
+  }
+
+  void _study({bool shuffle = false, CardGroup? only}) {
+    final deck = only == null
+        ? [..._cards]
+        : _cards.where((c) => _groupOf(c) == only).toList();
+    if (shuffle) deck.shuffle();
+    _openStudy(deck, 'shuffle: $shuffle, only: ${only?.name ?? "all"}');
+  }
+
+  void _test() {
+    if (_cards.length < 2) return _needMore('Test');
+    AppLogger.i('Test for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TestScreen(
+          title: widget.set.title,
+          cards: _cards,
+          onResults: _applyResults,
+        ),
+      ),
+    );
+  }
+
+  void _match() {
+    if (_cards.length < 2) return _needMore('Match');
+    AppLogger.i('Match for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => MatchScreen(title: widget.set.title, cards: _cards),
+      ),
+    );
+  }
+
+  void _trueFalse() {
+    if (_cards.length < 2) return _needMore('True or False');
+    AppLogger.i('True/False for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TrueFalseScreen(
+          title: widget.set.title,
+          cards: _cards,
+          onResults: _applyResults,
+        ),
+      ),
+    );
+  }
+
+  void _speedRound() {
+    if (_cards.length < 2) return _needMore('Speed Round');
+    AppLogger.i('Speed Round for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SpeedRoundScreen(
+          setId: widget.set.id,
+          title: widget.set.title,
+          cards: _cards,
+        ),
+      ),
+    );
+  }
+
+  void _memory() {
+    if (_cards.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Memory needs at least 3 cards')),
+      );
+      return;
+    }
+    AppLogger.i('Memory for set ${widget.set.id}', _tag);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => MemoryScreen(title: widget.set.title, cards: _cards),
+      ),
+    );
+  }
+
+  /// Full image of a card: pinch to zoom, rounded corners.
+  void _showImage(Flashcard card) {
+    final url = card.imageUrl;
+    if (url == null) return;
+    AppLogger.i('Image of card ${card.id} opened', _tag);
+    HapticFeedback.selectionClick();
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.fromLTRB(16, 60, 16, 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: CachedNetworkImage(
+                    imageUrl: url,
+                    fit: BoxFit.contain,
+                    placeholder: (_, __) => const SizedBox(
+                      width: 200,
+                      height: 200,
+                      child: Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
+                    ),
+                    errorWidget: (_, __, ___) => const SizedBox(
+                      width: 200,
+                      height: 200,
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white70,
+                        size: 40,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              card.term,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            IconButton.filledTonal(
+              onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _needMore(String mode) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text('$mode needs at least 2 cards')));
+
+  void _applyResults(Map<int, bool> results) {
+    if (results.isEmpty) return;
+    // Called while the study screen is disposing: update next microtask.
+    Future.microtask(() {
+      if (!mounted) return;
+      setState(() {
+        for (final e in results.entries) {
+          _status[e.key] = e.value
+              ? CardProgressService.mastered
+              : CardProgressService.learning;
+        }
+      });
+    });
+    CardProgressService.save(results);
+  }
+
+  Future<void> _resetProgress() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset progress?'),
+        content: const Text(
+          'All cards in this set will go back to "Not studied".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final done = await CardProgressService.reset(widget.set.id);
+    if (!mounted) return;
+    if (done) {
+      setState(() => _status = {});
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't reset. Try again.")),
+      );
+    }
+  }
+
+  void _openCards({CardGroup? filter, bool starredOnly = false}) {
+    AppLogger.i(
+      'Opening cards of set ${widget.set.id} (${filter?.name ?? "all"})',
+      _tag,
+    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SetCardsScreen(
+          title: widget.set.title,
+          cards: _sortedCards,
+          status: Map.of(_status),
+          starred: _starred,
+          onToggleStar: _toggleStar,
+          initialFilter: filter,
+          initialStarredOnly: starredOnly,
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  // ----------------------------------------------------------------- UI
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bg = theme.scaffoldBackgroundColor;
+    final count = _cards.isNotEmpty
+        ? _cards.length
+        : widget.set.flashcardsCount;
+
+    // Whole page inside the safe area (status bar, notch, nav bar).
+    return ColoredBox(
+      color: bg,
+      child: SafeArea(
+        child: Scaffold(
+          backgroundColor: bg,
+          appBar: CustomAppBar(
+            backgroundColor: bg,
+            showBackButton: true,
+            trailing: [
+              // Not on your own sets (opened from "Flashcard sets").
+              if (widget.canReport)
+                AppBarCircularButton(
+                  icon: _saved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  iconSize: 20,
+                  tooltip: _saved ? 'Unsave set' : 'Save set',
+                  onPressed: _toggleSaved,
+                ),
+              if (widget.canReport)
+                AppBarCircularButton(
+                  icon: Icons.flag_outlined,
+                  iconSize: 20,
+                  tooltip: 'Report set',
+                  onPressed: _report,
+                ),
+            ],
+          ),
+          body: Stack(
+            children: [
+              RefreshIndicator(
+                color: theme.colorScheme.primary,
+                backgroundColor: cardColorOf(theme),
+                onRefresh: _load,
+                child: ListView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 110),
+                  children: [
+                    _carousel(theme),
+                    SetHeader(
+                      set: widget.set,
+                      count: count,
+                      onAuthorTap: _openAuthor,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                      child: ModeGroup(
+                        enabled: _cards.isNotEmpty,
+                        modes: _modes(),
+                      ),
+                    ),
+                    if (!_loading && _cards.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: ProgressCard(
+                          total: _cards.length,
+                          notStudied: _countOf(CardGroup.notStudied),
+                          learning: _countOf(CardGroup.learning),
+                          mastered: _countOf(CardGroup.mastered),
+                          onSelect: (g) => _openCards(filter: g),
+                          onStudy: (g) => _study(only: g),
+                          onReset: _status.isEmpty ? null : _resetProgress,
+                        ),
+                      ),
+                    _cardsSectionWithTabs(theme),
+                  ],
+                ),
+              ),
+              if (_cards.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: StickyStudyButton(
+                    visible: _showStudyButton,
+                    count: count,
+                    onPressed: () => _study(),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _carousel(ThemeData theme) {
+    final subtext = subtextOf(theme);
+    // Taller when the set has pictures, so they fit on the back.
+    final hasImages = _cards.any((c) => c.hasImage);
+
+    return Column(
+      children: [
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          child: SizedBox(
+            height: hasImages ? 300 : 240,
+            child: _loading
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: ImageSkeleton(radius: 20, showIcon: false),
+                  )
+                : _cards.isEmpty
+                ? const SizedBox.shrink()
+                : PageView.builder(
+                    controller: _pages,
+                    itemCount: _cards.length,
+                    onPageChanged: (i) => setState(() => _page = i),
+                    itemBuilder: (_, i) {
+                      final card = _cards[i];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: FlipCard(
+                                key: ValueKey(card.id),
+                                front: card.term,
+                                back: card.definition,
+                                backImageUrl: card.imageUrl,
+                                // Our own image button sits there instead.
+                                showImageHint: false,
+                              ),
+                            ),
+
+                            // Image button: the full picture, top right.
+                            if (card.hasImage)
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: _ImageButton(
+                                  onTap: () => _showImage(card),
+                                ),
+                              ),
+
+                            Positioned(
+                              right: 10,
+                              bottom: 10,
+                              child: IconButton(
+                                tooltip: 'Full screen',
+                                onPressed: () => _study(),
+                                icon: Icon(
+                                  Icons.open_in_full_rounded,
+                                  size: 20,
+                                  color: subtext,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+        if (!_loading && _cards.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          PageDots(
+            count: _cards.length,
+            index: _page,
+            color: theme.colorScheme.primary,
+          ),
+        ],
+      ],
+    );
+  }
+
+  List<StudyMode> _modes() => [
+    StudyMode(
+      icon: Icons.style_rounded,
+      title: 'Flashcards',
+      subtitle: 'Know it or still learning — go card by card',
+      onTap: () => _study(),
+    ),
+    StudyMode(
+      icon: Icons.quiz_rounded,
+      title: 'Test',
+      subtitle: 'Pick the right definition for each term',
+      onTap: _test,
+    ),
+    StudyMode(
+      icon: Icons.extension_rounded,
+      title: 'Match',
+      subtitle: 'Pair terms and definitions against the clock',
+      onTap: _match,
+    ),
+    StudyMode(
+      icon: Icons.thumbs_up_down_rounded,
+      title: 'True or False',
+      subtitle: 'Does the definition match? Tap True or False',
+      onTap: _trueFalse,
+    ),
+    StudyMode(
+      icon: Icons.grid_view_rounded,
+      title: 'Memory',
+      subtitle: 'Flip cards to find matching pairs',
+      onTap: _memory,
+    ),
+    StudyMode(
+      icon: Icons.bolt_rounded,
+      title: 'Speed Round',
+      subtitle: 'Beat the clock, answer fast and build combos',
+      onTap: _speedRound,
+    ),
+  ];
+
+  /// "Original" / "Alphabetical" picker for the cards section.
+  Widget _sortButton(ThemeData theme) {
+    final onSurface = theme.colorScheme.onSurface;
+
+    return PopupMenuButton<bool>(
+      tooltip: 'Sort cards',
+      initialValue: _alphabetic,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onSelected: (v) {
+        AppLogger.i('Cards sorted ${v ? "A–Z" : "original"}', _tag);
+        setState(() => _alphabetic = v);
+      },
+      itemBuilder: (_) => [
+        for (final e in const {false: 'Original', true: 'Alphabetical'}.entries)
+          PopupMenuItem(
+            value: e.key,
+            child: Text(
+              e.value,
+              style: TextStyle(
+                color: onSurface,
+                fontWeight: e.key == _alphabetic
+                    ? FontWeight.w800
+                    : FontWeight.w500,
+              ),
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _alphabetic ? 'Alphabetical' : 'Original',
+              style: TextStyle(
+                color: onSurface,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.sort_rounded, size: 20, color: subtextOf(theme)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cardsSectionWithTabs(ThemeData theme) {
+    final sorted = _sortedCards;
+    final starredCards = sorted.where((c) => _starred.contains(c.id)).toList();
+
+    return Column(
+      key: _cardsKey,
+      children: [
+        const SizedBox(height: 28),
+        if (!_loading && _cards.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.4,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: TabBar(
+                controller: _cardsTabController,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                labelColor: theme.colorScheme.onPrimary,
+                unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                labelStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+                tabs: [
+                  Tab(text: 'All (${_cards.length})'),
+                  Tab(text: 'Bookmarked (${starredCards.length})'),
+                ],
+              ),
+            ),
+          ),
+        ],
+        // "Cards" title + sort picker, under the tabs.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+          child: Row(
+            children: [
+              Text(
+                'Cards',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const Spacer(),
+              if (_cards.isNotEmpty) _sortButton(theme),
+            ],
+          ),
+        ),
+        // Sized to its content (no fixed height), so nothing gets cut off.
+        AnimatedBuilder(
+          animation: _cardsTabController,
+          builder: (_, __) => _cardsTabController.index == 0
+              ? _buildCardsPreviewList(theme, sorted)
+              : _buildCardsPreviewList(theme, starredCards, isStarredTab: true),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCardsPreviewList(
+    ThemeData theme,
+    List<Flashcard> list, {
+    bool isStarredTab = false,
+  }) {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          children: [
+            ImageSkeleton(height: 96, radius: 16, showIcon: false),
+            SizedBox(height: 10),
+            ImageSkeleton(height: 96, radius: 16, showIcon: false),
+          ],
+        ),
+      );
+    }
+    if (_error != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: Column(
+          children: [
+            Icon(
+              Icons.wifi_off_rounded,
+              size: 44,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              "Couldn't load the cards",
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _load, child: const Text('Try again')),
+          ],
+        ),
+      );
+    }
+    if (list.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: Center(
+          child: Text(
+            isStarredTab ? 'No bookmarked cards yet' : 'No cards in this set',
+            style: TextStyle(color: subtextOf(theme)),
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final c in list.take(3))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TermTile(
+                card: c,
+                color: theme.colorScheme.surfaceContainerHighest,
+                group: _groupOf(c),
+                starred: _starred.contains(c.id),
+                onStar: () => _toggleStar(c.id),
+                onTap: () => showCardPreview(context, c),
+              ),
+            ),
+          ),
+        if (list.length > 3)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: SizedBox(
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () => _openCards(starredOnly: isStarredTab),
+                icon: const Icon(Icons.view_agenda_outlined, size: 20),
+                label: Text('View all ${list.length} cards'),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Small round "photo" button on a carousel card.
+class _ImageButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ImageButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: 'See image',
+      child: Material(
+        color: scheme.primary.withValues(alpha: 0.12),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(Icons.image_rounded, size: 18, color: scheme.primary),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -15,6 +15,7 @@ import 'Utils/nav.dart'; // PUSH
 import 'Utils/shared_prefs_manager.dart';
 import 'Utils/app_theme.dart';
 import 'services/config_service.dart';
+import 'services/deep_link_service.dart';
 import 'services/push_service.dart'; // PUSH
 import 'Providers/user_provider.dart';
 import 'firebase_options.dart';
@@ -68,6 +69,9 @@ void main() async {
   final initialTheme = _themeModeFromString(SharedPrefsManager.themeMode);
 
   runApp(MyApp(initialThemeMode: initialTheme));
+
+  // Shared post links (/p/{id}) open in the app.
+  DeepLinkService.init();
 }
 
 ThemeMode _themeModeFromString(String value) {
@@ -132,13 +136,14 @@ class MyAppState extends State<MyApp> {
       child: MaterialApp(
         title: 'Ilays App',
         debugShowCheckedModeBanner: false,
-        // PUSH: lets a tapped notification open the post from anywhere.
+        // PUSH + deep links: open screens from anywhere.
         navigatorKey: rootNavigatorKey,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: _themeMode,
         initialRoute: AppRoutes.initializer,
         routes: AppRoutes.routes,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         navigatorObservers: [AppRoutes.routeObserver],
       ),
     );

@@ -15,6 +15,7 @@ class SharedPrefsKeys {
   static const String userStatus = 'user_status';
   static const String userCreatedAt = 'user_created_at';
   static const String userLastActiveAt = 'user_last_active_at';
+  static const String userNameLocked = 'user_name_locked';
 
   // ===================================================================
   // Auth
@@ -92,7 +93,7 @@ class SharedPrefsKeys {
   static const String battleWinsCount = 'battle_wins_count';
   static const String battleLossesCount = 'battle_losses_count';
   static const String battleWinRate = 'battle_win_rate';
-  static const String userNameLocked = 'user_name_locked';
+
   // ===================================================================
   // Quiz counts
   // ===================================================================
@@ -118,11 +119,15 @@ class SharedPrefsKeys {
   static const String cachedConfig = 'cached_config';
   static const String lastSyncDate = 'last_config_sync';
 
+  /// Random id for this install, so the server can tell phones apart.
+  /// Never wiped on logout.
+  static const String deviceUid = 'device_uid';
+
   // ===================================================================
   // Wiped on logout / account switch
   // Everything about a person, not the device. Device settings (theme,
-  // accent, language, welcome flag, cached config) stay. The next
-  // `user/me` rewrites these, so a returning user loses nothing.
+  // accent, language, welcome flag, cached config, device uid) stay.
+  // The next `user/me` rewrites these, so a returning user loses nothing.
   // ===================================================================
   static const List<String> userScoped = [
     // Profile
@@ -136,6 +141,7 @@ class SharedPrefsKeys {
     userStatus,
     userCreatedAt,
     userLastActiveAt,
+    userNameLocked,
 
     // Premium
     userPremiumUntil,

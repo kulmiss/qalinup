@@ -1,8 +1,13 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:hive/hive.dart';
+import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 
 class UserProvider extends ChangeNotifier {
+  static const _secureStorage = FlutterSecureStorage();
+
   String _name = '';
   String _email = '';
   String _uid = '';
@@ -17,6 +22,11 @@ class UserProvider extends ChangeNotifier {
   // Subscription
   DateTime? _premiumUntil;
   bool _trialAvailable = false;
+
+  // Onboarding
+  bool _onboardingDone = false;
+  String _level = '';
+  String _goal = '';
 
   // Getters
   String get name => _name;
@@ -39,9 +49,21 @@ class UserProvider extends ChangeNotifier {
 
   bool get trialAvailable => _trialAvailable;
 
+  bool get onboardingDone => _onboardingDone;
+
+  String get level => _level;
+
+  String get goal => _goal;
+
+  /// First word of the name, for greetings.
+  String get firstName => _name.trim().split(' ').first;
+
   /// True while premium_until is in the future (also expires offline).
   bool get isPremium =>
       _premiumUntil != null && _premiumUntil!.isAfter(DateTime.now());
+
+  /// True when a user is loaded.
+  bool get isLoggedIn => _uid.isNotEmpty;
 
   /// Load user details from SharedPreferences into memory
   Future<void> loadUserData() async {
@@ -61,6 +83,9 @@ class UserProvider extends ChangeNotifier {
     _premiumUntil = DateTime.tryParse(
       SharedPrefsManager.getString(SharedPrefsKeys.userPremiumUntil),
     );
+    _onboardingDone = SharedPrefsManager.getBool(
+      SharedPrefsKeys.onboardingDone,
+    );
 
     notifyListeners();
   }
@@ -78,26 +103,41 @@ class UserProvider extends ChangeNotifier {
     _status = _clean(userData['status']);
     _canChangeName = userData['can_change_name'] != false;
 
-    // Persist to local storage
-    if (_email.isNotEmpty)
+    if (_email.isNotEmpty) {
       await SharedPrefsManager.saveString(SharedPrefsKeys.userEmail, _email);
-    if (_name.isNotEmpty)
+    }
+    if (_name.isNotEmpty) {
       await SharedPrefsManager.saveString(SharedPrefsKeys.userName, _name);
-    if (_uid.isNotEmpty)
+    }
+    if (_uid.isNotEmpty) {
       await SharedPrefsManager.saveString(SharedPrefsKeys.userUid, _uid);
-    if (_photo.isNotEmpty)
+    }
+    if (_photo.isNotEmpty) {
       await SharedPrefsManager.saveString(SharedPrefsKeys.userPhoto, _photo);
+    }
     await SharedPrefsManager.saveString(SharedPrefsKeys.userPhone, _phone);
     await SharedPrefsManager.saveString(
       SharedPrefsKeys.userDescription,
       _description,
     );
-    if (_status.isNotEmpty)
+    if (_status.isNotEmpty) {
       await SharedPrefsManager.saveString(SharedPrefsKeys.userStatus, _status);
+    }
     await SharedPrefsManager.saveString(
       SharedPrefsKeys.userNameLocked,
       _canChangeName ? 'false' : 'true',
     );
+
+    // Onboarding: the server is the source of truth, so a reinstall or a
+    // second phone never shows the walkthrough again.
+    final onboarding = userData['onboarding'];
+    if (onboarding is Map) {
+      await setOnboarding(Map<String, dynamic>.from(onboarding));
+    } else {
+      // Server without the onboarding block yet: don't block the user.
+      _onboardingDone = true;
+      await SharedPrefsManager.saveBool(SharedPrefsKeys.onboardingDone, true);
+    }
 
     final subscription = userData['subscription'];
     if (subscription is Map) {
@@ -105,6 +145,20 @@ class UserProvider extends ChangeNotifier {
     } else {
       notifyListeners();
     }
+  }
+
+  /// Update onboarding from user/me "onboarding" or the POST /onboarding response.
+  Future<void> setOnboarding(Map<String, dynamic> onboarding) async {
+    _onboardingDone = onboarding['done'] == true;
+    _level = _clean(onboarding['level']);
+    _goal = _clean(onboarding['goal']);
+
+    await SharedPrefsManager.saveBool(
+      SharedPrefsKeys.onboardingDone,
+      _onboardingDone,
+    );
+
+    notifyListeners();
   }
 
   /// Update premium state from a subscription object:
@@ -139,7 +193,8 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clear user state on logout
+  /// Logout: clears the token, the API cache and every user-scoped pref.
+  /// Device settings (theme, language, cached config) are kept.
   Future<void> clearUserData() async {
     _name = '';
     _email = '';
@@ -151,16 +206,23 @@ class UserProvider extends ChangeNotifier {
     _canChangeName = true;
     _premiumUntil = null;
     _trialAvailable = false;
+    _onboardingDone = false;
+    _level = '';
+    _goal = '';
 
-    await SharedPrefsManager.remove(SharedPrefsKeys.userName);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userEmail);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userUid);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userPhoto);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userPhone);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userDescription);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userStatus);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userNameLocked);
-    await SharedPrefsManager.remove(SharedPrefsKeys.userPremiumUntil);
+    // Auth token (secure storage)
+    await _secureStorage.delete(key: SharedPrefsKeys.authToken);
+
+    // Cached API responses, so the next account doesn't see this one's data
+    try {
+      await Hive.box(Constants.hiveApiCache).clear();
+    } catch (_) {}
+
+    // Everything about the person (includes onboardingDone)
+    await SharedPrefsManager.init();
+    for (final key in SharedPrefsKeys.userScoped) {
+      await SharedPrefsManager.remove(key);
+    }
 
     notifyListeners();
   }
