@@ -136,6 +136,7 @@ class MyAppState extends State<MyApp> {
       child: MaterialApp(
         title: 'Ilays App',
         debugShowCheckedModeBanner: false,
+
         // PUSH + deep links: open screens from anywhere.
         navigatorKey: rootNavigatorKey,
         theme: AppTheme.lightTheme,
