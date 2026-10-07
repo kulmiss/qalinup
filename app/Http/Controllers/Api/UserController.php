@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Api\OnboardingController;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -30,6 +31,7 @@ class UserController extends Controller
                 'created_at' => $user->created_at,
                 'can_change_name' => $user->canChangeName(),
                 'subscription' => $this->subscriptions->status($user),
+                'onboarding' => OnboardingController::payload($user),
             ],
         ]);
     }

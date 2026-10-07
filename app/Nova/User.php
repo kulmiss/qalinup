@@ -2,6 +2,8 @@
 
 namespace App\Nova;
 
+use App\Http\Controllers\Api\OnboardingController;
+use App\Nova\Actions\ResetOnboarding;
 use Laravel\Nova\Auth\PasswordValidationRules;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\DateTime;
@@ -9,8 +11,10 @@ use Laravel\Nova\Fields\Gravatar;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Password;
+use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Panel;
 
 class User extends Resource
 {
@@ -39,6 +43,23 @@ class User extends Resource
         'id',
         'name',
         'email',
+    ];
+
+    /** Labels for the onboarding answers. */
+    public const LEVEL_LABELS = [
+        'form1'      => 'Form 1',
+        'form2'      => 'Form 2',
+        'form3'      => 'Form 3',
+        'form4'      => 'Form 4',
+        'university' => 'University',
+        'other'      => 'Something else',
+    ];
+
+    public const GOAL_LABELS = [
+        'exam'   => 'Pass my exams',
+        'learn'  => 'Learn new things',
+        'revise' => 'Revise every day',
+        'teach'  => 'Teach & share',
     ];
 
     /**
@@ -76,10 +97,44 @@ class User extends Resource
                 ->exceptOnForms()
                 ->sortable(),
 
+            // Onboarding (quick look on the index)
+            Boolean::make('Onboarded', fn () => $this->onboarded_at !== null)
+                ->onlyOnIndex(),
+
+            new Panel('Onboarding', $this->onboardingFields()),
+
             HasMany::make('Posts', 'posts', Post::class),
             HasMany::make('Study Sets', 'studySets', StudySet::class),
             HasMany::make('Subscriptions', 'subscriptions', Subscription::class),
             HasMany::make('Payments', 'payments', Payment::class),
+        ];
+    }
+
+    /** Answers from the first-time walkthrough (read-only). */
+    protected function onboardingFields(): array
+    {
+        return [
+            Select::make('Level')
+                ->options(self::LEVEL_LABELS)
+                ->displayUsingLabels()
+                ->exceptOnForms()
+                ->sortable(),
+
+            Select::make('Goal')
+                ->options(self::GOAL_LABELS)
+                ->displayUsingLabels()
+                ->exceptOnForms()
+                ->sortable(),
+
+            Text::make('Interests', function () {
+                $names = $this->interests()->pluck('name');
+
+                return $names->isEmpty() ? '—' : $names->join(', ');
+            })->onlyOnDetail(),
+
+            DateTime::make('Onboarded at', 'onboarded_at')
+                ->exceptOnForms()
+                ->sortable(),
         ];
     }
 
@@ -120,6 +175,8 @@ class User extends Resource
      */
     public function actions(NovaRequest $request): array
     {
-        return [];
+        return [
+            new ResetOnboarding,
+        ];
     }
 }

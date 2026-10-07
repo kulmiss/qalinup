@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\PostImage;
 use App\Models\PostLike;
 use App\Models\Report;
+use App\Models\SponsoredAd;
 use App\Models\StudySession;
 use App\Models\UserAchievement;
 use App\Models\UserNotification;
@@ -35,6 +36,10 @@ use Illuminate\Support\Str;
  *   • ~500 study sessions (streaks, late nights, Fridays)
  *   • badges earned from all of the above (+ 3 in your notifications)
  *   • a few pending reports for Nova → Reports
+ *   • onboarding (level, goal, topics) for every demo user
+ *   • card progress on your sets + 2 public ones ("Jump back in")
+ *   • saved sets and starred cards (yours and demo users')
+ *   • 3 sponsored cards for the home feed
  *
  * Kept: real user accounts (you stay logged in), configs, topics,
  * achievement definitions, device tokens.
@@ -98,9 +103,16 @@ class DemoContentSeeder extends Seeder
     {
         $this->wipeEverything();
 
-        $users = DB::transaction(function () {
+        // You = the account that used the app most recently.
+        $real = $this->realUser();
+        if (!$real) {
+            $this->command?->warn('No app login found — log in once from the app, then re-run.');
+        }
+
+        $users = DB::transaction(function () use ($real) {
             $users = $this->seedUsers();
-            $this->seedSets($users);
+            $this->seedOnboarding($users);
+            $this->seedSets($users, $real);
             return $users;
         });
 
@@ -111,10 +123,13 @@ class DemoContentSeeder extends Seeder
 
         $this->seedReports($users);
 
-        $real = $this->realUser($users);
         if ($real) {
             $this->seedRealUserPosts($real, $users);
         }
+
+        $this->seedProgress($users, $real);
+        $this->seedBookmarks($users, $real);
+        $this->seedSponsoredAds();
 
         $this->seedStudySessions($users, $real);
         $this->seedAchievements($users, $real);
@@ -149,6 +164,8 @@ class DemoContentSeeder extends Seeder
             'posts',
             'study_sets',
             'flashcard_bookmarks',
+            'study_set_bookmarks',
+            'sponsored_ads',
         ];
 
         Schema::disableForeignKeyConstraints();
@@ -168,16 +185,19 @@ class DemoContentSeeder extends Seeder
         DB::table('device_tokens')->whereIn('user_id', $demo)->delete();
         User::whereIn('id', $demo)->delete();
 
-        $this->command?->warn('Wiped all posts, sets, likes, reports, notifications, study sessions and badges.');
+        $this->command?->warn('Wiped all posts, sets, likes, reports, notifications, study sessions, bookmarks, ads and badges.');
     }
 
-    /** The account that used the app most recently (latest Sanctum token). */
-    private function realUser($users): ?User
+    /**
+     * The account that used the app most recently (latest Sanctum token).
+     * Called after the wipe, so demo accounts are already gone.
+     */
+    private function realUser(): ?User
     {
         $id = DB::table('personal_access_tokens')
             ->where('tokenable_type', User::class)
-            ->whereNotIn('tokenable_id', $users->pluck('id'))
             ->orderByDesc('last_used_at')
+            ->orderByDesc('id')
             ->value('tokenable_id');
 
         return $id ? User::find($id) : null;
@@ -217,7 +237,7 @@ class DemoContentSeeder extends Seeder
     // ------------------------------------------------------------------
     // Flashcard sets
     // ------------------------------------------------------------------
-    private function seedSets($users): void
+    private function seedSets($users, ?User $realUser): void
     {
         $topics = $this->setContent();
         $count = 0;
@@ -244,19 +264,8 @@ class DemoContentSeeder extends Seeder
             }
         }
 
-        // The account that used the app most recently (latest Sanctum
-        // token) gets a few sets so "Jump back in" has content.
-        $realUserId = DB::table('personal_access_tokens')
-            ->where('tokenable_type', User::class)
-            ->whereNotIn('tokenable_id', $users->pluck('id'))
-            ->orderByDesc('last_used_at')
-            ->value('tokenable_id');
-
-        $realUser = $realUserId ? User::find($realUserId) : null;
-
-        if (!$realUser) {
-            $this->command?->warn('No app login found — log in once from the app, then re-run.');
-        } else {
+        // You get a few sets so "Jump back in" has content.
+        if ($realUser) {
             foreach (array_slice($topics, 0, 5) as [$title, $description, $cards]) {
                 $this->createSet($realUser->id, $title, $description, $cards, 'everyone');
                 $count++;
@@ -488,6 +497,185 @@ class DemoContentSeeder extends Seeder
     }
 
     // ------------------------------------------------------------------
+    // Onboarding: level, goal and 2–4 picked topics per demo user
+    // ------------------------------------------------------------------
+    private function seedOnboarding($users): void
+    {
+        $levels = ['form1', 'form2', 'form3', 'form4', 'form4', 'form4', 'university', 'other'];
+        $goals = ['exam', 'exam', 'learn', 'revise', 'teach'];
+        $topicIds = $this->seedTopics();
+
+        foreach ($users as $u) {
+            $u->forceFill([
+                'level'        => $levels[array_rand($levels)],
+                'goal'         => $goals[array_rand($goals)],
+                'onboarded_at' => $u->created_at->copy()->addMinutes(rand(1, 10)),
+            ])->save();
+
+            $u->interests()->sync($topicIds->random(rand(2, 4))->all());
+        }
+
+        $this->command?->info('Onboarded ' . $users->count() . ' demo users.');
+    }
+
+    // ------------------------------------------------------------------
+    // Card progress ("Jump back in", mastered / learning counts)
+    // ------------------------------------------------------------------
+
+    /** Sets you have progress on; your study sessions use these. */
+    private array $realStudiedSetIds = [];
+
+    private function seedProgress($users, ?User $real): void
+    {
+        $rows = [];
+
+        if ($real) {
+            // 3 of your own sets + 2 public sets from others.
+            $sets = StudySet::where('user_id', $real->id)->orderBy('id')->take(3)->get()
+                ->concat(
+                    StudySet::where('user_id', '!=', $real->id)
+                        ->where('visible_to', 'everyone')
+                        ->has('flashcards', '>=', 5)
+                        ->inRandomOrder()->take(2)->get()
+                );
+
+            // Different stages so the cards look different:
+            // almost done, halfway, just started…
+            $stages = [[0.8, 0.1], [0.4, 0.3], [0.1, 0.2], [0.5, 0.2], [0.2, 0.4]];
+
+            foreach ($sets->values() as $i => $set) {
+                [$m, $l] = $stages[$i % count($stages)];
+                // Most recent first: set 0 was studied today.
+                $at = now()->subDays($i)->subHours(rand(0, 5));
+                array_push($rows, ...$this->progressRows($real->id, $set->id, $m, $l, $at));
+                $this->realStudiedSetIds[] = $set->id;
+            }
+        }
+
+        // Demo users: 1–3 public sets each, so data looks lived-in.
+        $public = StudySet::where('visible_to', 'everyone')->pluck('id');
+        foreach ($users as $u) {
+            foreach ($public->random(min(rand(1, 3), $public->count())) as $setId) {
+                $at = now()->subDays(rand(0, 20))->subHours(rand(0, 23));
+                array_push($rows, ...$this->progressRows($u->id, $setId, rand(1, 7) / 10, rand(1, 3) / 10, $at));
+            }
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('flashcard_progress')->insertOrIgnore($chunk);
+        }
+
+        $this->command?->info('Created ' . count($rows) . ' card progress rows.');
+    }
+
+    /** Rows for one user on one set: a share mastered, a share learning, rest new. */
+    private function progressRows(int $userId, int $setId, float $masteredShare, float $learningShare, Carbon $at): array
+    {
+        $cards = Flashcard::where('study_set_id', $setId)->pluck('id')->shuffle()->values();
+        $n = $cards->count();
+        $mastered = max(1, (int) round($n * $masteredShare));
+        $learning = max(1, (int) round($n * $learningShare));
+
+        $rows = [];
+        foreach ($cards->take($mastered + $learning) as $i => $cardId) {
+            $isMastered = $i < $mastered;
+            $time = $at->copy()->subMinutes(rand(0, 30));
+            $rows[] = [
+                'user_id'      => $userId,
+                'flashcard_id' => $cardId,
+                'status'       => $isMastered ? 'mastered' : 'learning',
+                'times_known'  => $isMastered ? rand(2, 5) : rand(0, 1),
+                'times_missed' => $isMastered ? rand(0, 1) : rand(1, 3),
+                'created_at'   => $time->copy()->subDays(rand(0, 3)),
+                'updated_at'   => $time,
+            ];
+        }
+        return $rows;
+    }
+
+    // ------------------------------------------------------------------
+    // Saved sets + starred cards
+    // ------------------------------------------------------------------
+    private function seedBookmarks($users, ?User $real): void
+    {
+        $public = StudySet::where('visible_to', 'everyone')->get(['id', 'user_id']);
+        $setRows = [];
+        $cardRows = [];
+
+        $save = function (int $userId, int $howMany) use ($public, &$setRows) {
+            $others = $public->where('user_id', '!=', $userId);
+            foreach ($others->random(min($howMany, $others->count())) as $set) {
+                $at = now()->subDays(rand(0, 30))->subHours(rand(0, 23));
+                $setRows[] = [
+                    'user_id'      => $userId,
+                    'study_set_id' => $set->id,
+                    'created_at'   => $at,
+                    'updated_at'   => $at,
+                ];
+            }
+        };
+
+        foreach ($users as $u) {
+            $save($u->id, rand(0, 4));
+        }
+
+        if ($real) {
+            $save($real->id, 4);
+
+            // Star a few cards in the sets you're studying.
+            $cards = Flashcard::whereIn('study_set_id', $this->realStudiedSetIds)
+                ->inRandomOrder()->take(6)->pluck('id');
+            foreach ($cards as $cardId) {
+                $at = now()->subDays(rand(0, 6))->subHours(rand(0, 23));
+                $cardRows[] = [
+                    'user_id'      => $real->id,
+                    'flashcard_id' => $cardId,
+                    'created_at'   => $at,
+                    'updated_at'   => $at,
+                ];
+            }
+        }
+
+        foreach (array_chunk($setRows, 500) as $chunk) {
+            DB::table('study_set_bookmarks')->insertOrIgnore($chunk);
+        }
+        DB::table('flashcard_bookmarks')->insertOrIgnore($cardRows);
+
+        $this->command?->info('Saved ' . count($setRows) . ' sets and starred ' . count($cardRows) . ' cards.');
+    }
+
+    // ------------------------------------------------------------------
+    // Sponsored cards (house ads for Kulmiss apps)
+    // ------------------------------------------------------------------
+    private function seedSponsoredAds(): void
+    {
+        $ads = [
+            ['Class Project', 'Prepare for the national exam', 'Thousands of past-paper questions for Form 4. Practise anywhere, even offline.', 'Get the app', 3],
+            ['Class Lite', 'Light on data, big on practice', 'The same exam questions in a smaller app for older phones.', 'Try it free', 2],
+            ['Kulmiss', 'Somali learning apps', 'Faith, general knowledge and school apps — all in Somali.', 'See all apps', 1],
+        ];
+
+        foreach ($ads as $i => [$advertiser, $title, $body, $cta, $priority]) {
+            $seed = Str::slug($advertiser);
+            SponsoredAd::create([
+                'advertiser' => $advertiser,
+                'logo'       => "https://api.dicebear.com/9.x/initials/png?seed={$seed}&size=96",
+                'title'      => $title,
+                'body'       => $body,
+                'image'      => "https://picsum.photos/seed/ilays-ad{$i}/900/500",
+                'cta_label'  => $cta,
+                'url'        => 'https://kulmiss.com',
+                'active'     => true,
+                'priority'   => $priority,
+                'starts_at'  => now()->subDays(3),
+                'ends_at'    => now()->addDays(30),
+            ]);
+        }
+
+        $this->command?->info('Created ' . count($ads) . ' sponsored cards.');
+    }
+
+    // ------------------------------------------------------------------
     // Study sessions (streaks, nights, Fridays, "people studied your set")
     // ------------------------------------------------------------------
     private function seedStudySessions($users, ?User $real): void
@@ -497,9 +685,14 @@ class DemoContentSeeder extends Seeder
             return;
         }
 
+        // Your sessions are on the sets you have progress on.
+        $mine = StudySet::whereIn('id', $this->realStudiedSetIds)->get(['id', 'user_id']);
+
         $rows = [];
-        $add = function (int $userId, Carbon $day, ?int $hour = null) use (&$rows, $sets) {
-            $set = $sets->random();
+        $add = function (int $userId, Carbon $day, ?int $hour = null) use (&$rows, $sets, $mine, $real) {
+            $set = ($real && $userId === $real->id && $mine->isNotEmpty())
+                ? $mine->random()
+                : $sets->random();
             $hour ??= collect([6, 8, 14, 16, 17, 19, 20, 21, 22, 23])->random();
             $rows[] = [
                 'user_id'          => $userId,

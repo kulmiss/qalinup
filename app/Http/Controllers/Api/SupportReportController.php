@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\SupportReport;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+
+/**
+ * POST /support/report — a problem report the user chose to send.
+ */
+class SupportReportController extends Controller
+{
+    /** Cap the stored report so a bad client can't bloat the table. */
+    private const REPORT_MAX_BYTES = 65536; // 64 KB
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'note'   => ['required', 'string', 'min:5', 'max:1000'],
+            'report' => ['nullable', 'array'],
+        ]);
+
+        $report = $data['report'] ?? [];
+
+        // Trim the logs if they're huge, then cap the whole thing.
+        $logs = (string) Arr::get($report, 'logs', '');
+        if (strlen($logs) > 20000) {
+            $report['logs'] = substr($logs, -20000);
+        }
+        if (strlen(json_encode($report)) > self::REPORT_MAX_BYTES) {
+            // Keep the useful summary, drop the logs if still too big.
+            unset($report['logs']);
+        }
+
+        SupportReport::create([
+            'user_id'     => $request->user()->id,
+            'note'        => $data['note'],
+            'report'      => $report ?: null,
+            'app_version' => Arr::get($report, 'device.app_version'),
+            'platform'    => Arr::get($report, 'device.platform'),
+            'model'       => Arr::get($report, 'device.model'),
+            'country'     => $this->country($request),
+            'status'      => 'open',
+        ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Report received',
+        ]);
+    }
+
+    private function country(Request $request): ?string
+    {
+        $code = strtoupper((string) $request->header('CF-IPCountry'));
+
+        return preg_match('/^[A-Z]{2}$/', $code) && $code !== 'XX' ? $code : null;
+    }
+}

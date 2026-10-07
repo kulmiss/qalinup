@@ -42,6 +42,25 @@ class StudySetController extends Controller
             ->loadCount('flashcards');
     }
 
+    /**
+     * Your studied + mastered card counts for each set.
+     * Use with ->withCount($this->progressCounts($me)).
+     */
+    private function progressCounts(int $me): array
+    {
+        $progress = fn($status = null) => fn($q) => $q->whereExists(function ($s) use ($me, $status) {
+            $s->from('flashcard_progress')
+                ->whereColumn('flashcard_progress.flashcard_id', 'flashcards.id')
+                ->where('flashcard_progress.user_id', $me)
+                ->when($status, fn($s) => $s->where('flashcard_progress.status', $status));
+        });
+
+        return [
+            'flashcards as studied_count'  => $progress(),
+            'flashcards as mastered_count' => $progress('mastered'),
+        ];
+    }
+
     /** Unlock achievements after the response is sent (never slows the request). */
     private function checkAchievements(int $userId, array $metrics): void
     {
@@ -85,14 +104,16 @@ class StudySetController extends Controller
     public function index(Request $request)
     {
         try {
+            $me = $request->user()->id;
             $perPage = min((int) $request->query('per_page', 20), 50);
 
             $sets = StudySet::query()
-                ->where('user_id', $request->user()->id)
+                ->where('user_id', $me)
                 ->when($request->query('search'), function ($q, $search) {
                     $q->where('title', 'like', '%' . addcslashes($search, '%_\\') . '%');
                 })
                 ->withCount('flashcards')
+                ->withCount($this->progressCounts($me))
                 ->with(self::AUTHOR)
                 ->latest()
                 ->paginate($perPage);
@@ -150,6 +171,7 @@ class StudySetController extends Controller
                     ->orWhere('study_sets.user_id', $me))
                 ->select('study_sets.*', 'r.last_studied_at')
                 ->withCount('flashcards')
+                ->withCount($this->progressCounts($me))
                 ->with(self::AUTHOR)
                 ->orderByDesc('r.last_studied_at')
                 ->paginate($perPage);

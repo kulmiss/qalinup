@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,7 +16,8 @@ class User extends Authenticatable
 
     /**
      * The attributes that are mass assignable.
-     * (phone, premium_until and name_changed_at are set only with forceFill.)
+     * (phone, premium_until, name_changed_at, the onboarding fields and
+     * last_active_at are set only with forceFill.)
      *
      * @var list<string>
      */
@@ -58,6 +60,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'premium_until' => 'datetime',
             'name_changed_at' => 'datetime',
+            'onboarded_at' => 'datetime',
+            'last_active_at' => 'datetime',
         ];
     }
 
@@ -86,6 +90,18 @@ class User extends Authenticatable
         return $this->hasMany(Payment::class);
     }
 
+    /** Phones this user has opened Ilays on (newest first). */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class)->latest('last_seen_at');
+    }
+
+    /** Topics picked during onboarding (user_topic pivot). */
+    public function interests(): BelongsToMany
+    {
+        return $this->belongsToMany(Topic::class, 'user_topic')->withTimestamps();
+    }
+
     /** True while premium_until is in the future. */
     public function getIsPremiumAttribute(): bool
     {
@@ -96,6 +112,12 @@ class User extends Authenticatable
     public function canChangeName(): bool
     {
         return $this->name_changed_at === null;
+    }
+
+    /** True once the first-time walkthrough is finished. */
+    public function isOnboarded(): bool
+    {
+        return $this->onboarded_at !== null;
     }
 
     /** Users that may appear publicly (feed, search, creators, profiles). */

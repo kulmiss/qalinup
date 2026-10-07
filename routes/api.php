@@ -1,23 +1,26 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\FlashcardProgressController;
-use App\Http\Controllers\Api\FlashcardBookmarkController;
-use App\Http\Controllers\Api\FlashcardImageController;
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AchievementController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\DeviceInfoController;
 use App\Http\Controllers\Api\FeedController;
+use App\Http\Controllers\Api\FlashcardBookmarkController;
+use App\Http\Controllers\Api\FlashcardImageController;
+use App\Http\Controllers\Api\FlashcardProgressController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SearchController;
-use App\Http\Controllers\Api\StudySetController;
-use App\Http\Controllers\Api\StudySetBookmarkController;
-use App\Http\Controllers\Api\StudySessionController;
 use App\Http\Controllers\Api\SponsoredAdController;
+use App\Http\Controllers\Api\SupportReportController;
+use App\Http\Controllers\Api\StudySessionController;
+use App\Http\Controllers\Api\StudySetBookmarkController;
+use App\Http\Controllers\Api\StudySetController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\UserController;
@@ -34,8 +37,22 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware(['verifyApiKey', 'checkVersion', 'maintenance', 'auth:sanctum'])->group(function () {
+
+        Route::post('/support/report', [SupportReportController::class, 'store'])
+            ->middleware('throttle:5,1');
+
+
+        // Auth
+        Route::post('/logout', [AuthController::class, 'logout']);
+
         // Me
         Route::get('/user/me', [UserController::class, 'me']);
+        Route::delete('/user', [UserController::class, 'destroy'])
+            ->middleware('throttle:3,1');
+
+        // Onboarding (first sign-up walkthrough)
+        Route::post('/onboarding', [OnboardingController::class, 'store'])
+            ->middleware('throttle:10,1');
 
         // One-time changes (rate-limited)
         Route::post('/user/phone', [UserController::class, 'updatePhone'])
@@ -67,6 +84,7 @@ Route::prefix('v1')->group(function () {
         // Posts
         Route::get('/posts', [PostController::class, 'index']);
         Route::post('/posts', [PostController::class, 'store']);
+        Route::get('/posts/{id}', [PostController::class, 'show']);
         Route::post('/posts/{id}', [PostController::class, 'update']);
         Route::delete('/posts/{id}', [PostController::class, 'destroy']);
         Route::post('/posts/{id}/like', [PostController::class, 'like']);
@@ -85,11 +103,11 @@ Route::prefix('v1')->group(function () {
         // Moderation
         Route::post('/reports', [ReportController::class, 'store']);
 
-        Route::get('/posts/{id}', [PostController::class, 'show']);
-
-        // Devices (push tokens)
+        // Devices: push tokens + launch check-in (model, OS, app version...)
         Route::post('/devices', [DeviceController::class, 'store']);
         Route::post('/devices/remove', [DeviceController::class, 'destroy']);
+        Route::post('/devices/info', [DeviceInfoController::class, 'store'])
+            ->middleware('throttle:20,1');
 
         // Notifications
         Route::get('/notifications', [NotificationController::class, 'index']);

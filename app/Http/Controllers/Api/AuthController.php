@@ -4,9 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use App\Models\DeviceToken;
+use Illuminate\Http\Request;
 use App\Support\ApiLogging;
 
 class AuthController extends Controller
@@ -92,7 +93,6 @@ class AuthController extends Controller
             ]);
 
             return response()->json($responseData);
-
         } catch (\Throwable $e) {
             return $this->fail(
                 $request,
@@ -102,5 +102,26 @@ class AuthController extends Controller
                 'An internal server error occurred.'
             );
         }
+    }
+
+
+    public function logout(Request $request)
+    {
+        $user = $request->user();
+
+        // Stop push to THIS phone only; other devices stay logged in.
+        if ($fcm = $request->input('fcm_token')) {
+            DeviceToken::where('user_id', $user->id)
+                ->where('token', $fcm)
+                ->delete();
+        }
+
+        // Revoke the Sanctum token used for this request.
+        $user->currentAccessToken()->delete();
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Logged out',
+        ]);
     }
 }

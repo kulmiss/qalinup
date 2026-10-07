@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.kulmis.ilays",
+      "sha256_cert_fingerprints": [
+        "RELEASE:SHA256:FROM:PLAY:CONSOLE",
+        "F0:C7:E8:FE:5A:D6:D7:7F:82:86:23:A0:CB:53:8D:02:54:F1:3B:18:AD:70:FF:BB:AF:AE:D0:07:FE:58:A1:68"
+      ]
+    }
+  }
+]
