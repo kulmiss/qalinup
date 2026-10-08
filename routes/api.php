@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\FeedController;
 use App\Http\Controllers\Api\FlashcardBookmarkController;
 use App\Http\Controllers\Api\FlashcardImageController;
 use App\Http\Controllers\Api\FlashcardProgressController;
+use App\Http\Controllers\Api\MatchScoreController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PostController;
@@ -80,6 +81,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/study-sets', [StudySetController::class, 'store']);
         Route::put('/study-sets/{id}', [StudySetController::class, 'update']);
         Route::delete('/study-sets/{id}', [StudySetController::class, 'destroy']);
+
+        Route::get('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'index']);
+        Route::post('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'store']);
 
         // Posts
         Route::get('/posts', [PostController::class, 'index']);

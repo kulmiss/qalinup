@@ -201,8 +201,8 @@ class StudySetController extends Controller
     }
 
     /**
-     * One study set with its cards, YOUR per-card progress, YOUR stars
-     * and whether YOU saved the set.
+     * One study set with its cards, YOUR per-card progress, YOUR stars,
+     * whether YOU saved the set and which modes YOU played on it.
      * GET /api/v1/study-sets/{id}
      */
     public function show(Request $request, $id)
@@ -243,6 +243,10 @@ class StudySetController extends Controller
             $data['is_saved'] = StudySetBookmark::where('user_id', $me)
                 ->where('study_set_id', $set->id)
                 ->exists();
+
+            // Modes YOU played on this set: ["flashcards", "match", …]
+            // The app shows a ✓ next to each one.
+            $data['modes_played'] = StudySessionController::modesPlayed($me, $set->id);
 
             return response()->json([
                 'success' => true,

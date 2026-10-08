@@ -15,10 +15,13 @@ class StudySessionController extends Controller
 {
     use ApiLogging;
 
+    /** Study modes the app sends. Shown as a ✓ on the set page. */
+    public const MODES = ['flashcards', 'test', 'match', 'true_false', 'memory', 'speed_round'];
+
     /**
-     * A finished study session (flashcards mode).
+     * A finished study session (any study mode).
      * POST /api/v1/study-sessions
-     *   {study_set_id, cards_count, duration_seconds, local_date, local_hour}
+     *   {study_set_id, cards_count, duration_seconds, local_date, local_hour, mode?}
      */
     public function store(Request $request)
     {
@@ -28,13 +31,15 @@ class StudySessionController extends Controller
             'duration_seconds' => 'nullable|integer|min:0|max:86400',
             'local_date'       => 'required|date_format:Y-m-d',
             'local_hour'       => 'required|integer|min:0|max:23',
+            'mode'             => 'nullable|string|in:' . implode(',', self::MODES),
         ]);
         if ($validator->fails()) {
             return response()->json(['success' => false, 'message' => 'Invalid session'], 422);
         }
 
         try {
-            $me = $request->user()->id;
+            $me   = $request->user()->id;
+            $mode = $request->input('mode'); // null from older app versions
 
             // Only sets you can actually see.
             $set = StudySet::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
@@ -50,9 +55,11 @@ class StudySessionController extends Controller
                 return response()->json(['success' => false, 'message' => 'Invalid date'], 422);
             }
 
-            // Ignore rapid duplicates (same set within 20 seconds).
+            // Ignore rapid duplicates (same set and mode within 20 seconds).
+            // Per mode, so a quick Match right after Flashcards still counts.
             $recent = StudySession::where('user_id', $me)
                 ->where('study_set_id', $set->id)
+                ->where('mode', $mode)
                 ->where('created_at', '>', now()->subSeconds(20))
                 ->exists();
             if ($recent) {
@@ -63,6 +70,7 @@ class StudySessionController extends Controller
                 'user_id'          => $me,
                 'study_set_id'     => $set->id,
                 'set_owner_id'     => $set->user_id,
+                'mode'             => $mode,
                 'cards_count'      => min((int) $request->cards_count, 1000),
                 'duration_seconds' => (int) $request->input('duration_seconds', 0),
                 'local_date'       => $localDate->toDateString(),
@@ -72,6 +80,7 @@ class StudySessionController extends Controller
 
             $this->debug($request, 'STUDY', 'Study session logged', [
                 'study_set_id' => $set->id,
+                'mode'         => $mode,
                 'cards'        => (int) $request->cards_count,
             ]);
 
@@ -89,5 +98,21 @@ class StudySessionController extends Controller
         } catch (\Throwable $e) {
             return $this->fail($request, 'STUDY', $e, [], 'Failed to log study session');
         }
+    }
+
+    /**
+     * Modes you've played on a set, for the ✓ on the set page.
+     * Use in the set detail response:
+     *   'modes_played' => StudySessionController::modesPlayed($userId, $set->id),
+     */
+    public static function modesPlayed(int $userId, int $setId): array
+    {
+        return StudySession::where('user_id', $userId)
+            ->where('study_set_id', $setId)
+            ->whereNotNull('mode')
+            ->distinct()
+            ->pluck('mode')
+            ->values()
+            ->all();
     }
 }
