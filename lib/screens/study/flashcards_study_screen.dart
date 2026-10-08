@@ -23,7 +23,7 @@ class FlashcardsStudyScreen extends StatefulWidget {
   final List<Flashcard> cards;
 
   /// Called when the screen closes with {cardId: knewIt} (last answer wins).
-  final void Function(Map<int, bool> results) onResults;
+  final void Function(Map<int, bool> results, bool finished) onResults;
 
   const FlashcardsStudyScreen({
     super.key,
@@ -49,9 +49,13 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
 
   bool get _finished => _index >= _deck.length;
 
+  /// Played to the end at least once (unlocks nothing, but marks the
+  /// mode as played; leaving early doesn't).
+  bool _completedOnce = false;
+
   @override
   void dispose() {
-    widget.onResults(Map.of(_results));
+    widget.onResults(Map.of(_results), _completedOnce);
 
     // Counts once a few cards were answered (or all of a small set).
     final minCards = widget.cards.length < 3 ? widget.cards.length : 3;
@@ -60,6 +64,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
         setId: widget.setId,
         cardsStudied: _answered,
         duration: DateTime.now().difference(_started),
+        mode: _completedOnce ? 'flashcards' : null,
       );
     }
     super.dispose();
@@ -109,6 +114,8 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Reached the end at least once: counts as a finished game.
+    if (_finished) _completedOnce = true;
     final theme = Theme.of(context);
     final bg = theme.scaffoldBackgroundColor;
     final total = _deck.length;
@@ -168,7 +175,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _index / total),
               duration: const Duration(milliseconds: 250),
-              builder: (_, v, __) => LinearProgressIndicator(
+              builder: (_, v, _) => LinearProgressIndicator(
                 value: v,
                 minHeight: 4,
                 color: scheme.primary,
@@ -308,7 +315,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
                           tween: Tween(begin: 0, end: pct),
                           duration: const Duration(milliseconds: 900),
                           curve: Curves.easeOutCubic,
-                          builder: (_, v, __) => CircularProgressIndicator(
+                          builder: (_, v, _) => CircularProgressIndicator(
                             value: v,
                             strokeWidth: 10,
                             strokeCap: StrokeCap.round,
@@ -362,7 +369,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
                 onPressed: () => _restart(onlyLearning: true),
                 child: Text(
                   'Keep reviewing $learningCount '
-                  '${learningCount == 1 ? 'term' : 'terms'}',
+                      '${learningCount == 1 ? 'term' : 'terms'}',
                 ),
               ),
             ),
@@ -441,11 +448,11 @@ class _SwipeCardState extends State<_SwipeCard>
   Offset get _offset => _tween?.value ?? _drag;
 
   void _animateTo(
-    Offset target, {
-    required Curve curve,
-    required Duration duration,
-    VoidCallback? then,
-  }) {
+      Offset target, {
+        required Curve curve,
+        required Duration duration,
+        VoidCallback? then,
+      }) {
     _anim.duration = duration;
     _tween = Tween(begin: _offset, end: target).animate(
       CurvedAnimation(parent: _anim, curve: curve),

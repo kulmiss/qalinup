@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
 import '../../models/feed_item.dart';
-import '../../models/post.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
@@ -11,8 +11,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
-import 'create_post_screen.dart';
-import 'user_profile_screen.dart';
+import '../../widgets/ad_widgets.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
 /// everything tagged with it: posts AND flashcard sets.
@@ -162,19 +161,11 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
   }
 
   void _openProfile(UserSummary? user, int userId) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => UserProfileScreen(userId: userId, initialUser: user),
-      ),
-    );
+    AppRoutes.openUserProfile(context, userId: userId, initialUser: user);
   }
 
   Future<void> _openComposer() async {
-    final post = await Navigator.push<Post>(
-      context,
-      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-    );
+    final post = await AppRoutes.openCreatePost(context);
     // Your own posts aren't in this feed (it's other people's), so just
     // confirm it went out.
     if (post != null && mounted) {
@@ -368,6 +359,8 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     }
 
     return Scaffold(
+      // Banner (free users only).
+      bottomNavigationBar: const BannerAdBox(),
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,

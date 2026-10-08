@@ -43,7 +43,7 @@ class HomeBottomNavBar extends StatelessWidget {
                 title: 'Flashcard set',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  Navigator.pushNamed(context, AppRoutes.createSet);
+                  AppRoutes.openCreateSet(context);
                 },
               ),
               _CreateRow(
@@ -51,7 +51,7 @@ class HomeBottomNavBar extends StatelessWidget {
                 title: 'Post',
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  Navigator.pushNamed(context, AppRoutes.createPost);
+                  AppRoutes.openCreatePost(context);
                 },
               ),
             ],

@@ -6,8 +6,6 @@ import '../../Providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../services/api_service.dart';
-import '../home/home_screen.dart';
-import '../premium/premium_screen.dart';
 
 const _accent = Color(0xFF4255FF);
 

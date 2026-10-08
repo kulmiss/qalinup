@@ -1,25 +1,24 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../Providers/user_provider.dart';
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
+import '../../Utils/constants.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
 import '../../services/bookmark_service.dart';
 import '../../services/card_progress_service.dart';
+import '../../services/study_log_service.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/flip_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../games/speed_round_screen.dart';
-import 'flashcards_study_screen.dart';
-import '../games/match_screen.dart';
-import '../games/memory_screen.dart';
-import 'set_cards_screen.dart';
-import '../games/study_games_screens.dart';
-import '../games/true_false_screen.dart';
-import '../social/user_profile_screen.dart';
 
 export '../../widgets/study_set_widgets.dart' show showCardPreview;
 
@@ -65,6 +64,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   /// Whether you saved this whole set to your library.
   bool _saved = false;
+
+  /// When the current game (Test, True/False, Memory, Speed Round) opened.
+  DateTime _gameStarted = DateTime.now();
+
+  /// Modes you've played on this set: 'flashcards', 'match', …
+  Set<String> _played = {};
 
   @override
   void initState() {
@@ -136,6 +141,9 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           _status = status;
           _starred = starred;
           _saved = res['is_saved'] == true;
+          _played = {
+            for (final m in (res['modes_played'] as List? ?? [])) '$m',
+          };
         });
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _checkStudyButton(),
@@ -186,15 +194,43 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     showReportSheet(context, type: ReportTarget.set, id: widget.set.id);
   }
 
+  /// Public link to this set (web page with a preview for social apps).
+  String get _shareUrl => '${Constants.baseUrl}/s/${widget.set.id}';
+
+  /// "Only me" sets have no public page, so they can't be shared.
+  bool get _canShare => widget.set.visibleTo != 'just_me';
+
+  Future<void> _share() async {
+    final set = widget.set;
+    final count = _cards.isNotEmpty ? _cards.length : set.flashcardsCount;
+    final text = [
+      '${set.title} · $count cards',
+      if (set.authorName != null) 'by ${set.authorName} on Ilays',
+      _shareUrl,
+    ].join('\n');
+
+    AppLogger.i('Sharing set ${set.id}', _tag);
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(text: text, subject: set.title),
+      );
+      AppLogger.i('Share set ${set.id}: ${result.status.name}', _tag);
+    } catch (e) {
+      AppLogger.e('Share failed for set ${set.id}: $e', tag: _tag);
+      await Clipboard.setData(ClipboardData(text: _shareUrl));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Link copied')));
+    }
+  }
+
   void _openAuthor() {
     final set = widget.set;
     AppLogger.i('Opening author ${set.userId} of set ${set.id}', _tag);
-    Navigator.push(
+    AppRoutes.openUserProfile(
       context,
-      MaterialPageRoute(
-        builder: (_) =>
-            UserProfileScreen(userId: set.userId, initialUser: set.user),
-      ),
+      userId: set.userId,
+      initialUser: set.user,
     );
   }
 
@@ -223,17 +259,15 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       'Study set ${widget.set.id} ($why, ${deck.length} cards)',
       _tag,
     );
-    Navigator.push(
+    AppRoutes.openFlashcards(
       context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => FlashcardsStudyScreen(
-          setId: widget.set.id,
-          title: widget.set.title,
-          cards: deck,
-          onResults: _applyResults,
-        ),
-      ),
+      setId: widget.set.id,
+      title: widget.set.title,
+      cards: deck,
+      onResults: (r, finished) {
+        _applyResults(r);
+        if (finished) _markPlayed('flashcards');
+      },
     );
   }
 
@@ -248,60 +282,52 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   void _test() {
     if (_cards.length < 2) return _needMore('Test');
     AppLogger.i('Test for set ${widget.set.id}', _tag);
-    Navigator.push(
+    _gameStarted = DateTime.now();
+    AppRoutes.openTest(
       context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => TestScreen(
-          title: widget.set.title,
-          cards: _cards,
-          onResults: _applyResults,
-        ),
-      ),
+      title: widget.set.title,
+      cards: _cards,
+      onResults: (r, finished) => _gameResults(r, 'test', finished),
     );
   }
 
   void _match() {
     if (_cards.length < 2) return _needMore('Match');
     AppLogger.i('Match for set ${widget.set.id}', _tag);
-    Navigator.push(
+    AppRoutes.openMatch(
       context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => MatchScreen(title: widget.set.title, cards: _cards),
-      ),
+      setId: widget.set.id,
+      title: widget.set.title,
+      cards: _cards,
+      onResults: (r, finished) {
+        _applyResults(r);
+        if (finished) _markPlayed('match');
+      },
     );
   }
 
   void _trueFalse() {
     if (_cards.length < 2) return _needMore('True or False');
     AppLogger.i('True/False for set ${widget.set.id}', _tag);
-    Navigator.push(
+    _gameStarted = DateTime.now();
+    AppRoutes.openTrueFalse(
       context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => TrueFalseScreen(
-          title: widget.set.title,
-          cards: _cards,
-          onResults: _applyResults,
-        ),
-      ),
+      title: widget.set.title,
+      cards: _cards,
+      onResults: (r, finished) => _gameResults(r, 'true_false', finished),
     );
   }
 
   void _speedRound() {
     if (_cards.length < 2) return _needMore('Speed Round');
     AppLogger.i('Speed Round for set ${widget.set.id}', _tag);
-    Navigator.push(
+    _gameStarted = DateTime.now();
+    AppRoutes.openSpeedRound(
       context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => SpeedRoundScreen(
-          setId: widget.set.id,
-          title: widget.set.title,
-          cards: _cards,
-        ),
-      ),
+      setId: widget.set.id,
+      title: widget.set.title,
+      cards: _cards,
+      onResults: (r, finished) => _gameResults(r, 'speed_round', finished),
     );
   }
 
@@ -313,12 +339,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       return;
     }
     AppLogger.i('Memory for set ${widget.set.id}', _tag);
-    Navigator.push(
+    _gameStarted = DateTime.now();
+    AppRoutes.openMemory(
       context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => MemoryScreen(title: widget.set.title, cards: _cards),
-      ),
+      title: widget.set.title,
+      cards: _cards,
+      onResults: (r, finished) => _gameResults(r, 'memory', finished),
     );
   }
 
@@ -346,14 +372,14 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                   child: CachedNetworkImage(
                     imageUrl: url,
                     fit: BoxFit.contain,
-                    placeholder: (_, __) => const SizedBox(
+                    placeholder: (_, _) => const SizedBox(
                       width: 200,
                       height: 200,
                       child: Center(
                         child: CircularProgressIndicator(color: Colors.white),
                       ),
                     ),
-                    errorWidget: (_, __, ___) => const SizedBox(
+                    errorWidget: (_, _, _) => const SizedBox(
                       width: 200,
                       height: 200,
                       child: Icon(
@@ -408,6 +434,55 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     CardProgressService.save(results);
   }
 
+  /// Results from a game: saved as card progress (so the set shows in
+  /// "Jump back in") and as a study session (Recent, streaks), like
+  /// Flashcards. Match logs its own session, so it uses _applyResults.
+  /// Progress and the study session always count. Only a game played
+  /// to the end marks the mode as played (✓, and 🔒 for free users).
+  void _gameResults(Map<int, bool> results, String mode, bool finished) {
+    if (results.isEmpty) return;
+    _applyResults(results);
+    if (finished) _markPlayed(mode);
+    StudyLogService.log(
+      setId: widget.set.id,
+      cardsStudied: results.length,
+      duration: DateTime.now().difference(_gameStarted),
+      mode: finished ? mode : null,
+    );
+  }
+
+  /// Free users get one play per game per set; Plus is unlimited.
+  /// Flashcards always stays free.
+  bool _locked(String mode) =>
+      _played.contains(mode) && !context.read<UserProvider>().isPremium;
+
+  /// Tapping a locked game: "You've finished your free …" screen,
+  /// with an upgrade button that opens Ilays Plus.
+  void _openPremium(String mode) {
+    AppLogger.i('Locked mode $mode tapped on set ${widget.set.id}', _tag);
+    HapticFeedback.selectionClick();
+    final (title, icon) = switch (mode) {
+      'test' => ('Test', Icons.quiz_rounded),
+      'match' => ('Match', Icons.extension_rounded),
+      'true_false' => ('True or False', Icons.thumbs_up_down_rounded),
+      'memory' => ('Memory', Icons.grid_view_rounded),
+      'speed_round' => ('Speed Round', Icons.bolt_rounded),
+      _ => ('game', Icons.lock_rounded),
+    };
+    AppRoutes.openModeLocked(context, modeTitle: title, modeIcon: icon).then((
+      _,
+    ) {
+      if (mounted) setState(() {}); // just upgraded: unlock right away
+    });
+  }
+
+  /// Ticks a mode right away (the server knows it after the next load).
+  void _markPlayed(String mode) {
+    Future.microtask(() {
+      if (mounted) setState(() => _played.add(mode));
+    });
+  }
+
   Future<void> _resetProgress() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -445,19 +520,15 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       'Opening cards of set ${widget.set.id} (${filter?.name ?? "all"})',
       _tag,
     );
-    Navigator.push(
+    AppRoutes.openSetCards(
       context,
-      MaterialPageRoute(
-        builder: (_) => SetCardsScreen(
-          title: widget.set.title,
-          cards: _sortedCards,
-          status: Map.of(_status),
-          starred: _starred,
-          onToggleStar: _toggleStar,
-          initialFilter: filter,
-          initialStarredOnly: starredOnly,
-        ),
-      ),
+      title: widget.set.title,
+      cards: _sortedCards,
+      status: Map.of(_status),
+      starred: _starred,
+      onToggleStar: _toggleStar,
+      initialFilter: filter,
+      initialStarredOnly: starredOnly,
     ).then((_) {
       if (mounted) setState(() {});
     });
@@ -479,10 +550,20 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       child: SafeArea(
         child: Scaffold(
           backgroundColor: bg,
+          // Banner under the page (free users only).
+          bottomNavigationBar: const BannerAdBox(),
           appBar: CustomAppBar(
             backgroundColor: bg,
             showBackButton: true,
             trailing: [
+              if (_canShare)
+                AppBarCircularButton(
+                  icon: Icons.ios_share_rounded,
+                  iconSize: 20,
+                  tooltip: 'Share set',
+                  onPressed: _share,
+                ),
+
               // Not on your own sets (opened from "Flashcard sets").
               if (widget.canReport)
                 AppBarCircularButton(
@@ -649,36 +730,51 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       title: 'Flashcards',
       subtitle: 'Know it or still learning — go card by card',
       onTap: () => _study(),
+      done: _played.contains('flashcards'),
     ),
     StudyMode(
       icon: Icons.quiz_rounded,
       title: 'Test',
       subtitle: 'Pick the right definition for each term',
-      onTap: _test,
+      onTap: _locked('test') ? () => _openPremium('test') : _test,
+      done: _played.contains('test'),
+      locked: _locked('test'),
     ),
     StudyMode(
       icon: Icons.extension_rounded,
       title: 'Match',
       subtitle: 'Pair terms and definitions against the clock',
-      onTap: _match,
+      onTap: _locked('match') ? () => _openPremium('match') : _match,
+      done: _played.contains('match'),
+      locked: _locked('match'),
     ),
     StudyMode(
       icon: Icons.thumbs_up_down_rounded,
       title: 'True or False',
       subtitle: 'Does the definition match? Tap True or False',
-      onTap: _trueFalse,
+      onTap: _locked('true_false')
+          ? () => _openPremium('true_false')
+          : _trueFalse,
+      done: _played.contains('true_false'),
+      locked: _locked('true_false'),
     ),
     StudyMode(
       icon: Icons.grid_view_rounded,
       title: 'Memory',
       subtitle: 'Flip cards to find matching pairs',
-      onTap: _memory,
+      onTap: _locked('memory') ? () => _openPremium('memory') : _memory,
+      done: _played.contains('memory'),
+      locked: _locked('memory'),
     ),
     StudyMode(
       icon: Icons.bolt_rounded,
       title: 'Speed Round',
       subtitle: 'Beat the clock, answer fast and build combos',
-      onTap: _speedRound,
+      onTap: _locked('speed_round')
+          ? () => _openPremium('speed_round')
+          : _speedRound,
+      done: _played.contains('speed_round'),
+      locked: _locked('speed_round'),
     ),
   ];
 
@@ -793,7 +889,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
         // Sized to its content (no fixed height), so nothing gets cut off.
         AnimatedBuilder(
           animation: _cardsTabController,
-          builder: (_, __) => _cardsTabController.index == 0
+          builder: (_, _) => _cardsTabController.index == 0
               ? _buildCardsPreviewList(theme, sorted)
               : _buildCardsPreviewList(theme, starredCards, isStarredTab: true),
         ),

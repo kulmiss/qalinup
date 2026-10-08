@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/app_routes.dart';
 import '../models/achievement.dart';
 import '../services/api_service.dart';
 import 'custom_app_bar.dart';
@@ -123,7 +124,7 @@ class _QBar extends StatelessWidget {
         tween: Tween(begin: 0, end: value.clamp(0, 1)),
         duration: const Duration(milliseconds: 700),
         curve: Curves.easeOutCubic,
-        builder: (_, v, __) => LinearProgressIndicator(
+        builder: (_, v, _) => LinearProgressIndicator(
           value: v,
           minHeight: height,
           color: color,
@@ -246,10 +247,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
   }
 
   Future<void> _openAll() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const AchievementsScreen()),
-    );
+    await AppRoutes.openAchievements(context);
     _load();
   }
 
@@ -353,7 +351,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
                 clipBehavior: Clip.none,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: row.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 14),
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
                 itemBuilder: (_, i) => _PopIn(
                   delay: Duration(milliseconds: 50 * i),
                   child: _MedalTile(
@@ -789,7 +787,7 @@ class _CountRing extends StatelessWidget {
               tween: Tween(begin: 0, end: value),
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutCubic,
-              builder: (_, v, __) => CircularProgressIndicator(
+              builder: (_, v, _) => CircularProgressIndicator(
                 value: v,
                 strokeWidth: 7,
                 strokeCap: StrokeCap.round,

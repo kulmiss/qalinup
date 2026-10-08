@@ -1,3 +1,4 @@
+import '../../Utils/app_routes.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,9 +8,10 @@ import '../../models/study_set.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'test_options_screen.dart';
+import '../../widgets/ad_widgets.dart';
 
 // Files that imported these from here keep working.
-export 'test_options_screen.dart' show QType, TestSettings, showTestSettings;
+export 'test_options_screen.dart' show QType, TestSettings;
 
 const _wrongRed = Color(0xFFE5484D);
 
@@ -21,7 +23,7 @@ class TestScreen extends StatefulWidget {
   final List<Flashcard> cards;
 
   /// cardId -> answered right. Sent when you leave.
-  final void Function(Map<int, bool> results)? onResults;
+  final void Function(Map<int, bool> results, bool finished)? onResults;
 
   const TestScreen({
     super.key,
@@ -60,6 +62,10 @@ class _TestScreenState extends State<TestScreen> {
   int _i = 0;
   int _round = 0;
   bool _done = false;
+
+  /// Played to the end at least once (unlocks nothing, but marks the
+  /// mode as played; leaving early doesn't).
+  bool _completedOnce = false;
   int _correct = 0;
   final Map<int, bool> _results = {};
   final List<Flashcard> _missed = [];
@@ -83,13 +89,15 @@ class _TestScreenState extends State<TestScreen> {
   @override
   void dispose() {
     _written.dispose();
-    if (_results.isNotEmpty) widget.onResults?.call(Map.of(_results));
+    if (_results.isNotEmpty) {
+      widget.onResults?.call(Map.of(_results), _completedOnce);
+    }
     super.dispose();
   }
 
   /// [first]: closing the options before the test started leaves the test.
   Future<void> _openSettings({bool first = false}) async {
-    final s = await showTestSettings(
+    final s = await AppRoutes.openTestOptions(
       context,
       current: _settings,
       maxQuestions: widget.cards.length,
@@ -212,6 +220,7 @@ class _TestScreenState extends State<TestScreen> {
 
   void _next() {
     if (_i == _qs.length - 1) {
+      _completedOnce = true;
       setState(() => _done = true);
       return;
     }
@@ -229,6 +238,8 @@ class _TestScreenState extends State<TestScreen> {
     final bg = theme.scaffoldBackgroundColor;
 
     return Scaffold(
+      // Banner on the results only, never while playing.
+      bottomNavigationBar: _done ? const BannerAdBox() : null,
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,
@@ -291,7 +302,7 @@ class _TestScreenState extends State<TestScreen> {
                     tween: Tween(end: (_i + (_answered ? 1 : 0)) / _qs.length),
                     duration: const Duration(milliseconds: 400),
                     curve: Curves.easeOutCubic,
-                    builder: (_, v, __) => LinearProgressIndicator(
+                    builder: (_, v, _) => LinearProgressIndicator(
                       value: v,
                       minHeight: 8,
                       color: scheme.primary,
@@ -311,7 +322,7 @@ class _TestScreenState extends State<TestScreen> {
             // Old card on top so it flies off and uncovers the next one.
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.topCenter,
-              children: [if (current != null) current, ...previous],
+              children: [?current, ...previous],
             ),
             transitionBuilder: (child, a) =>
                 child.key == ValueKey('$_round-$_i')
@@ -555,7 +566,7 @@ class _TestScreenState extends State<TestScreen> {
                           tween: Tween(begin: 0, end: pct),
                           duration: const Duration(milliseconds: 1000),
                           curve: Curves.easeOutCubic,
-                          builder: (_, v, __) => CircularProgressIndicator(
+                          builder: (_, v, _) => CircularProgressIndicator(
                             value: v,
                             strokeWidth: 14,
                             strokeCap: StrokeCap.round,

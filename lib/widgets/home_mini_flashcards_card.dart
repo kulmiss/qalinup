@@ -214,7 +214,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: _index / _deck.length),
             duration: const Duration(milliseconds: 250),
-            builder: (_, v, __) => LinearProgressIndicator(
+            builder: (_, v, _) => LinearProgressIndicator(
               value: v,
               minHeight: 4,
               color: _accent,
@@ -339,7 +339,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                         tween: Tween(begin: 0, end: pct),
                         duration: const Duration(milliseconds: 900),
                         curve: Curves.easeOutCubic,
-                        builder: (_, v, __) => CircularProgressIndicator(
+                        builder: (_, v, _) => CircularProgressIndicator(
                           value: v,
                           strokeWidth: 9,
                           strokeCap: StrokeCap.round,
@@ -435,7 +435,6 @@ class _MiniSwipeCard extends StatefulWidget {
   final ValueChanged<bool> onSwiped; // true = know
 
   const _MiniSwipeCard({
-    super.key,
     required this.cardKey,
     required this.card,
     required this.onSwiped,

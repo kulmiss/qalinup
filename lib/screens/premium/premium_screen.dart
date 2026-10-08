@@ -381,7 +381,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverList.separated(
                 itemCount: _features.length,
-                separatorBuilder: (_, __) => const SizedBox.shrink(),
+                separatorBuilder: (_, _) => const SizedBox.shrink(),
                 itemBuilder: (_, i) => _FeatureRow(feature: _features[i]),
               ),
             ),

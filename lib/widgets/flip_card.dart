@@ -147,7 +147,7 @@ class _FlipCardState extends State<FlipCard>
       onTap: _toggle,
       child: AnimatedBuilder(
         animation: _flip,
-        builder: (_, __) {
+        builder: (_, _) {
           final angle = Curves.easeInOut.transform(_flip.value) * math.pi;
           final showBack = angle > math.pi / 2;
 
@@ -205,14 +205,14 @@ class _CardImage extends StatelessWidget {
           imageUrl: url,
           fit: BoxFit.contain,
           fadeInDuration: const Duration(milliseconds: 200),
-          placeholder: (_, __) => box(
+          placeholder: (_, _) => box(
             const SizedBox(
               width: 22,
               height: 22,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ),
-          errorWidget: (_, __, ___) => box(
+          errorWidget: (_, _, _) => box(
             Icon(
               Icons.broken_image_outlined,
               color: scheme.onSurface.withValues(alpha: 0.4),

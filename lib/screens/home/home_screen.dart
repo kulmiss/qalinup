@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../Utils/app_routes.dart';
+import '../../services/app_open_ad_manager.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/home_top_nav_bar.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../study/collection_screen.dart';
 import 'discover_screen.dart';
@@ -39,9 +41,11 @@ class _HomeScreenState extends State<HomeScreen>
     NotificationService.refreshUnread();
 
     // Open a shared link that arrived during startup/login.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => DeepLinkService.markReady(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      DeepLinkService.markReady();
+      // App open ad on start, if one already loaded (free users).
+      AppOpenAdManager.showIfReady();
+    });
 
     _fade =
         AnimationController(vsync: this, duration: _fadeDuration, value: 1.0)
@@ -120,10 +124,10 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final topBar = HomeTopNavBar(
       onSearchTap: () {
-        Navigator.pushNamed(context, AppRoutes.search);
+        AppRoutes.openSearch(context);
       },
       onProfileTap: () async {
-        await Navigator.pushNamed(context, AppRoutes.profile);
+        await AppRoutes.openProfile(context);
         // Notifications may have been read on the Profile page.
         NotificationService.refreshUnread();
       },
@@ -187,9 +191,16 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ],
         ),
-        bottomNavigationBar: HomeBottomNavBar(
-          currentIndex: _currentIndex,
-          onDestinationSelected: _onTabSelected,
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Banner above the tabs (free users only).
+            const BannerAdBox(),
+            HomeBottomNavBar(
+              currentIndex: _currentIndex,
+              onDestinationSelected: _onTabSelected,
+            ),
+          ],
         ),
       ),
     );

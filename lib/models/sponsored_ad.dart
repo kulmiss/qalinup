@@ -27,7 +27,7 @@ class SponsoredAd {
     return (s == null || s.isEmpty) ? null : s;
   }
 
-  /// Same host as post images: '<baseUrl>/storage/<path>'.
+  /// Same host as post images: `<baseUrl>/storage/<path>`.
   static String? _img(dynamic v) {
     final s = _str(v);
     if (s == null) return null;

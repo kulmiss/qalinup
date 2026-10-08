@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive/hive.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
-import 'package:ilays_flutter/screens/settings/report_problem_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -20,7 +19,6 @@ import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/subscription_promo_card.dart';
-import '../shared/html_viewer_page.dart';
 
 const _supportEmail = 'info@kulmiss.com';
 
@@ -186,12 +184,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Support & links
   // =====================================================================
   void _openPage(String path, String title) {
-    Navigator.push(
+    AppRoutes.openHtmlViewer(
       context,
-      MaterialPageRoute(
-        builder: (_) =>
-            HtmlViewerPage(url: '${Constants.baseUrl}/$path', title: title),
-      ),
+      url: '${Constants.baseUrl}/$path',
+      title: title,
     );
   }
 
@@ -394,7 +390,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: user.isPremium && user.premiumUntil != null
                       ? 'Active until ${_formatDate(user.premiumUntil!)}'
                       : 'Upgrade for unlimited learning',
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.premium),
+                  onTap: () => AppRoutes.openPremium(context),
                 ),
               ],
             ),
@@ -483,12 +479,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.bug_report_outlined,
                   title: 'Report a problem',
                   subtitle: 'Something broken? Send us the details',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ReportProblemScreen(),
-                    ),
-                  ),
+                  onTap: () => AppRoutes.openReportProblem(context),
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(

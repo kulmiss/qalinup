@@ -17,8 +17,8 @@ class LogoutDialog extends StatelessWidget {
       barrierLabel: 'Log out',
       barrierColor: Colors.black.withValues(alpha: 0.45),
       transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (_, __, ___) => const LogoutDialog(),
-      transitionBuilder: (_, anim, __, child) {
+      pageBuilder: (_, _, _) => const LogoutDialog(),
+      transitionBuilder: (_, anim, _, child) {
         final curved = CurvedAnimation(
           parent: anim,
           curve: Curves.easeOutBack,
@@ -246,8 +246,8 @@ class _Avatar extends StatelessWidget {
             : CachedNetworkImage(
           imageUrl: photo,
           fit: BoxFit.cover,
-          placeholder: (_, __) => fallback,
-          errorWidget: (_, __, ___) => fallback,
+          placeholder: (_, _) => fallback,
+          errorWidget: (_, _, _) => fallback,
         ),
       ),
     );

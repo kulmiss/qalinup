@@ -368,7 +368,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: _pairs == 0 ? 0 : _cleared.length / _pairs),
         duration: const Duration(milliseconds: 250),
-        builder: (_, v, __) => LinearProgressIndicator(
+        builder: (_, v, _) => LinearProgressIndicator(
           value: v,
           minHeight: 4,
           color: c.accent,
@@ -575,7 +575,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                         tween: Tween(begin: 0, end: 1),
                         duration: const Duration(milliseconds: 900),
                         curve: Curves.easeOutCubic,
-                        builder: (_, v, __) => CircularProgressIndicator(
+                        builder: (_, v, _) => CircularProgressIndicator(
                           value: v,
                           strokeWidth: 9,
                           strokeCap: StrokeCap.round,

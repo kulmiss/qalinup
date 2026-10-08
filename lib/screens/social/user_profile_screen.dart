@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/constants.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
-import '../../widgets/custom_app_bar.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
+import '../../widgets/ad_widgets.dart';
 
-/// A user's public profile: big header that scrolls away, pinned
-/// Sets / Posts tabs, and the name slides into the app bar.
+/// Quizlet-style public profile: flat header, underline tabs,
+/// name fades into the app bar, share + menu actions.
 class UserProfileScreen extends StatefulWidget {
   final int userId;
-
-  /// Shown instantly while the full profile loads (from the feed item).
   final UserSummary? initialUser;
 
   const UserProfileScreen({super.key, required this.userId, this.initialUser});
@@ -34,9 +35,9 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   int? _setsCount;
   int? _postsCount;
   bool _isMe = false;
-
-  /// Name shows in the app bar once the header has scrolled away.
   bool _showTitle = false;
+
+  String get _profileLink => '${Constants.baseUrl}/u/${widget.userId}';
 
   @override
   void initState() {
@@ -44,7 +45,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     _user = widget.initialUser;
     _tabs = TabController(length: 2, vsync: this);
     _scroll.addListener(() {
-      final show = _scroll.hasClients && _scroll.offset > 150;
+      final show = _scroll.hasClients && _scroll.offset > 90;
       if (show != _showTitle) setState(() => _showTitle = show);
     });
     AppLogger.i('Profile opened for user ${widget.userId}', _tag);
@@ -79,20 +80,73 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       });
     } catch (e) {
       AppLogger.e('Profile load failed for ${widget.userId}: $e', tag: _tag);
-      // The tabs still work; the header just keeps the initial data.
+    }
+  }
+
+  Future<void> _copyLink() async {
+    await Clipboard.setData(ClipboardData(text: _profileLink));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Profile link copied'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  /// Share sheet with a short message + the profile link.
+  Future<void> _share(BuildContext buttonContext) async {
+    final name = _user?.name ?? 'Someone';
+    final sets = _setsCount ?? 0;
+
+    final text = [
+      _isMe
+          ? 'Check out my flashcard sets on Ilays!'
+          : 'Check out $name on Ilays!',
+      if (sets > 0) '📚 $sets flashcard sets',
+      _profileLink,
+    ].join('\n');
+
+    // iPad needs to know where the share popover should point.
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+
+    AppLogger.i('Sharing profile ${widget.userId}', _tag);
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: '$name on Ilays',
+          sharePositionOrigin: origin,
+        ),
+      );
+      AppLogger.i(
+        'Share profile ${widget.userId}: ${result.status.name}',
+        _tag,
+      );
+    } catch (e) {
+      AppLogger.e('Share failed for profile ${widget.userId}: $e', tag: _tag);
+      _copyLink(); // fallback: at least copy the link
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bg = theme.scaffoldBackgroundColor;
 
     return Scaffold(
+      // Banner (free users only).
+      bottomNavigationBar: const BannerAdBox(),
       backgroundColor: bg,
-      appBar: CustomAppBar(
+      appBar: AppBar(
         backgroundColor: bg,
-        showBackButton: true,
-        // Slides in once the big header is gone.
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 0,
         title: AnimatedOpacity(
           opacity: _showTitle ? 1 : 0,
           duration: const Duration(milliseconds: 180),
@@ -100,17 +154,56 @@ class _UserProfileScreenState extends State<UserProfileScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               UserAvatar(user: _user, radius: 14),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Flexible(
                 child: Text(
                   _user?.name ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
           ),
         ),
+        actions: [
+          // Builder: gives the share sheet this button's position.
+          Builder(
+            builder: (btnCtx) => IconButton(
+              tooltip: 'Share profile',
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => _share(btnCtx),
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            onSelected: (v) {
+              if (v == 'copy') _copyLink();
+              if (v == 'refresh') _loadProfile();
+            },
+            itemBuilder: (_) => [
+              _menuItem(
+                'copy',
+                Icons.link_rounded,
+                'Copy profile link',
+                scheme.onSurface,
+              ),
+              _menuItem(
+                'refresh',
+                Icons.refresh_rounded,
+                'Refresh',
+                scheme.onSurface,
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: NestedScrollView(
         controller: _scroll,
@@ -121,19 +214,19 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               isMe: _isMe,
               setsCount: _setsCount,
               postsCount: _postsCount,
-              onTapSets: () => _tabs.animateTo(0),
-              onTapPosts: () => _tabs.animateTo(1),
             ),
           ),
           SliverPersistentHeader(
             pinned: true,
             delegate: _PinnedTabs(
               background: bg,
-              child: _PillTabs(
+              child: _UnderlineTabs(
                 controller: _tabs,
                 labels: [
-                  _setsCount == null ? 'Sets' : 'Sets · $_setsCount',
-                  _postsCount == null ? 'Posts' : 'Posts · $_postsCount',
+                  _setsCount == null
+                      ? 'Flashcard sets'
+                      : 'Flashcard sets ($_setsCount)',
+                  _postsCount == null ? 'Posts' : 'Posts ($_postsCount)',
                 ],
               ),
             ),
@@ -146,10 +239,11 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               key: const PageStorageKey('profile-sets'),
               endpoint: 'users/${widget.userId}/sets',
               fromJson: StudySet.fromJson,
-              emptyIcon: Icons.style_rounded,
+              emptyIcon: Icons.style_outlined,
+              emptyTitle: _isMe ? "You haven't made any sets" : 'No sets yet',
               emptyText: _isMe
-                  ? "You haven't made any sets yet"
-                  : 'No public flashcard sets yet',
+                  ? 'Your flashcard sets will show up here'
+                  : "This user hasn't shared any public sets",
               itemBuilder: (s) => FeedSetCard(set: s, showAuthor: false),
             ),
             _UserList<Post>(
@@ -157,9 +251,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               endpoint: 'users/${widget.userId}/posts',
               fromJson: Post.fromJson,
               emptyIcon: Icons.article_outlined,
+              emptyTitle: _isMe ? "You haven't posted yet" : 'No posts yet',
               emptyText: _isMe
-                  ? "You haven't posted anything yet"
-                  : 'No public posts yet',
+                  ? 'Your posts will show up here'
+                  : "This user hasn't shared any public posts",
               itemBuilder: (p) => PostCard(post: p),
             ),
           ],
@@ -167,27 +262,161 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       ),
     );
   }
+
+  PopupMenuItem<String> _menuItem(
+    String value,
+    IconData icon,
+    String text,
+    Color color,
+  ) {
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 12),
+          Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
 }
 
 // =====================================================================
-// Header: avatar with a ring, name, "This is you" chip, stats card
+// Header: avatar left, name + stats right (Quizlet layout)
 // =====================================================================
 class _Header extends StatelessWidget {
   final UserSummary? user;
   final bool isMe;
   final int? setsCount;
   final int? postsCount;
-  final VoidCallback onTapSets;
-  final VoidCallback onTapPosts;
 
   const _Header({
     required this.user,
     required this.isMe,
     required this.setsCount,
     required this.postsCount,
-    required this.onTapSets,
-    required this.onTapPosts,
   });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final border = theme.dividerTheme.color ?? scheme.outlineVariant;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+    final name = user?.name ?? '';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              UserAvatar(user: user, radius: 38),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    name.isEmpty
+                        ? Container(
+                            width: 140,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: border,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          )
+                        : Text(
+                            name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                    const SizedBox(height: 6),
+                    if (isMe)
+                      _Badge(
+                        icon: Icons.person_rounded,
+                        text: 'Your profile',
+                        color: scheme.primary,
+                      )
+                    else
+                      _Badge(
+                        icon: Icons.public_rounded,
+                        text: 'Public profile',
+                        color: subtext,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Flat stat boxes
+          Row(
+            children: [
+              Expanded(
+                child: _StatBox(value: setsCount, label: 'Flashcard sets'),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatBox(value: postsCount, label: 'Posts'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  const _Badge({required this.icon, required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatBox extends StatelessWidget {
+  final int? value;
+  final String label;
+
+  const _StatBox({required this.value, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -197,171 +426,41 @@ class _Header extends StatelessWidget {
     final border = theme.dividerTheme.color ?? scheme.outlineVariant;
     final subtext =
         theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-    final name = user?.name ?? '';
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border, width: 2),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Avatar with a brand-colour ring
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: scheme.primary, width: 2.5),
-            ),
-            child: UserAvatar(user: user, radius: 46),
-          ),
-          const SizedBox(height: 14),
-
-          // Name (skeleton bar until we have it)
-          name.isEmpty
-              ? Container(
-                  width: 140,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: border,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                )
-              : Text(
-                  name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-
-          if (isMe) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'This is you',
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 18),
-
-          // Stats card — tap a number to jump to that tab
-          Container(
-            decoration: BoxDecoration(
-              color: card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border, width: 1.5),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _Stat(
-                      icon: Icons.style_rounded,
-                      value: setsCount,
-                      label: 'Flashcard sets',
-                      onTap: onTapSets,
-                    ),
-                  ),
-                  VerticalDivider(width: 1, thickness: 1.5, color: border),
-                  Expanded(
-                    child: _Stat(
-                      icon: Icons.article_rounded,
-                      value: postsCount,
-                      label: 'Posts',
-                      onTap: onTapPosts,
-                    ),
-                  ),
-                ],
-              ),
+          Text(
+            value?.toString() ?? '–',
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
             ),
           ),
-
-          // Quiet hint on someone else's profile
-          if (!isMe && (setsCount ?? 0) + (postsCount ?? 0) > 0) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Only public sets and posts are shown',
-              style: TextStyle(color: subtext, fontSize: 12),
+          Text(
+            label,
+            style: TextStyle(
+              color: subtext,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
-          ],
+          ),
         ],
       ),
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  final IconData icon;
-  final int? value;
-  final String label;
-  final VoidCallback onTap;
-
-  const _Stat({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 18, color: scheme.primary),
-                const SizedBox(width: 6),
-                Text(
-                  value?.toString() ?? '–',
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: subtext,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // =====================================================================
-// Pinned pill tabs
+// Pinned underline tabs (Quizlet style)
 // =====================================================================
 class _PinnedTabs extends SliverPersistentHeaderDelegate {
   final Widget child;
@@ -369,7 +468,7 @@ class _PinnedTabs extends SliverPersistentHeaderDelegate {
 
   const _PinnedTabs({required this.child, required this.background});
 
-  static const _height = 58.0;
+  static const _height = 48.0;
 
   @override
   double get minExtent => _height;
@@ -379,69 +478,49 @@ class _PinnedTabs extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) {
-    return ColoredBox(
-      color: background,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: child,
-      ),
-    );
+    return ColoredBox(color: background, child: child);
   }
 
   @override
-  bool shouldRebuild(_PinnedTabs old) => true; // labels change with counts
+  bool shouldRebuild(_PinnedTabs old) => true;
 }
 
-class _PillTabs extends StatelessWidget {
+class _UnderlineTabs extends StatelessWidget {
   final TabController controller;
   final List<String> labels;
 
-  const _PillTabs({required this.controller, required this.labels});
+  const _UnderlineTabs({required this.controller, required this.labels});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final text = scheme.onSurface;
+    final border = theme.dividerTheme.color ?? scheme.outlineVariant;
     final subtext =
         theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-    final track = theme.cardTheme.color ?? scheme.surfaceContainerHigh;
-    final selectedBorder = isDark ? Colors.white : scheme.primary;
-    final anim = controller.animation!;
 
     return TabBar(
       controller: controller,
-      indicator: const BoxDecoration(),
-      labelPadding: EdgeInsets.zero,
-      dividerColor: Colors.transparent,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+      dividerColor: border,
+      dividerHeight: 2,
       overlayColor: WidgetStateProperty.all(Colors.transparent),
-      labelColor: text,
+      labelColor: scheme.onSurface,
       unselectedLabelColor: subtext,
-      labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-      tabs: [
-        for (var i = 0; i < labels.length; i++)
-          AnimatedBuilder(
-            animation: anim,
-            builder: (context, child) {
-              final selected = anim.value.round() == i;
-              return Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? Colors.transparent : track,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: selected ? selectedBorder : Colors.transparent,
-                    width: 1.5,
-                  ),
-                ),
-                child: child,
-              );
-            },
-            child: Text(labels[i]),
-          ),
-      ],
+      labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+      unselectedLabelStyle: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 15,
+      ),
+      indicatorSize: TabBarIndicatorSize.label,
+      indicator: UnderlineTabIndicator(
+        borderSide: BorderSide(color: scheme.primary, width: 3),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+      ),
+      tabs: [for (final l in labels) Tab(text: l)],
     );
   }
 }
@@ -454,6 +533,7 @@ class _UserList<T> extends StatefulWidget {
   final T Function(Map<String, dynamic>) fromJson;
   final Widget Function(T) itemBuilder;
   final IconData emptyIcon;
+  final String emptyTitle;
   final String emptyText;
 
   const _UserList({
@@ -462,6 +542,7 @@ class _UserList<T> extends StatefulWidget {
     required this.fromJson,
     required this.itemBuilder,
     required this.emptyIcon,
+    required this.emptyTitle,
     required this.emptyText,
   });
 
@@ -502,7 +583,7 @@ class _UserListState<T> extends State<_UserList<T>>
       if (mounted) {
         setState(() {
           _items = list;
-          _error = null; // a successful pull clears an earlier error
+          _error = null;
         });
       }
     } catch (e) {
@@ -516,14 +597,16 @@ class _UserListState<T> extends State<_UserList<T>>
     }
   }
 
+  void _retry() {
+    setState(() => _loading = true);
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final subtext =
-        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-    final accent = scheme.primary;
 
     if (_loading) {
       return ListView(
@@ -531,64 +614,88 @@ class _UserListState<T> extends State<_UserList<T>>
         padding: const EdgeInsets.all(16),
         children: const [
           PostCardSkeleton(withImage: false),
-          SizedBox(height: 14),
+          SizedBox(height: 12),
           PostCardSkeleton(withImage: false),
         ],
       );
     }
 
     return RefreshIndicator(
-      color: accent,
+      color: scheme.primary,
       backgroundColor: theme.cardTheme.color ?? scheme.surface,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 40),
-              child: Column(
-                children: [
-                  Icon(Icons.wifi_off_rounded, size: 44, color: accent),
-                  const SizedBox(height: 10),
-                  Text(
-                    "Couldn't load. Pull to retry.",
-                    style: TextStyle(color: subtext),
-                  ),
-                ],
+            _EmptyState(
+              icon: Icons.wifi_off_rounded,
+              title: "Couldn't load",
+              text: 'Check your connection and try again',
+              action: OutlinedButton(
+                onPressed: _retry,
+                child: const Text('Try again'),
               ),
             )
           else if (_items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 40),
-              child: Column(
-                children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(widget.emptyIcon, size: 34, color: accent),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    widget.emptyText,
-                    style: TextStyle(
-                      color: subtext,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+            _EmptyState(
+              icon: widget.emptyIcon,
+              title: widget.emptyTitle,
+              text: widget.emptyText,
             )
           else
             for (final item in _items) ...[
               widget.itemBuilder(item),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
             ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+  final Widget? action;
+
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final subtext =
+        theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 48),
+      child: Column(
+        children: [
+          Icon(icon, size: 56, color: subtext.withValues(alpha: 0.6)),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: subtext, fontSize: 14),
+          ),
+          if (action != null) ...[const SizedBox(height: 18), action!],
         ],
       ),
     );

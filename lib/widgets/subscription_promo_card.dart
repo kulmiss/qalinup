@@ -54,7 +54,7 @@ class SubscriptionPromoCard extends StatelessWidget {
 
           // Right Side: Custom FreeTrialButton
           FreeTrialButton(
-            text: 'Start Free Trial',
+            text: 'Get Plus',
             height: 42.0,
             fontSize: 15.5,
           ),

@@ -552,7 +552,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                       child: IgnorePointer(
                         child: AnimatedBuilder(
                           animation: _shine,
-                          builder: (_, __) => Align(
+                          builder: (_, _) => Align(
                             alignment: Alignment(-2 + 4 * _shine.value, 0),
                             child: FractionallySizedBox(
                               widthFactor: 0.3,

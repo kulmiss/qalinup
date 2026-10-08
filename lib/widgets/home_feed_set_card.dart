@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/app_routes.dart';
 import '../models/study_set.dart';
-import '../screens/social/posts_feed_screen.dart';
-import '../screens/study/study_set_detail_screen.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
 
@@ -48,10 +47,7 @@ class FeedSetCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: () {
           AppLogger.i('Opening set ${set.id} from feed', 'FeedSetCard');
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => StudySetDetailScreen(set: set)),
-          );
+          AppRoutes.openStudySet(context, set);
         },
         child: Container(
           padding: const EdgeInsets.all(14),
@@ -124,12 +120,8 @@ class FeedSetCard extends StatelessWidget {
                       TopicChip(
                         topic: t,
                         compact: true,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PostsFeedScreen(initialTopic: t),
-                          ),
-                        ),
+                        onTap: () =>
+                            AppRoutes.openPostsFeed(context, topic: t),
                       ),
                   ],
                 ),

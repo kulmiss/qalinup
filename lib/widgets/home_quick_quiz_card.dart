@@ -197,7 +197,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
               // Old card on top so it flies off and uncovers the next one.
               layoutBuilder: (current, previous) => Stack(
                 alignment: Alignment.topCenter,
-                children: [if (current != null) current, ...previous],
+                children: [?current, ...previous],
               ),
               transitionBuilder: (child, a) {
                 final currentKey = _done
@@ -274,7 +274,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: answered / _qs.length),
             duration: const Duration(milliseconds: 250),
-            builder: (_, v, __) => LinearProgressIndicator(
+            builder: (_, v, _) => LinearProgressIndicator(
               value: v,
               minHeight: 4,
               color: c.accent,
@@ -422,7 +422,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                         tween: Tween(begin: 0, end: pct),
                         duration: const Duration(milliseconds: 900),
                         curve: Curves.easeOutCubic,
-                        builder: (_, v, __) => CircularProgressIndicator(
+                        builder: (_, v, _) => CircularProgressIndicator(
                           value: v,
                           strokeWidth: 9,
                           strokeCap: StrokeCap.round,

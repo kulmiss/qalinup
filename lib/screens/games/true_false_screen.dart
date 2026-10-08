@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/study_set.dart';
+import '../../widgets/ad_widgets.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _green = Color(0xFF18AE79);
@@ -22,8 +23,8 @@ class TrueFalseScreen extends StatefulWidget {
   final String title;
   final List<Flashcard> cards;
 
-  /// {cardId: answeredRight}, sent when the round ends.
-  final void Function(Map<int, bool> results)? onResults;
+  /// {cardId: answeredRight}, sent when you leave (all rounds).
+  final void Function(Map<int, bool> results, bool finished)? onResults;
 
   const TrueFalseScreen({
     super.key,
@@ -46,12 +47,28 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
   bool? _lastRight; // feedback colour while it shows
   final _results = <int, bool>{};
 
+  /// Every answer across rounds (latest wins), reported on leave.
+  final _allResults = <int, bool>{};
+
   bool get _done => _index >= _questions.length;
+
+  /// Played to the end at least once (unlocks nothing, but marks the
+  /// mode as played; leaving early doesn't).
+  bool _completedOnce = false;
 
   @override
   void initState() {
     super.initState();
     _build();
+  }
+
+  @override
+  void dispose() {
+    // Partial rounds count too, like Test and Flashcards.
+    if (_allResults.isNotEmpty) {
+      widget.onResults?.call(Map.of(_allResults), _completedOnce);
+    }
+    super.dispose();
   }
 
   /// Up to 10 cards; half get their own definition, half get another one.
@@ -92,6 +109,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
       _lastRight = right;
       if (right) _score++;
       _results[q.card.id] = right;
+      _allResults[q.card.id] = right;
     });
 
     await Future.delayed(const Duration(milliseconds: 650));
@@ -101,16 +119,18 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
       _lastRight = null;
       _index++;
     });
-
-    if (_done) widget.onResults?.call(Map.of(_results));
   }
 
   @override
   Widget build(BuildContext context) {
+    // Reached the end at least once: counts as a finished game.
+    if (_done) _completedOnce = true;
     final theme = Theme.of(context);
     final text = theme.colorScheme.onSurface;
 
     return Scaffold(
+      // Banner on the results only, never while playing.
+      bottomNavigationBar: _done ? const BannerAdBox() : null,
       appBar: AppBar(
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
@@ -297,7 +317,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                   tween: Tween(begin: 0, end: pct),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
-                  builder: (_, v, __) => CircularProgressIndicator(
+                  builder: (_, v, _) => CircularProgressIndicator(
                     value: v,
                     strokeWidth: 12,
                     strokeCap: StrokeCap.round,

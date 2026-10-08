@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
-import '../social/create_post_screen.dart';
 import 'create_set_screen.dart';
-import 'study_set_detail_screen.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -315,14 +314,8 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
   /// Open a set; reload afterwards so what you just studied moves to the top.
   Future<void> _open(_RecentSet item) async {
     AppLogger.i('Opening recent set ${item.set.id}', _tag);
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        // Your own set: no "report"/"save" buttons.
-        builder: (_) =>
-            StudySetDetailScreen(set: item.set, canReport: !item.mine),
-      ),
-    );
+    // Your own set: no "report"/"save" buttons.
+    await AppRoutes.openStudySet(context, item.set, canReport: !item.mine);
     if (mounted) _load(refresh: true);
   }
 
@@ -477,10 +470,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
 
   Future<void> _editSet(StudySet set) async {
     AppLogger.i('Opening editor for set ${set.id}', _tag);
-    final result = await Navigator.push<Object?>(
-      context,
-      MaterialPageRoute(builder: (_) => CreateSetScreen(set: set)),
-    );
+    final result = await AppRoutes.openCreateSet(context, set: set);
     if (!mounted) return;
 
     if (result is StudySet) {
@@ -707,10 +697,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
   /// Open a set; reload afterwards in case it was unsaved there.
   Future<void> _open(StudySet set) async {
     AppLogger.i('Opening saved set ${set.id}', _tag);
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => StudySetDetailScreen(set: set)),
-    );
+    await AppRoutes.openStudySet(context, set);
     if (mounted) _load(refresh: true);
   }
 
@@ -854,10 +841,7 @@ class _PostsTabState extends State<_PostsTab>
 
   Future<void> _openComposer() async {
     AppLogger.i('Opening post composer', _tag);
-    final post = await Navigator.push<Post>(
-      context,
-      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-    );
+    final post = await AppRoutes.openCreatePost(context);
     // Show the new post straight away, no refetch needed.
     if (post != null && mounted) {
       AppLogger.i('Post ${post.id} created, added to top of list', _tag);
@@ -869,10 +853,7 @@ class _PostsTabState extends State<_PostsTab>
 
   Future<void> _editPost(Post post) async {
     AppLogger.i('Opening editor for post ${post.id}', _tag);
-    final updated = await Navigator.push<Post>(
-      context,
-      MaterialPageRoute(builder: (_) => CreatePostScreen(post: post)),
-    );
+    final updated = await AppRoutes.openCreatePost(context, post: post);
     if (updated != null && mounted) {
       AppLogger.i('Post ${updated.id} updated in list', _tag);
       setState(() {
@@ -1234,13 +1215,8 @@ class _StudySetCard extends StatelessWidget {
         onTap: () {
           if (onTap != null) return onTap!();
           AppLogger.i('Opening study set ${set.id}', 'StudySetCard');
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              // Your own set: no "report"/"save" buttons.
-              builder: (_) => StudySetDetailScreen(set: set, canReport: false),
-            ),
-          );
+          // Your own set: no "report"/"save" buttons.
+          AppRoutes.openStudySet(context, set, canReport: false);
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),

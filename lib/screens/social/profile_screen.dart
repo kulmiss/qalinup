@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
 import 'package:ilays_flutter/Utils/app_routes.dart';
-import 'package:ilays_flutter/screens/shared/notifications_screen.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/achievements_section.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
@@ -14,10 +13,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   Future<void> _openNotifications(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-    );
+    await AppRoutes.openNotifications(context);
     NotificationService.refreshUnread();
   }
 
@@ -139,7 +135,7 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.settings_outlined,
                 label: 'Your Settings',
                 onTap: () {
-                  Navigator.pushNamed(context, AppRoutes.settings);
+                  AppRoutes.openSettings(context);
                 },
               ),
               const SizedBox(height: 16),
@@ -147,7 +143,7 @@ class ProfileScreen extends StatelessWidget {
               // Notifications — shows the unread count
               ValueListenableBuilder<int>(
                 valueListenable: NotificationService.unread,
-                builder: (_, unread, __) => _ProfileActionButton(
+                builder: (_, unread, _) => _ProfileActionButton(
                   icon: unread > 0
                       ? Icons.notifications_active_outlined
                       : Icons.notifications_outlined,

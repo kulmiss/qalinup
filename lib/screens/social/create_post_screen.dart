@@ -247,13 +247,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       // pickMultiImage's `limit` must be >= 2, so one slot uses pickImage.
       final picked = _remaining == 1
           ? [
-              if (await _picker.pickImage(
+              ?await _picker.pickImage(
                     source: ImageSource.gallery,
                     imageQuality: 80,
                     maxWidth: 1600,
-                  )
-                  case final x?)
-                x,
+                  ),
             ]
           : await _picker.pickMultiImage(
               imageQuality: 80,
@@ -665,7 +663,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     'ngrok-skip-browser-warning': 'true',
                                   },
                                   fit: BoxFit.cover,
-                                  placeholder: (_, __) =>
+                                  placeholder: (_, _) =>
                                       const ImageSkeleton(showIcon: false),
                                 ),
                                 onRemove: () {

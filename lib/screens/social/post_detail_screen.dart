@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
 import '../../models/post.dart';
 import '../../services/api_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
-import 'user_profile_screen.dart';
+import '../../widgets/ad_widgets.dart';
 
 /// One post on its own page — opened from notifications and pushes.
 class PostDetailScreen extends StatefulWidget {
@@ -106,12 +107,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           children: [
             PostCard(
               post: p,
-              onAuthorTap: () => Navigator.push(
+              onAuthorTap: () => AppRoutes.openUserProfile(
                 context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      UserProfileScreen(userId: p.userId, initialUser: p.user),
-                ),
+                userId: p.userId,
+                initialUser: p.user,
               ),
             ),
           ],
@@ -120,6 +119,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     return Scaffold(
+      // Banner (free users only).
+      bottomNavigationBar: const BannerAdBox(),
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,

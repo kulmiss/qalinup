@@ -14,8 +14,7 @@ import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/live_course_banner.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
-import '../social/posts_feed_screen.dart';
-import '../social/user_profile_screen.dart';
+import '../../widgets/ad_widgets.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -219,6 +218,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      // Banner (free users only).
+      bottomNavigationBar: const BannerAdBox(),
       body: SafeArea(
         child: Column(
           children: [

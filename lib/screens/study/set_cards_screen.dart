@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/study_set.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../widgets/ad_widgets.dart';
 
 /// All cards of a set, filterable by progress / starred, sortable A–Z.
 class SetCardsScreen extends StatefulWidget {
@@ -69,6 +70,8 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
     final cards = _visible;
 
     return Scaffold(
+      // Banner (free users only).
+      bottomNavigationBar: const BannerAdBox(),
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,
@@ -126,7 +129,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
                 : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               itemCount: cards.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (_, i) => TermTile(
                 card: cards[i],
                 group: _groupOf(cards[i]),

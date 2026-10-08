@@ -67,7 +67,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                               () => Navigator.of(context).pop(),
                           tooltip: "Back",
                         ),
-                      if (leading != null) leading!,
+                      ?leading,
                       // <-- Fixed syntax error here
                       if (title != null)
                         Expanded(

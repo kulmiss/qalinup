@@ -14,8 +14,8 @@ class SessionExpiredDialog extends StatelessWidget {
       barrierLabel: 'Session expired',
       barrierColor: Colors.black.withValues(alpha: 0.5),
       transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (_, __, ___) => const SessionExpiredDialog(),
-      transitionBuilder: (_, anim, __, child) {
+      pageBuilder: (_, _, _) => const SessionExpiredDialog(),
+      transitionBuilder: (_, anim, _, child) {
         final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutBack);
         return BackdropFilter(
           filter: ImageFilter.blur(

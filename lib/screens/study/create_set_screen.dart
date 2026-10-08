@@ -1106,8 +1106,8 @@ class _CardImagePreview extends StatelessWidget {
         : CachedNetworkImage(
             imageUrl: item.imageUrl!,
             fit: BoxFit.cover,
-            placeholder: (_, __) => ColoredBox(color: soft),
-            errorWidget: (_, __, ___) => ColoredBox(
+            placeholder: (_, _) => ColoredBox(color: soft),
+            errorWidget: (_, _, _) => ColoredBox(
               color: soft,
               child: const Icon(Icons.broken_image_outlined),
             ),

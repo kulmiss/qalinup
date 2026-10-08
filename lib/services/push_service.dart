@@ -10,7 +10,6 @@ import '../Utils/app_routes.dart';
 import '../Utils/nav.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/shared_prefs_manager.dart';
-import '../screens/social/post_detail_screen.dart';
 import 'api_service.dart';
 import 'notification_service.dart';
 
@@ -207,15 +206,15 @@ class PushService {
 
     // Achievement unlocked -> your Profile (where badges live).
     if (data['type'] == 'achievement') {
-      rootNavigatorKey.currentState?.pushNamed(AppRoutes.profile);
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null) AppRoutes.openProfile(ctx);
       return;
     }
 
     final postId = int.tryParse('${data['post_id'] ?? ''}');
     if (postId == null) return;
 
-    rootNavigatorKey.currentState?.push(
-      MaterialPageRoute(builder: (_) => PostDetailScreen(postId: postId)),
-    );
+    final ctx = rootNavigatorKey.currentContext;
+    if (ctx != null) AppRoutes.openPostDetail(ctx, postId);
   }
 }

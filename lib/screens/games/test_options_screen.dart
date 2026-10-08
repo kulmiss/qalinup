@@ -41,22 +41,6 @@ class TestSettings {
   );
 }
 
-/// Opens Test options full screen.
-/// Returns the new settings, or null if closed.
-Future<TestSettings?> showTestSettings(
-  BuildContext context, {
-  required TestSettings current,
-  required int maxQuestions,
-}) {
-  return Navigator.push<TestSettings>(
-    context,
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) =>
-          TestOptionsScreen(current: current, maxQuestions: maxQuestions),
-    ),
-  );
-}
 
 // =====================================================================
 // Test options screen

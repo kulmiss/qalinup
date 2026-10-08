@@ -2,13 +2,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
 import '../../models/app_notification.dart';
 import '../../services/notification_service.dart';
-import '../../widgets/achievements_section.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
-import '../social/post_detail_screen.dart';
-import '../social/user_profile_screen.dart';
+import '../../widgets/ad_widgets.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -89,31 +88,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     AppLogger.i('Notification ${n.id} tapped', _tag);
     if (n.isAchievement) {
       // Achievements screen, with this badge popped up.
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => AchievementsScreen(openKey: n.achievementKey),
-        ),
-      );
+      AppRoutes.openAchievements(context, openKey: n.achievementKey);
       return;
     }
     if (n.postId != null) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => PostDetailScreen(postId: n.postId!)),
-      );
+      AppRoutes.openPostDetail(context, n.postId!);
     }
   }
 
   void _openActor(AppNotification n) {
     final a = n.actor;
     if (a == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => UserProfileScreen(userId: a.id, initialUser: a),
-      ),
-    );
+    AppRoutes.openUserProfile(context, userId: a.id, initialUser: a);
   }
 
   @override
@@ -198,6 +184,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
 
     return Scaffold(
+      // Banner (free users only).
+      bottomNavigationBar: const BannerAdBox(),
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,
@@ -417,7 +405,7 @@ class _NotificationTile extends StatelessWidget {
                     height: 48,
                     fit: BoxFit.cover,
                     memCacheWidth: 150,
-                    errorWidget: (_, __, ___) => const SizedBox(width: 48),
+                    errorWidget: (_, _, _) => const SizedBox(width: 48),
                   ),
                 ),
               ],

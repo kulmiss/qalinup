@@ -15,6 +15,8 @@ import 'Utils/nav.dart'; // PUSH
 import 'Utils/shared_prefs_manager.dart';
 import 'Utils/app_theme.dart';
 import 'services/config_service.dart';
+import 'services/ad_service.dart';
+import 'services/app_open_ad_manager.dart';
 import 'services/deep_link_service.dart';
 import 'services/push_service.dart'; // PUSH
 import 'Providers/user_provider.dart';
@@ -66,12 +68,18 @@ void main() async {
 
   await ConfigService.init();
 
+  // AdMob (free users only; Plus members never load ads).
+  await AdService.init();
+
   final initialTheme = _themeModeFromString(SharedPrefsManager.themeMode);
 
   runApp(MyApp(initialThemeMode: initialTheme));
 
   // Shared post links (/p/{id}) open in the app.
   DeepLinkService.init();
+
+  // App open ads when coming back to the app (free users).
+  AppOpenAdManager.init();
 }
 
 ThemeMode _themeModeFromString(String value) {

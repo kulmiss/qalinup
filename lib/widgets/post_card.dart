@@ -4,11 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
-import '../screens/social/posts_feed_screen.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
 
@@ -236,23 +236,11 @@ class _PostCardState extends State<PostCard> {
 
   void _openImage(BuildContext context, int index) {
     AppLogger.i('Opening image ${index + 1} of post ${post.id}', 'PostCard');
-    Navigator.push(
+    AppRoutes.openImageViewer(
       context,
-      PageRouteBuilder(
-        opaque: false,
-        barrierColor: Colors.black,
-        transitionDuration: const Duration(milliseconds: 250),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
-        pageBuilder: (_, __, ___) => ImageViewerScreen(
-          imageUrls: post.imageUrls,
-          heroTags: [
-            for (var i = 0; i < post.imageUrls.length; i++) _heroTag(i),
-          ],
-          initialIndex: index,
-        ),
-        transitionsBuilder: (_, anim, __, child) =>
-            FadeTransition(opacity: anim, child: child),
-      ),
+      urls: post.imageUrls,
+      heroTags: [for (var i = 0; i < post.imageUrls.length; i++) _heroTag(i)],
+      index: index,
     );
   }
 
@@ -399,12 +387,7 @@ class _PostCardState extends State<PostCard> {
                           'Topic ${t.slug} tapped on post ${post.id}',
                           _tag,
                         );
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PostsFeedScreen(initialTopic: t),
-                          ),
-                        );
+                        AppRoutes.openPostsFeed(context, topic: t);
                       },
                     ),
                 ],
@@ -516,7 +499,7 @@ class _PostGalleryState extends State<_PostGallery> {
         fadeInDuration: const Duration(milliseconds: 250),
         // Decode small for the feed — faster, less memory.
         memCacheWidth: 900,
-        placeholder: (_, __) =>
+        placeholder: (_, _) =>
             const ImageSkeleton(height: PostCard.imageHeight),
         errorWidget: (_, url, error) {
           AppLogger.w(
@@ -1298,7 +1281,7 @@ class _ZoomableImageState extends State<_ZoomableImage> {
               httpHeaders: _imgHeaders,
               memCacheWidth: 900,
               fit: BoxFit.contain,
-              placeholder: (_, __) => const SizedBox(
+              placeholder: (_, _) => const SizedBox(
                 width: 36,
                 height: 36,
                 child: CircularProgressIndicator(
@@ -1307,7 +1290,7 @@ class _ZoomableImageState extends State<_ZoomableImage> {
                 ),
               ),
             ),
-            errorWidget: (_, __, ___) => const Icon(
+            errorWidget: (_, _, _) => const Icon(
               Icons.broken_image_outlined,
               color: Colors.white54,
               size: 48,

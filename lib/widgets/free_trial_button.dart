@@ -14,7 +14,7 @@ class FreeTrialButton extends StatelessWidget {
     this.onTap,
     this.height = 50.0,
     this.fontSize = 16.5,
-    this.text = 'Free trial', // Default text
+    this.text = 'Get Plus', // Default text
   });
 
   @override
@@ -27,7 +27,7 @@ class FreeTrialButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(38),
           child: InkWell(
             onTap: onTap ??
-                    () => Navigator.pushNamed(context, AppRoutes.premium),
+                    () => AppRoutes.openPremium(context),
             borderRadius: BorderRadius.circular(38),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),

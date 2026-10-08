@@ -139,7 +139,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                   child: Image.network(
                     ad.imageUrl!,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
+                    errorBuilder: (_, _, _) =>
                         ColoredBox(color: _accent.withValues(alpha: 0.08)),
                   ),
                 ),

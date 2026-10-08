@@ -504,6 +504,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
       );
     }
 
+    if (!mounted) return;
     final themedHtml = _getThemedHtml(context, body);
 
     /*

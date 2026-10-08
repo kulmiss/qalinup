@@ -15,14 +15,13 @@ import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../widgets/home_feed_set_card.dart';
+import '../../services/ad_service.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/home_mini_flashcards_card.dart';
 import '../../widgets/home_quick_match_card.dart';
 import '../../widgets/home_quick_quiz_card.dart';
 import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
-import '../social/posts_feed_screen.dart';
-import '../study/study_set_detail_screen.dart';
-import '../social/user_profile_screen.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -153,6 +152,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   /// One sponsored card after every this many feed items.
   static const _adEvery = 6;
+
+  /// AdMob native ads in the feed, at most.
+  static const _maxNativeAds = 3;
 
   final _scroll = ScrollController();
 
@@ -289,7 +291,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   /// Mixes the modules (each once, in a shuffled order) between feed
   /// items: a game first, then 2–4 feed items between each module.
-  /// Sponsored cards go after every [_adEvery] feed items.
+  /// Sponsored cards go after every [_adEvery] feed items; AdMob native
+  /// ads sit halfway between them (free users only).
   void _rebuildBlocks() {
     final r = Random(_seed);
     // A random game first, then the other games and rows shuffled.
@@ -314,18 +317,26 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }
     blocks.addAll(_items.skip(i));
 
-    // Blend in sponsored cards, never in the first few feed items.
+    // Blend in sponsored cards and AdMob native ads, never in the
+    // first few feed items.
     final ads = _ads.where((a) => !_hiddenAds.contains(a.id)).toList();
-    if (ads.isEmpty) {
+    final native = AdService.adsEnabled;
+    if (ads.isEmpty && !native) {
       _setBlocks(blocks);
       return;
     }
     final mixed = <Object>[];
-    var feedSeen = 0, a = 0;
+    var feedSeen = 0, a = 0, n = 0;
     for (final b in blocks) {
       mixed.add(b);
-      if (b is FeedItem && ++feedSeen % _adEvery == 0 && a < ads.length) {
+      if (b is! FeedItem) continue;
+      feedSeen++;
+      if (feedSeen % _adEvery == 0 && a < ads.length) {
         mixed.add(ads[a++]);
+      } else if (native &&
+          feedSeen % _adEvery == _adEvery ~/ 2 &&
+          n < _maxNativeAds) {
+        mixed.add(_NativeSlot(n++));
       }
     }
     _setBlocks(mixed);
@@ -342,6 +353,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   static String _blockId(Object b) => switch (b) {
     _Module m => 'module-${m.name}',
     SponsoredAd a => 'ad-${a.id}',
+    _NativeSlot s => 'native-${s.n}',
     FeedItem f => 'feed-${f.key}',
     _ => 'other-${identityHashCode(b)}',
   };
@@ -522,9 +534,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     );
     if (!mounted || gen != _gen) return;
     setState(() {
-      _matches = [if (match != null) match];
-      _myQuizzes = [if (quiz != null) quiz];
-      _decks = [if (deck != null) deck];
+      _matches = [?match];
+      _myQuizzes = [?quiz];
+      _decks = [?deck];
     });
   }
 
@@ -656,10 +668,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   void _createSet() {
     AppLogger.i('Create set from Start here', _tag);
-    Navigator.pushNamed(
-      context,
-      AppRoutes.createSet,
-    ).then((_) => _load(refresh: true));
+    AppRoutes.openCreateSet(context).then((_) => _load(refresh: true));
   }
 
   void _snack(String text) {
@@ -746,7 +755,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             bottom: 16,
             child: ValueListenableBuilder<bool>(
               valueListenable: _showTop,
-              builder: (_, show, __) =>
+              builder: (_, show, _) =>
                   _BackToTopButton(visible: show, onTap: _scrollToTop),
             ),
           ),
@@ -760,10 +769,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       color: _accent,
       onRefresh: () => _load(refresh: true),
       child: ListView.builder(
+        // ignore: deprecated_member_use
+        cacheExtent: 1200,
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        // Build a bit ahead so items are ready before they scroll in.
-        cacheExtent: 1200,
         padding: const EdgeInsets.only(bottom: 24),
         itemCount: _blocks.length + 2,
         // When blocks shift (games load, an ad is hidden, more feed),
@@ -785,6 +794,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           }
           if (block is SponsoredAd) {
             return KeyedSubtree(key: key, child: _adCard(block));
+          }
+          if (block is _NativeSlot) {
+            // Kept alive so it doesn't reload while scrolling.
+            return _KeepAlive(key: key, child: const NativeAdCard());
           }
           return KeyedSubtree(
             key: key,
@@ -950,7 +963,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         return section(
           'What others are studying',
           _Carousel(
-            height: 172,
+            height: 206,
             children: [
               for (final s in _othersStudying)
                 _StudyingTile(
@@ -969,7 +982,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ? 'Popular flashcard sets'
               : 'Popular sets for you',
           _Carousel(
-            height: 164,
+            height: 206,
             children: [
               for (final s in _popularSets)
                 _SetTile(
@@ -1205,7 +1218,7 @@ class _Carousel extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
         itemCount: children.length,
-        separatorBuilder: (_, __) => SizedBox(width: spacing),
+        separatorBuilder: (_, _) => SizedBox(width: spacing),
         itemBuilder: (_, i) => children[i],
       ),
     );
@@ -1557,7 +1570,7 @@ class _ProgressBar extends StatelessWidget {
                 tween: Tween(begin: 0, end: 1),
                 duration: const Duration(milliseconds: 700),
                 curve: Curves.easeOutCubic,
-                builder: (_, t, __) => LayoutBuilder(
+                builder: (_, t, _) => LayoutBuilder(
                   builder: (_, box) {
                     final w = box.maxWidth * t;
                     return Row(
@@ -1621,22 +1634,10 @@ class _StatusChip extends StatelessWidget {
 // Set tiles (What others are studying / Popular flashcard sets)
 // =====================================================================
 
-/// Per-set colors, picked from the set id so each card stays the same color.
-const _tilePalette = [
-  [Color(0xFF4255FF), Color(0xFF7B8CFF)],
-  [Color(0xFF18AE79), Color(0xFF5BD6A8)],
-  [Color(0xFFFF8A00), Color(0xFFFFB55C)],
-  [Color(0xFFE94E77), Color(0xFFFF8FAB)],
-  [Color(0xFF7E57C2), Color(0xFFB39DDB)],
-  [Color(0xFF0097A7), Color(0xFF4DD0E1)],
-];
-
-List<Color> _paletteFor(Object id) =>
-    _tilePalette[id.hashCode.abs() % _tilePalette.length];
-
 String _termsLabel(int n) => '$n ${n == 1 ? 'term' : 'terms'}';
 
-/// Rounded card with border, soft shadow and ripple, clipped to its corners.
+/// Quizlet-style card: big rounded corners; soft shadow in light mode,
+/// a thin slate border in dark mode. Ripple clipped to the corners.
 class _TileShell extends StatelessWidget {
   final double width;
   final VoidCallback onTap;
@@ -1651,24 +1652,31 @@ class _TileShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = _HomeColors.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const radius = BorderRadius.all(Radius.circular(24));
+
     return SizedBox(
       width: width,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: c.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          borderRadius: radius,
+          border: dark
+              ? Border.all(color: const Color(0xFF2E3756), width: 1.2)
+              : null,
+          boxShadow: dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF282E3E).withValues(alpha: 0.07),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: radius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(onTap: onTap, child: child),
         ),
@@ -1677,45 +1685,182 @@ class _TileShell extends StatelessWidget {
   }
 }
 
-/// Avatar + author name, tappable to open the profile.
-class _AuthorRow extends StatelessWidget {
+/// Set card like Quizlet's: cards icon tile and a pill on top, then the
+/// title, "147 cards • by Author" and a ⋮ menu at the bottom.
+class _QuizletSetTile extends StatelessWidget {
   final StudySet set;
-  final VoidCallback? onTap;
-  final bool showChevron;
+  final VoidCallback onTap;
+  final VoidCallback? onAuthorTap;
 
-  const _AuthorRow({required this.set, this.onTap, this.showChevron = false});
+  /// Text in the top-right pill (e.g. "Trending", "#Biology").
+  final String pill;
+  final IconData pillIcon;
+
+  const _QuizletSetTile({
+    required this.set,
+    required this.onTap,
+    this.onAuthorTap,
+    required this.pill,
+    this.pillIcon = Icons.trending_up_rounded,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = _HomeColors.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    // Light: pale tiles; dark: slate tiles (like Quizlet).
+    final iconTile = dark ? const Color(0xFF2E3756) : const Color(0xFFE6F6FD);
+    const iconColor = Color(0xFF29B6F6);
+    final pillBg = dark ? const Color(0xFF586380) : const Color(0xFFE8EBFF);
+    final pillText = dark ? Colors.white : const Color(0xFF282E3E);
+
+    final author = set.authorName;
+    final cards = set.flashcardsCount;
+
+    return _TileShell(
+      width: 290,
       onTap: onTap,
-      child: Row(
-        children: [
-          UserAvatar(user: set.user, radius: 11),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              set.authorName ?? 'Unknown',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: c.text,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 10, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ---- Icon tile + pill ----
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: iconTile,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.style_outlined,
+                    color: iconColor,
+                    size: 24,
+                  ),
+                ),
+                const Spacer(),
+                Flexible(
+                  flex: 6,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pillBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(pillIcon, size: 15, color: pillText),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              pill,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: pillText,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+
+            // ---- Title ----
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Text(
+                set.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: c.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
               ),
             ),
-          ),
-          if (showChevron)
-            Icon(Icons.chevron_right_rounded, color: c.subtext, size: 20),
-        ],
+            const SizedBox(height: 6),
+
+            // ---- "147 cards • by Author" + ⋮ ----
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onAuthorTap,
+                    child: Text(
+                      author == null
+                          ? '$cards cards'
+                          : '$cards cards • by $author',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: c.subtext,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      color: c.subtext,
+                      size: 20,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    onSelected: (v) {
+                      if (v == 'open') onTap();
+                      if (v == 'author') onAuthorTap?.call();
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'open',
+                        child: Text('Open set'),
+                      ),
+                      if (onAuthorTap != null)
+                        PopupMenuItem(
+                          value: 'author',
+                          child: Text('View ${author ?? 'author'}'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// "What others are studying": colored cover + title + author.
+/// "What others are studying".
 class _StudyingTile extends StatelessWidget {
   final StudySet set;
   final VoidCallback onTap;
@@ -1728,96 +1873,15 @@ class _StudyingTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final c = _HomeColors.of(context);
-    final colors = _paletteFor(set.id);
-
-    return _TileShell(
-      width: 220,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ---- Cover ----
-          Container(
-            height: 62,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: colors,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.menu_book_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _termsLabel(set.flashcardsCount),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ---- Body ----
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    set.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: c.text,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                    ),
-                  ),
-                  const Spacer(),
-                  _AuthorRow(set: set, onTap: onAuthorTap),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _QuizletSetTile(
+    set: set,
+    onTap: onTap,
+    onAuthorTap: onAuthorTap,
+    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : 'Trending',
+  );
 }
 
-/// "Popular flashcard sets": Quizlet-style card.
+/// "Popular flashcard sets".
 class _SetTile extends StatelessWidget {
   final StudySet set;
   final VoidCallback onTap;
@@ -1826,81 +1890,13 @@ class _SetTile extends StatelessWidget {
   const _SetTile({required this.set, required this.onTap, this.onAuthorTap});
 
   @override
-  Widget build(BuildContext context) {
-    final c = _HomeColors.of(context);
-    final colors = _paletteFor(set.id);
-
-    return _TileShell(
-      width: 260,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 4,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: colors,
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    set.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: c.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: colors.first.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.style_rounded, size: 13, color: colors.first),
-                  const SizedBox(width: 4),
-                  Text(
-                    _termsLabel(set.flashcardsCount),
-                    style: TextStyle(
-                      color: colors.first,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            Divider(height: 1, color: c.border),
-            const SizedBox(height: 10),
-            _AuthorRow(set: set, onTap: onAuthorTap, showChevron: true),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _QuizletSetTile(
+    set: set,
+    onTap: onTap,
+    onAuthorTap: onAuthorTap,
+    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : 'Popular',
+    pillIcon: Icons.local_fire_department_rounded,
+  );
 }
 
 class _CreatorTile extends StatelessWidget {
@@ -2001,6 +1997,12 @@ class _BackToTopButton extends StatelessWidget {
 
 /// Keeps a game's state when it scrolls off screen, so it doesn't
 /// rebuild (and reset) when it comes back.
+/// Where an AdMob native ad goes in the feed.
+class _NativeSlot {
+  final int n;
+  const _NativeSlot(this.n);
+}
+
 class _KeepAlive extends StatefulWidget {
   final Widget child;
 

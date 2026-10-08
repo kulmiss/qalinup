@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/study_set.dart';
+import '../../widgets/ad_widgets.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -24,7 +25,15 @@ class MemoryScreen extends StatefulWidget {
   final String title;
   final List<Flashcard> cards;
 
-  const MemoryScreen({super.key, required this.title, required this.cards});
+  /// {cardId: matchedWithoutMistake}, sent when you leave.
+  final void Function(Map<int, bool> results, bool finished)? onResults;
+
+  const MemoryScreen({
+    super.key,
+    required this.title,
+    required this.cards,
+    this.onResults,
+  });
 
   @override
   State<MemoryScreen> createState() => _MemoryScreenState();
@@ -45,7 +54,17 @@ class _MemoryScreenState extends State<MemoryScreen> {
   final _watch = Stopwatch();
   Timer? _ticker;
 
+  /// Cards in a wrong pair this deal.
+  final Set<int> _missed = {};
+
+  /// Every matched card across deals (latest wins), reported on leave.
+  final Map<int, bool> _results = {};
+
   bool get _done => _matched.length == _tiles.length ~/ 2;
+
+  /// Played to the end at least once (unlocks nothing, but marks the
+  /// mode as played; leaving early doesn't).
+  bool _completedOnce = false;
 
   @override
   void initState() {
@@ -56,14 +75,20 @@ class _MemoryScreenState extends State<MemoryScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    if (_results.isNotEmpty) {
+      widget.onResults?.call(Map.of(_results), _completedOnce);
+    }
     super.dispose();
   }
 
   void _deal() {
-    final cards = widget.cards
-        .where((c) => c.term.trim().isNotEmpty && c.definition.trim().isNotEmpty)
-        .toList()
-      ..shuffle(_rng);
+    final cards =
+        widget.cards
+            .where(
+              (c) => c.term.trim().isNotEmpty && c.definition.trim().isNotEmpty,
+            )
+            .toList()
+          ..shuffle(_rng);
 
     _tiles = [
       for (final c in cards.take(_pairs)) ...[
@@ -74,6 +99,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
 
     _open.clear();
     _matched.clear();
+    _missed.clear();
     _wrongA = _wrongB = null;
     _moves = 0;
     _busy = false;
@@ -106,6 +132,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
         _matched.add(ta.cardId);
         _open.clear();
       });
+      _results[ta.cardId] = !_missed.contains(ta.cardId);
       if (_done) {
         _watch.stop();
         _ticker?.cancel();
@@ -117,6 +144,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
 
     // Wrong: flash red, then flip both back.
     HapticFeedback.heavyImpact();
+    _missed.addAll([ta.cardId, tb.cardId]);
     _busy = true;
     setState(() {
       _wrongA = a;
@@ -138,7 +166,11 @@ class _MemoryScreenState extends State<MemoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Reached the end at least once: counts as a finished game.
+    if (_done) _completedOnce = true;
     return Scaffold(
+      // Banner on the results only, never while playing.
+      bottomNavigationBar: _done ? const BannerAdBox() : null,
       appBar: AppBar(
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
@@ -228,52 +260,50 @@ class _MemoryScreenState extends State<MemoryScreen> {
         duration: const Duration(milliseconds: 250),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
-          transitionBuilder: (child, anim) => ScaleTransition(
-            scale: anim,
-            child: child,
-          ),
+          transitionBuilder: (child, anim) =>
+              ScaleTransition(scale: anim, child: child),
           child: open
-          // Face up
+              // Face up
               ? Container(
-            key: ValueKey('open-$i'),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: tone?.withValues(alpha: 0.12) ?? card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: tone ?? _indigo, width: 2),
-            ),
-            child: Text(
-              t.text,
-              textAlign: TextAlign.center,
-              maxLines: 5,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: tone ?? theme.colorScheme.onSurface,
-                fontSize: t.isTerm ? 15 : 12.5,
-                fontWeight: t.isTerm ? FontWeight.w800 : FontWeight.w500,
-                height: 1.25,
-              ),
-            ),
-          )
-          // Face down
+                  key: ValueKey('open-$i'),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: tone?.withValues(alpha: 0.12) ?? card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: tone ?? _indigo, width: 2),
+                  ),
+                  child: Text(
+                    t.text,
+                    textAlign: TextAlign.center,
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tone ?? theme.colorScheme.onSurface,
+                      fontSize: t.isTerm ? 15 : 12.5,
+                      fontWeight: t.isTerm ? FontWeight.w800 : FontWeight.w500,
+                      height: 1.25,
+                    ),
+                  ),
+                )
+              // Face down
               : Container(
-            key: ValueKey('closed-$i'),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_indigo, _purple],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.question_mark_rounded,
-              color: Colors.white54,
-              size: 30,
-            ),
-          ),
+                  key: ValueKey('closed-$i'),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [_indigo, _purple],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.question_mark_rounded,
+                    color: Colors.white54,
+                    size: 30,
+                  ),
+                ),
         ),
       ),
     );

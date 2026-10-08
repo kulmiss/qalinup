@@ -1,13 +1,21 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../Providers/user_provider.dart';
 import '../Utils/app_logger.dart';
+import '../Utils/app_routes.dart';
+import '../Utils/app_toast.dart';
 import '../Utils/nav.dart';
-import '../screens/social/post_detail_screen.dart';
+import '../models/study_set.dart';
+import 'api_service.dart';
 
-/// Opens shared links (https://ilays.kulmiss.com/p/{id}) inside the app.
+/// Opens shared links inside the app:
+///   https://ilays.kulmiss.com/p/{id}               -> post
+///   https://ilays.kulmiss.com/u/{id}               -> user profile
+///   https://ilays.kulmiss.com/s/{id}               -> flashcard set
+///   https://ilays.kulmiss.com/s/{id}?play=match    -> Match challenge
 ///
 /// Links wait until HomeScreen is up (splash/login done), then open on
 /// top of it — so the initializer's route replace can't wipe them out.
@@ -47,22 +55,78 @@ class DeepLinkService {
   }
 
   static void _open(Uri uri) {
-    final nav = rootNavigatorKey.currentState;
-    if (nav == null) return;
+    final ctx = rootNavigatorKey.currentContext;
+    if (ctx == null) return;
 
-    // /p/{id} -> post
     final seg = uri.pathSegments;
-    if (seg.length == 2 && seg[0] == 'p') {
-      final id = int.tryParse(seg[1]);
-      if (id != null) {
-        AppLogger.i('Opening post $id from link', _tag);
-        nav.push(
-          MaterialPageRoute(builder: (_) => PostDetailScreen(postId: id)),
-        );
-        return;
+    final id = seg.length == 2 ? int.tryParse(seg[1]) : null;
+
+    if (id != null) {
+      switch (seg[0]) {
+        case 'p': // post
+          AppLogger.i('Opening post $id from link', _tag);
+          AppRoutes.openPostDetail(ctx, id);
+          return;
+
+        case 'u': // user profile
+          AppLogger.i('Opening profile $id from link', _tag);
+          AppRoutes.openUserProfile(ctx, userId: id);
+          return;
+
+        case 's': // flashcard set (?play=match opens the game)
+          _openSet(id, playMatch: uri.queryParameters['play'] == 'match');
+          return;
       }
     }
 
     AppLogger.w('Unhandled link: $uri', _tag);
+  }
+
+  /// The set page needs a full StudySet, so load it first.
+  static Future<void> _openSet(int id, {bool playMatch = false}) async {
+    AppLogger.i('Opening set $id from link (match: $playMatch)', _tag);
+    try {
+      final res = await ApiService().get(
+        'study-sets/$id',
+        requireAuth: true,
+        forceRefresh: true,
+      );
+      final data = Map<String, dynamic>.from(res);
+      final set = StudySet.fromJson(data);
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx == null || !ctx.mounted) return;
+
+      // Set page first, so "back" from the game lands on the set.
+      AppRoutes.openStudySet(ctx, set);
+
+      if (!playMatch || set.flashcards.length < 2) return;
+
+      // Free users who already played Match here: it's locked, so the
+      // set page (with its 🔒 → Plus) is where they land instead.
+      final played = (data['modes_played'] as List? ?? []).contains('match');
+      final premium = ctx.read<UserProvider>().isPremium;
+      if (played && !premium) {
+        AppLogger.i('Match locked on set $id (already played)', _tag);
+        return;
+      }
+
+      AppLogger.i('Starting Match challenge on set $id', _tag);
+      AppRoutes.openMatch(
+        ctx,
+        setId: set.id,
+        title: set.title,
+        cards: set.flashcards,
+      );
+    } catch (e) {
+      AppLogger.e('Set $id from link failed: $e', tag: _tag);
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        AppToast.error(
+          ctx,
+          "Couldn't open set",
+          description: 'It may be private or deleted',
+        );
+      }
+    }
   }
 }

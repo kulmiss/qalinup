@@ -38,7 +38,7 @@ class AppTheme {
       fontFamily: 'Hurme',
       // Root font family enforcement
       splashFactory: InkRipple.splashFactory,
-      scaffoldBackgroundColor: const Color(0xFFE9EDF2),
+      scaffoldBackgroundColor: const Color(0xFFF9F9FB), // light background
 
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -73,7 +73,7 @@ class AppTheme {
       // --- CARDS & SHEETS ---
       cardTheme: CardThemeData(
         elevation: 0,
-        color: const Color(0xFFF2F4F7),
+        color: const Color(0xFFFFFFFF), // light cards
         shadowColor: Colors.black.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
@@ -286,7 +286,7 @@ class AppTheme {
         shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFF1E293B), width: 1),
+          side: const BorderSide(color: Color(0xFF2E3756), width: 1),
         ),
       ),
 

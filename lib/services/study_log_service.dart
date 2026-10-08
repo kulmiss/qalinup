@@ -10,6 +10,10 @@ class StudyLogService {
     required int setId,
     required int cardsStudied,
     required Duration duration,
+
+    /// Which game: flashcards, test, match, true_false, memory,
+    /// speed_round. Shows a ✓ on that mode on the set page.
+    String? mode,
   }) async {
     if (cardsStudied <= 0) return;
 
@@ -28,11 +32,12 @@ class StudyLogService {
           'duration_seconds': duration.inSeconds,
           'local_date': localDate,
           'local_hour': now.hour,
+          'mode': ?mode,
         },
         requireAuth: true,
       );
       AppLogger.i(
-        'Study session logged: set $setId, $cardsStudied cards, '
+        'Study session logged: set $setId (${mode ?? "?"}), $cardsStudied cards, '
             '${duration.inSeconds}s',
         _tag,
       );

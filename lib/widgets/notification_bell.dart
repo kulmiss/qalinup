@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
-import '../screens/shared/notifications_screen.dart';
 import '../services/notification_service.dart';
 import 'custom_app_bar.dart';
 
@@ -49,7 +48,7 @@ class _NotificationBellState extends State<NotificationBell>
   }
 
   Future<void> _open() async {
-    await Navigator.pushNamed(context, AppRoutes.notifications);
+    await AppRoutes.openNotifications(context);
     NotificationService.refreshUnread();
   }
 
@@ -57,7 +56,7 @@ class _NotificationBellState extends State<NotificationBell>
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: NotificationService.unread,
-      builder: (_, count, __) => Badge(
+      builder: (_, count, _) => Badge(
         isLabelVisible: count > 0,
         label: Text(count > 99 ? '99+' : '$count'),
         backgroundColor: const Color(0xFFFF4D67),

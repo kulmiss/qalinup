@@ -1,9 +1,9 @@
+import '../Utils/app_routes.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/study_set.dart';
-import '../screens/social/posts_feed_screen.dart';
 import '../services/card_progress_service.dart';
 import 'flip_card.dart';
 import 'post_card.dart';
@@ -42,10 +42,10 @@ enum CardGroup {
       };
 
   static int count(
-    List<Flashcard> cards,
-    Map<int, String> status,
-    CardGroup g,
-  ) => cards.where((c) => of(c, status) == g).length;
+      List<Flashcard> cards,
+      Map<int, String> status,
+      CardGroup g,
+      ) => cards.where((c) => of(c, status) == g).length;
 }
 
 /// Shared theme lookup used by the study-set widgets.
@@ -152,9 +152,9 @@ class CardImage extends StatelessWidget {
         height: height,
         fit: fit,
         fadeInDuration: const Duration(milliseconds: 200),
-        placeholder: (_, __) =>
+        placeholder: (_, _) =>
             Container(width: width, height: height, color: soft),
-        errorWidget: (_, __, ___) => Container(
+        errorWidget: (_, _, _) => Container(
           width: width,
           height: height,
           color: soft,
@@ -178,11 +178,20 @@ class StudyMode {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// You've played this mode on this set (shows a green ✓).
+  final bool done;
+
+  /// Played once and you're not on Ilays Plus: shows a 🔒 and
+  /// [onTap] should open the Premium screen.
+  final bool locked;
+
   const StudyMode({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.done = false,
+    this.locked = false,
   });
 }
 
@@ -199,72 +208,239 @@ class ModeGroup extends StatelessWidget {
     final scheme = theme.colorScheme;
     final border = borderOf(theme);
     final subtext = subtextOf(theme);
+    final done = modes.where((m) => m.done).length;
+    final all = done == modes.length && modes.isNotEmpty;
 
     return Opacity(
       opacity: enabled ? 1 : 0.5,
-      child: Container(
-        decoration: BoxDecoration(
-          color: cardColorOf(theme),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            for (var i = 0; i < modes.length; i++) ...[
-              if (i > 0) Divider(height: 1, indent: 68, color: border),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: enabled ? modes[i].onTap : null,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: scheme.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            modes[i].icon,
-                            color: scheme.primary,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                modes[i].title,
-                                style: TextStyle(
-                                  color: scheme.onSurface,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                modes[i].subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: subtext, fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: subtext),
-                      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ---- "Study modes · 3 of 6 played" + progress ----
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Row(
+              children: [
+                Text(
+                  'Study modes',
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                if (done > 0)
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Text(
+                      all ? 'All played 🎉' : '$done of ${modes.length} played',
+                      key: ValueKey(done),
+                      style: TextStyle(
+                        color: masteredGreen,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                  ),
+              ],
+            ),
+          ),
+          if (done > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: done / modes.length),
+                  duration: const Duration(milliseconds: 500),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: 6,
+                    color: masteredGreen,
+                    backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
                   ),
                 ),
               ),
+            ),
+
+          // ---- Mode rows ----
+          Container(
+            decoration: BoxDecoration(
+              color: cardColorOf(theme),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < modes.length; i++) ...[
+                  if (i > 0) Divider(height: 1, indent: 70, color: border),
+                  _ModeRow(
+                    mode: modes[i],
+                    enabled: enabled,
+                    subtext: subtext,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One study mode row. Played: green icon tile with a ✓ badge,
+/// a "Played" chip and a "Play again" hint. Locked: 🔒 badge,
+/// a gold "PLUS" chip and an unlock hint.
+class _ModeRow extends StatelessWidget {
+  final StudyMode mode;
+  final bool enabled;
+  final Color subtext;
+
+  const _ModeRow({
+    required this.mode,
+    required this.enabled,
+    required this.subtext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final done = mode.done;
+    final locked = mode.locked;
+    final accent = locked
+        ? subtext
+        : done
+        ? masteredGreen
+        : scheme.primary;
+
+    return Material(
+      color: locked
+          ? scheme.onSurface.withValues(alpha: 0.03)
+          : done
+          ? masteredGreen.withValues(alpha: 0.04)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: enabled ? mode.onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          child: Row(
+            children: [
+              // Icon tile, with a ✓ badge once played
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(mode.icon, color: accent, size: 22),
+                    ),
+                    if (done || locked)
+                      Positioned(
+                        right: -4,
+                        bottom: -4,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 400),
+                          curve: Curves.elasticOut,
+                          builder: (_, v, child) =>
+                              Transform.scale(scale: v, child: child),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: locked ? starGold : masteredGreen,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Theme.of(context).cardColor,
+                                width: 2,
+                              ),
+                            ),
+                            child: Icon(
+                              locked ? Icons.lock_rounded : Icons.check_rounded,
+                              color: Colors.white,
+                              size: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            mode.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (done || locked) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: (locked ? starGold : masteredGreen)
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              locked ? 'PLUS' : 'PLAYED',
+                              style: TextStyle(
+                                color: locked ? starGold : masteredGreen,
+                                fontSize: 9,
+                                letterSpacing: 0.6,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      locked
+                          ? 'Played · Unlock unlimited plays with Plus'
+                          : mode.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: subtext, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              locked
+                  ? const Icon(Icons.lock_rounded, color: starGold, size: 20)
+                  : done
+                  ? Icon(Icons.replay_rounded, color: subtext, size: 20)
+                  : Icon(Icons.chevron_right_rounded, color: subtext),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -510,7 +686,7 @@ class ProgressCard extends StatelessWidget {
                         tween: Tween(begin: 0, end: pct),
                         duration: const Duration(milliseconds: 800),
                         curve: Curves.easeOutCubic,
-                        builder: (_, v, __) => CircularProgressIndicator(
+                        builder: (_, v, _) => CircularProgressIndicator(
                           value: v,
                           strokeWidth: 7,
                           strokeCap: StrokeCap.round,
@@ -658,7 +834,7 @@ class ProgressRow extends StatelessWidget {
                       tween: Tween(begin: 0, end: fraction),
                       duration: const Duration(milliseconds: 700),
                       curve: Curves.easeOutCubic,
-                      builder: (_, v, __) => LinearProgressIndicator(
+                      builder: (_, v, _) => LinearProgressIndicator(
                         value: v,
                         minHeight: 6,
                         color: color,
@@ -880,12 +1056,7 @@ class SetHeader extends StatelessWidget {
                   TopicChip(
                     topic: t,
                     compact: true,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PostsFeedScreen(initialTopic: t),
-                      ),
-                    ),
+                    onTap: () => AppRoutes.openPostsFeed(context, topic: t),
                   ),
               ],
             ),

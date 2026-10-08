@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/study_set.dart';
+import '../../widgets/ad_widgets.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -26,11 +27,15 @@ class SpeedRoundScreen extends StatefulWidget {
   final String title;
   final List<Flashcard> cards;
 
+  /// {cardId: answeredRight}, sent when you leave.
+  final void Function(Map<int, bool> results, bool finished)? onResults;
+
   const SpeedRoundScreen({
     super.key,
     required this.setId,
     required this.title,
     required this.cards,
+    this.onResults,
   });
 
   @override
@@ -66,6 +71,12 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   double _timeLeft = 0;
   Timer? _ticker;
 
+  /// Every answer across rounds (latest wins), reported on leave.
+  final Map<int, bool> _results = {};
+
+  /// The clock ran out at least once (backing out early doesn't count).
+  bool _completedOnce = false;
+
   int get _multiplier => min(1 + _streak ~/ 3, 4);
 
   String get _bestKey => '${widget.setId}-$_seconds';
@@ -80,6 +91,9 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    if (_results.isNotEmpty) {
+      widget.onResults?.call(Map.of(_results), _completedOnce);
+    }
     super.dispose();
   }
 
@@ -134,6 +148,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   Future<void> _pick(int i) async {
     if (_phase != _Phase.playing || _picked != null) return;
     final right = i == _q.answer;
+    _results[_q.card.id] = right;
 
     setState(() {
       _picked = i;
@@ -159,8 +174,10 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
     });
   }
 
-  void _finish() {
+  /// [early]: ended with Back before the clock ran out.
+  void _finish({bool early = false}) {
     if (_phase != _Phase.playing) return;
+    if (!early) _completedOnce = true;
     _ticker?.cancel();
     final best = _bestScore;
     _newBest = _score > 0 && (best == null || _score > best);
@@ -180,9 +197,11 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       canPop: _phase != _Phase.playing,
       onPopInvokedWithResult: (didPop, _) {
         // Back during a round: end it instead of leaving.
-        if (!didPop) _finish();
+        if (!didPop) _finish(early: true);
       },
       child: Scaffold(
+        // Banner on the results only, never while playing.
+        bottomNavigationBar: _phase == _Phase.done ? const BannerAdBox() : null,
         appBar: AppBar(
           title: Text(
             widget.title,
@@ -474,7 +493,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
           tween: Tween(begin: 0, end: _score.toDouble()),
           duration: const Duration(milliseconds: 900),
           curve: Curves.easeOutCubic,
-          builder: (_, v, __) => Text(
+          builder: (_, v, _) => Text(
             '${v.round()}',
             style: TextStyle(
               color: text,
