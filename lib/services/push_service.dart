@@ -31,6 +31,13 @@ class PushService {
   static final _local = FlutterLocalNotificationsPlugin();
 
   /// Must match the channel id the server sends (android.channel_id).
+  /// White-on-transparent "Q" (android/app/src/main/res/drawable-*).
+  /// Android paints it as a flat silhouette, so it must have no background.
+  static const _icon = '@drawable/ic_stat_icon_removebg_preview';
+
+  /// Brand blue for the icon circle in the notification shade.
+  static const _iconColor = Color(0xFF3B82F6);
+
   static const _channel = AndroidNotificationChannel(
     'ilays_default',
     'Activity',
@@ -76,7 +83,7 @@ class PushService {
 
     await _local.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings(_icon),
       ),
       // Tapped a notification we showed while the app was open.
       onDidReceiveNotificationResponse: (r) {
@@ -114,6 +121,8 @@ class PushService {
             channelDescription: _channel.description,
             importance: Importance.high,
             priority: Priority.high,
+            icon: _icon,
+            color: _iconColor,
           ),
         ),
         payload: jsonEncode(m.data),
@@ -214,6 +223,13 @@ class PushService {
           play: data['mode'] == 'speed_round' ? 'speed' : 'match',
         );
       }
+      return;
+    }
+
+    // Daily reminder -> the set it mentions (or just the app).
+    if (data['type'] == 'reminder') {
+      final setId = int.tryParse('${data['set_id'] ?? ''}');
+      if (setId != null) DeepLinkService.openSet(setId);
       return;
     }
 

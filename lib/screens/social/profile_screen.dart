@@ -25,7 +25,7 @@ class ProfileScreen extends StatelessWidget {
     final link = user.id > 0
         ? '${Constants.baseUrl}/u/${user.id}'
         : Constants.baseUrl;
-    final text = 'Study with me on Ilays! Check out my flashcard sets:\n$link';
+    final text = 'Study with me on ${Constants.appNameStill}! Check out my flashcard sets:\n$link';
 
     // iPad needs to know where the share popover should point.
     final box = buttonContext.findRenderObject() as RenderBox?;
@@ -37,7 +37,7 @@ class ProfileScreen extends StatelessWidget {
       await SharePlus.instance.share(
         ShareParams(
           text: text,
-          subject: '${user.name.isEmpty ? 'Me' : user.name} on Ilays',
+          subject: '${user.name.isEmpty ? 'Me' : user.name} on ${Constants.appNameStill}',
           sharePositionOrigin: origin,
         ),
       );

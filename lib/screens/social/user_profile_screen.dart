@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
 import '../../Utils/constants.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
@@ -92,6 +93,53 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     }
   }
 
+  /// Your own post: open the editor, swap in the saved version.
+  Future<void> _editPost(Post post, ValueChanged<Post?> update) async {
+    AppLogger.i('Opening editor for post ${post.id}', 'UserProfileScreen');
+    final updated = await AppRoutes.openCreatePost(context, post: post);
+    if (updated != null && mounted) update(updated);
+  }
+
+  /// Your own post: confirm, delete, drop it from the list.
+  Future<void> _deletePost(Post post, ValueChanged<Post?> update) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete post?'),
+        content: const Text("This can't be undone."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    AppLogger.i('Deleting post ${post.id}', 'UserProfileScreen');
+    try {
+      await ApiService().delete('posts/${post.id}', requireAuth: true);
+      if (!mounted) return;
+      update(null);
+      setState(() {
+        if (_postsCount != null && _postsCount! > 0) _postsCount = _postsCount! - 1;
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Post deleted')));
+    } catch (e) {
+      AppLogger.e('Delete post ${post.id} failed: $e', tag: 'UserProfileScreen');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Couldn't delete: $e")));
+    }
+  }
+
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _profileLink));
     if (!mounted) return;
@@ -110,8 +158,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
     final text = [
       _isMe
-          ? 'Check out my flashcard sets on Ilays!'
-          : 'Check out $name on Ilays!',
+          ? 'Check out my flashcard sets on ${Constants.appNameStill}!'
+          : 'Check out $name on ${Constants.appNameStill}!',
       if (sets > 0) '📚 $sets flashcard sets',
       _profileLink,
     ].join('\n');
@@ -127,7 +175,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       final result = await SharePlus.instance.share(
         ShareParams(
           text: text,
-          subject: '$name on Ilays',
+          subject: '$name on ${Constants.appNameStill}',
           sharePositionOrigin: origin,
         ),
       );
@@ -256,7 +304,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 emptyText: _isMe
                     ? 'Your flashcard sets will show up here'
                     : "This user hasn't shared any public sets",
-                itemBuilder: (s) => FeedSetCard(set: s, showAuthor: false),
+                itemBuilder: (s, _) => FeedSetCard(set: s, showAuthor: false),
               ),
             if (_postsOn)
               _UserList<Post>(
@@ -268,7 +316,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 emptyText: _isMe
                     ? 'Your posts will show up here'
                     : "This user hasn't shared any public posts",
-                itemBuilder: (p) => PostCard(post: p),
+                // Your own profile: the ⋮ menu gets Edit and Delete.
+                itemBuilder: (p, update) => PostCard(
+                  key: ValueKey(p.id),
+                  post: p,
+                  onEdit: _isMe ? () => _editPost(p, update) : null,
+                  onDelete: _isMe ? () => _deletePost(p, update) : null,
+                ),
               ),
           ],
         ),
@@ -547,7 +601,9 @@ class _UnderlineTabs extends StatelessWidget {
 class _UserList<T> extends StatefulWidget {
   final String endpoint;
   final T Function(Map<String, dynamic>) fromJson;
-  final Widget Function(T) itemBuilder;
+  /// Builds one row. Call `update(newItem)` to replace it, `update(null)`
+  /// to remove it.
+  final Widget Function(T item, ValueChanged<T?> update) itemBuilder;
   final IconData emptyIcon;
   final String emptyTitle;
   final String emptyText;
@@ -613,6 +669,20 @@ class _UserListState<T> extends State<_UserList<T>>
     }
   }
 
+  /// Replace (or with null, remove) one item in place.
+  void _update(T item, T? next) {
+    final i = _items.indexOf(item);
+    if (i < 0) return;
+    setState(() {
+      _items = [..._items];
+      if (next == null) {
+        _items.removeAt(i);
+      } else {
+        _items[i] = next;
+      }
+    });
+  }
+
   void _retry() {
     setState(() => _loading = true);
     _load();
@@ -662,7 +732,7 @@ class _UserListState<T> extends State<_UserList<T>>
             )
           else
             for (final item in _items) ...[
-              widget.itemBuilder(item),
+              widget.itemBuilder(item, (next) => _update(item, next)),
               const SizedBox(height: 12),
             ],
         ],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../models/app_notification.dart';
+import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
@@ -222,6 +223,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       AppRoutes.openAchievements(context, openKey: n.achievementKey);
       return;
     }
+    if (n.isReminder) {
+      // The set it talks about, or back home to pick something.
+      if (n.setId != null) {
+        DeepLinkService.openSet(n.setId!);
+      } else {
+        Navigator.of(context).maybePop();
+      }
+      return;
+    }
     if (n.postId != null) {
       AppRoutes.openPostDetail(context, n.postId!);
     }
@@ -365,8 +375,10 @@ class _NotificationTile extends StatelessWidget {
         theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
     final excerpt = (n.postExcerpt ?? '').trim();
 
-    if (n.isAchievement) {
-      final description = (n.achievementDescription ?? '').trim();
+    if (n.isSystem) {
+      final description = n.subtitle;
+      // Gold for badges, brand blue for reminders.
+      final ring = n.isReminder ? scheme.primary : const Color(0xFFFFC83D);
 
       return Material(
         color: n.read
@@ -385,14 +397,11 @@ class _NotificationTile extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFFFC83D).withValues(alpha: 0.18),
-                    border: Border.all(
-                      color: const Color(0xFFFFC83D),
-                      width: 2,
-                    ),
+                    color: ring.withValues(alpha: 0.18),
+                    border: Border.all(color: ring, width: 2),
                   ),
                   child: Text(
-                    n.achievementIcon ?? '🏆',
+                    n.bubble,
                     style: const TextStyle(fontSize: 22),
                   ),
                 ),
@@ -402,7 +411,7 @@ class _NotificationTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        n.action,
+                        n.headline,
                         style: TextStyle(
                           color: scheme.onSurface,
                           fontSize: 15,
@@ -411,7 +420,7 @@ class _NotificationTile extends StatelessWidget {
                         ),
                       ),
 
-                      // Subtitle: what the badge was for.
+                      // Subtitle: what the badge was for / the reminder.
                       if (description.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(

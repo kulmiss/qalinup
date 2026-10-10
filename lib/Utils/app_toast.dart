@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
+import 'constants.dart';
 
 /// App-wide toast helpers.
 ///
@@ -493,9 +494,9 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                   shaderCallback: (r) =>
                                       const LinearGradient(colors: _gold)
                                           .createShader(r),
-                                  child: const Text(
-                                    'Ilays Plus',
-                                    style: TextStyle(
+                                  child: Text(
+                                    '${Constants.appNameStill} Plus',
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 17,
                                       fontWeight: FontWeight.w900,

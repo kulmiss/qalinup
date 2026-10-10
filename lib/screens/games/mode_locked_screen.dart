@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../Providers/user_provider.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/constants.dart';
 
 const _navy = Color(0xFF0A092D);
 const _indigo = Color(0xFF6B78F2);
@@ -32,9 +33,9 @@ class ModeLockedScreen extends StatelessWidget {
       : "You've finished your free $modeTitle game.";
 
   String get _body => _isTest
-      ? 'Upgrade to Ilays Plus and get unlimited practice tests with '
+      ? 'Upgrade to ${Constants.appNameStill} Plus and get unlimited practice tests with '
             'this set.'
-      : 'Upgrade to Ilays Plus and play $modeTitle as much as you want '
+      : 'Upgrade to ${Constants.appNameStill} Plus and play $modeTitle as much as you want '
             'with this set.';
 
   /// Premium on top; when it closes, this screen closes too, so
@@ -136,7 +137,7 @@ class ModeLockedScreen extends StatelessWidget {
                           elevation: 0,
                         ),
                         child: Text(
-                          trial ? 'Start free trial' : 'Upgrade to Ilays Plus',
+                          trial ? 'Start free trial' : 'Upgrade to ${Constants.appNameStill} Plus',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,

@@ -385,7 +385,7 @@ class _MatchScreenState extends State<MatchScreen> {
 
   Future<void> _challenge() async {
     final text = [
-      '⚡ I matched "${widget.title}" in ${_fmt(_lastMs)} on Ilays.',
+      '⚡ I matched "${widget.title}" in ${_fmt(_lastMs)} on ${Constants.appNameStill}.',
       'Can you beat my time?',
       _challengeLink,
     ].join('\n');
@@ -393,7 +393,7 @@ class _MatchScreenState extends State<MatchScreen> {
     AppLogger.i('Challenge shared for set ${widget.setId}', _tag);
     try {
       await SharePlus.instance.share(
-        ShareParams(text: text, subject: 'Beat my Match time on Ilays'),
+        ShareParams(text: text, subject: 'Beat my Match time on ${Constants.appNameStill}'),
       );
     } catch (e) {
       AppLogger.e('Challenge share failed: $e', tag: _tag);

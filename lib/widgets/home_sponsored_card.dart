@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -93,7 +94,9 @@ class _SponsoredCardState extends State<SponsoredCard> {
                       radius: 18,
                       backgroundColor: _accent.withValues(alpha: 0.12),
                       backgroundImage:
-                      ad.logoUrl != null ? NetworkImage(ad.logoUrl!) : null,
+                      ad.logoUrl != null
+                          ? CachedNetworkImageProvider(ad.logoUrl!)
+                          : null,
                       child: ad.logoUrl == null
                           ? const Icon(Icons.campaign_rounded,
                           color: _accent, size: 20)
@@ -131,10 +134,16 @@ class _SponsoredCardState extends State<SponsoredCard> {
               if (ad.imageUrl != null)
                 AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Image.network(
-                    ad.imageUrl!,
+                  // Cached + decoded at screen width, so it doesn't stutter
+                  // the feed every time it scrolls into view.
+                  child: CachedNetworkImage(
+                    imageUrl: ad.imageUrl!,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
+                    memCacheWidth: 900,
+                    fadeInDuration: const Duration(milliseconds: 200),
+                    placeholder: (_, _) =>
+                        ColoredBox(color: _accent.withValues(alpha: 0.08)),
+                    errorWidget: (_, _, _) =>
                         ColoredBox(color: _accent.withValues(alpha: 0.08)),
                   ),
                 ),

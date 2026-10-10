@@ -6,6 +6,7 @@ import '../../Providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../services/api_service.dart';
+import '../../Utils/constants.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -364,7 +365,7 @@ class _WelcomePage extends StatelessWidget {
           const SizedBox(height: 36),
           Text(
             firstName.isEmpty
-                ? 'Welcome to Ilays 👋'
+                ? 'Welcome to ${Constants.appNameStill} 👋'
                 : 'Welcome, $firstName 👋',
             textAlign: TextAlign.center,
             style: TextStyle(

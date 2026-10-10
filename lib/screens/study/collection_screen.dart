@@ -87,6 +87,13 @@ String _dateLabel(DateTime? date) {
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key});
 
+  /// Bumped to make every Library tab reload quietly (keeps the list
+  /// on screen, swaps in the fresh data when it arrives).
+  static final ValueNotifier<int> refreshTick = ValueNotifier(0);
+
+  /// Reload all tabs: after creating/editing/studying, or opening Library.
+  static void refresh() => refreshTick.value++;
+
   @override
   State<CollectionScreen> createState() => _CollectionScreenState();
 }
@@ -274,6 +281,17 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
   void initState() {
     super.initState();
     _load();
+    CollectionScreen.refreshTick.addListener(_onRefresh);
+  }
+
+  @override
+  void dispose() {
+    CollectionScreen.refreshTick.removeListener(_onRefresh);
+    super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) _load(refresh: true);
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -322,12 +340,11 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     }
   }
 
-  /// Open a set; reload afterwards so what you just studied moves to the top.
+  /// Open a set (Library reloads when it closes, so it moves to the top).
   Future<void> _open(_RecentSet item) async {
     AppLogger.i('Opening recent set ${item.set.id}', _tag);
     // Your own set: no "report"/"save" buttons.
     await AppRoutes.openStudySet(context, item.set, canReport: !item.mine);
-    if (mounted) _load(refresh: true);
   }
 
   @override
@@ -430,6 +447,17 @@ class _StudySetsTabState extends State<_StudySetsTab>
   void initState() {
     super.initState();
     _load();
+    CollectionScreen.refreshTick.addListener(_onRefresh);
+  }
+
+  @override
+  void dispose() {
+    CollectionScreen.refreshTick.removeListener(_onRefresh);
+    super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) _load(refresh: true);
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -660,6 +688,17 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
   void initState() {
     super.initState();
     _load();
+    CollectionScreen.refreshTick.addListener(_onRefresh);
+  }
+
+  @override
+  void dispose() {
+    CollectionScreen.refreshTick.removeListener(_onRefresh);
+    super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) _load(refresh: true);
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -705,11 +744,10 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     }
   }
 
-  /// Open a set; reload afterwards in case it was unsaved there.
+  /// Open a set (Library reloads when it closes, in case it was unsaved).
   Future<void> _open(StudySet set) async {
     AppLogger.i('Opening saved set ${set.id}', _tag);
     await AppRoutes.openStudySet(context, set);
-    if (mounted) _load(refresh: true);
   }
 
   @override
@@ -802,6 +840,17 @@ class _PostsTabState extends State<_PostsTab>
   void initState() {
     super.initState();
     _load();
+    CollectionScreen.refreshTick.addListener(_onRefresh);
+  }
+
+  @override
+  void dispose() {
+    CollectionScreen.refreshTick.removeListener(_onRefresh);
+    super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) _load(refresh: true);
   }
 
   Future<void> _load({bool refresh = false}) async {

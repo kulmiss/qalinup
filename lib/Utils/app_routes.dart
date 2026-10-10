@@ -27,6 +27,7 @@ import '../screens/social/post_detail_screen.dart';
 import '../screens/social/posts_feed_screen.dart';
 import '../screens/social/profile_screen.dart';
 import '../screens/social/user_profile_screen.dart';
+import '../screens/study/collection_screen.dart';
 import '../screens/study/create_set_screen.dart';
 import '../screens/study/flashcards_study_screen.dart';
 import '../screens/study/set_cards_screen.dart';
@@ -394,7 +395,11 @@ class AppRoutes {
   /// New post (no [post]) or edit one. Returns the saved Post.
   static Future<Post?> openCreatePost(BuildContext context, {Post? post}) {
     if (!ConfigService.postsEnabled) return Future.value();
-    return _push<Post>(context, createPost, arguments: post);
+    return _push<Post>(
+      context,
+      createPost,
+      arguments: post,
+    ).whenComplete(CollectionScreen.refresh);
   }
 
   static Future<T?> openAchievements<T>(
@@ -436,12 +441,16 @@ class AppRoutes {
     context,
     studySetDetail,
     arguments: (set: set, canReport: canReport),
-  );
+  ).whenComplete(CollectionScreen.refresh); // progress / saved may change
 
   /// New set (no [set]) or edit one. Returns what the editor returns.
   static Future<Object?> openCreateSet(BuildContext context, {StudySet? set}) {
     if (!ConfigService.setsEnabled) return Future.value();
-    return _push<Object?>(context, createSet, arguments: set);
+    return _push<Object?>(
+      context,
+      createSet,
+      arguments: set,
+    ).whenComplete(CollectionScreen.refresh);
   }
 
   static Future<T?> openSetCards<T>(

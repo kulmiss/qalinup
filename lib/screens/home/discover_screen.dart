@@ -24,6 +24,7 @@ import '../../widgets/home_quick_match_card.dart';
 import '../../widgets/home_quick_quiz_card.dart';
 import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
+import '../../widgets/topic_picker.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -70,6 +71,7 @@ enum _Module {
   quiz,
   flashcards,
   // Browse rows.
+  forYou, // "Because you like <your top topic>"
   othersStudying,
   popularSets,
   creators,
@@ -184,10 +186,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// The module shown first, titled "Recommended for you".
   _Module? _firstModule;
 
-  /// What you study: topic slugs (onboarding picks + started sets) and
-  /// authors of your started sets.
+  /// What you like: topic slugs (from the server's interest ranking, plus
+  /// topics of your started sets) and authors of your started sets.
   Set<String> _interests = {};
   Set<int> _studiedAuthors = {};
+
+  /// Your favourite topics as chips under the greeting, best first.
+  List<Topic> _myTopics = [];
+
+  /// "Because you like <topic>" row.
+  Topic? _topTopic;
+  List<StudySet> _topTopicSets = [];
+
+  /// Days in a row you've studied (0 = none / broken).
+  int _streak = 0;
 
   /// Sponsored cards (from GET /home).
   List<SponsoredAd> _ads = [];
@@ -250,46 +262,45 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   int _topicHits(List<Topic> topics) =>
       topics.where((t) => _interests.contains(t.slug)).length;
 
-  /// Sets sharing your topics or authors first, with a bit of randomness.
-  List<StudySet> _rankSets(List<StudySet> sets, Random r) {
+  /// Keeps the server's "best for you" order but shuffles it lightly, so
+  /// a refresh feels fresh: items only swap with near neighbours.
+  static List<T> _jitter<T>(List<T> list, Random r) {
     final scored = [
-      for (final s in sets)
-        (
-          s,
-          _topicHits(s.topics) * 2 +
-              (_isMine(s.userId) ? 1.5 : 0) +
-              r.nextDouble() * 1.5,
-        ),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
+      for (var i = 0; i < list.length; i++) (list[i], i + r.nextDouble() * 2.5),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
     return [for (final e in scored) e.$1];
   }
 
-  /// Ranks a feed page for you, then spreads posts and sets so the same
-  /// kind never shows more than twice in a row (when possible).
+  static int _authorOf(FeedItem it) =>
+      it.type == 'post' ? it.post!.userId : it.set!.userId;
+
+  /// How much you'll like an item. The server's score (your topics,
+  /// authors you like, likes, freshness) when there is one; otherwise
+  /// the topics/authors we know about here.
+  double _scoreOf(FeedItem it) {
+    if (it.score > 0) return it.score;
+    final topics = it.type == 'post' ? it.post!.topics : it.set!.topics;
+    return _topicHits(topics) * 2.0 + (_isMine(_authorOf(it)) ? 1.5 : 0);
+  }
+
+  /// Ranks a feed page for you (best first, a little randomness), then
+  /// spreads it out: the same kind never 3 times in a row and the same
+  /// person never twice in a row (when possible).
   List<FeedItem> _rankFeed(List<FeedItem> items) {
     final scored = [
-      for (final it in items)
-        (
-          it,
-          (it.type == 'post'
-                  ? _topicHits(it.post!.topics) * 2 +
-                        (_isMine(it.post!.userId) ? 1.5 : 0)
-                  : _topicHits(it.set!.topics) * 2 +
-                        (_isMine(it.set!.userId) ? 1.5 : 0)) +
-              _rng.nextDouble() * 2,
-        ),
+      for (final it in items) (it, _scoreOf(it) + _rng.nextDouble() * 0.8),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
 
     final pool = [for (final e in scored) e.$1];
     final out = <FeedItem>[];
     while (pool.isNotEmpty) {
-      var k = 0;
       final n = out.length;
-      if (n >= 2 && out[n - 1].type == out[n - 2].type) {
-        final j = pool.indexWhere((x) => x.type != out.last.type);
-        if (j >= 0) k = j;
-      }
-      out.add(pool.removeAt(k));
+      final tooManyOfKind = n >= 2 && out[n - 1].type == out[n - 2].type;
+      bool ok(FeedItem x) =>
+          (n == 0 || _authorOf(x) != _authorOf(out.last)) &&
+          (!tooManyOfKind || x.type != out.last.type);
+      final j = pool.indexWhere(ok);
+      out.add(pool.removeAt(j >= 0 ? j : 0));
     }
     return out;
   }
@@ -310,7 +321,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _Module.popularSets,
       _Module.creators,
     ]..shuffle(r);
-    final modules = setsOn ? [games.first, ...rest] : <_Module>[];
+    // Your favourite topic comes early: right after the first game.
+    final modules = setsOn
+        ? [games.first, _Module.forYou, ...rest]
+        : <_Module>[];
     _firstModule = setsOn ? games.first : null;
     final gaps = [for (final _ in modules) 2 + r.nextInt(3)];
 
@@ -397,8 +411,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         .where((j) => j.started)
         .toList();
 
-    // Topics picked in onboarding (GET /home "my_topics"),
-    // plus topics of the sets you study.
+    // Your topics, best first (GET /home "my_topics": onboarding picks,
+    // what you study, save, like, search), plus your started sets' topics.
     final picked = data['my_topics'] is List
         ? (data['my_topics'] as List).map((e) => '$e')
         : const <String>[];
@@ -409,14 +423,33 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     };
     _studiedAuthors = {for (final j in jump) j.set.userId};
 
-    final studying = _rankSets(
+    // Rows come ranked for you; just a light shuffle on top.
+    final studying = _jitter(
       sets('others_studying'),
       r,
     ).take(_maxRowItems).toList();
-    final popular = _rankSets(
+    final popular = _jitter(
       sets('popular_sets'),
       r,
     ).take(_maxRowItems).toList();
+
+    final myTopics = raw('topics').map(Topic.fromJson).take(8).toList();
+    final top = data['top_topic'] is Map
+        ? Map<String, dynamic>.from(data['top_topic'] as Map)
+        : null;
+    final topTopic = top?['topic'] is Map
+        ? Topic.fromJson(Map<String, dynamic>.from(top!['topic'] as Map))
+        : null;
+    final topSets = topTopic == null
+        ? <StudySet>[]
+        : _jitter(
+            (top!['sets'] is List ? top['sets'] as List : const [])
+                .whereType<Map>()
+                .map((e) => StudySet.fromJson(Map<String, dynamic>.from(e)))
+                .toList(),
+            r,
+          ).take(_maxRowItems).toList();
+    final streak = int.tryParse('${data['streak'] ?? 0}') ?? 0;
     final creators =
         raw('creators')
             .map(
@@ -441,7 +474,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       'Home sections: jump ${jump.length}, '
       'studying ${studying.length}, popular ${popular.length}, '
       'creators ${creators.length}, quiz ${quiz?.set.id}, '
-      'ads ${ads.length}, interests ${_interests.length}',
+      'ads ${ads.length}, interests ${_interests.length}, '
+      'top topic ${topTopic?.slug}, streak $streak',
       _tag,
     );
 
@@ -453,6 +487,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _creators = creators;
       _quiz = quiz;
       _ads = ads;
+      _myTopics = myTopics;
+      _topTopic = topTopic;
+      _topTopicSets = topSets;
+      _streak = streak;
       _rebuildBlocks();
     });
 
@@ -564,6 +602,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final gen = ++_gen;
     _loadMoreFailed = false;
     if (refresh) {
+      HapticFeedback.selectionClick();
       _seed = DateTime.now().millisecondsSinceEpoch;
       _rng = Random(_seed);
     } else {
@@ -687,6 +726,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   void _openPostsFeed() => AppRoutes.openPostsFeed(context);
 
+  void _openTopic(Topic t) {
+    AppLogger.i('Opening topic ${t.slug} from home', _tag);
+    AppRoutes.openPostsFeed(context, topic: t);
+  }
+
   static String _greeting() {
     final h = DateTime.now().hour;
     if (h < 12) return 'Good morning';
@@ -700,9 +744,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final c = _HomeColors.of(context);
+    // Only the name matters here: other profile changes don't rebuild
+    // the whole feed.
     final firstName = context
-        .watch<UserProvider>()
-        .name
+        .select<UserProvider, String>((u) => u.name)
         .trim()
         .split(' ')
         .first;
@@ -777,6 +822,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Widget _feed(_HomeColors c, String firstName) {
     return RefreshIndicator(
       color: _accent,
+      // Spinner starts below the floating top bar, not behind it.
+      edgeOffset: widget.topInset,
       onRefresh: () => _load(refresh: true),
       child: ListView.builder(
         // ignore: deprecated_member_use
@@ -869,7 +916,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
               const SizedBox(height: 2),
               Text(
-                inProgress == 0
+                _streak > 0
+                    ? '🔥 $_streak-day streak. Keep it going!'
+                    : inProgress == 0
                     ? "Here's something good to study today"
                     : 'You have ${_plural(inProgress, 'set')} in progress',
                 style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
@@ -877,6 +926,23 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             ],
           ),
         ),
+        // Your favourite topics: one tap to everything in them.
+        if (_myTopics.isNotEmpty)
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              itemCount: _myTopics.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => TopicChip(
+                topic: _myTopics[i],
+                compact: true,
+                onTap: () => _openTopic(_myTopics[i]),
+              ),
+            ),
+          ),
         if (!ConfigService.setsEnabled)
           const SizedBox(height: 8)
         else if (_jumpBackIn.isNotEmpty) ...[
@@ -909,13 +975,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     const none = SizedBox.shrink();
     final isNew = _jumpBackIn.isEmpty;
 
-    Widget section(String title, Widget child) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [_SectionTitle(title, c), child],
-      ),
-    );
+    Widget section(String title, Widget child, {VoidCallback? onSeeAll}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SectionTitle(
+                title,
+                c,
+                actionLabel: onSeeAll == null ? null : 'See all',
+                onAction: onSeeAll,
+              ),
+              child,
+            ],
+          ),
+        );
 
     String titled(String fallback) =>
         m == _firstModule ? 'Recommended for you' : fallback;
@@ -968,6 +1043,25 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               onResults: _saveResults,
               onOpenSet: () => _openSet(d.set),
             ),
+          ),
+        );
+
+      case _Module.forYou:
+        final topic = _topTopic;
+        if (topic == null || _topTopicSets.isEmpty) return none;
+        return section(
+          'Because you like ${topic.name}',
+          onSeeAll: () => _openTopic(topic),
+          _Carousel(
+            height: 206,
+            children: [
+              for (final s in _topTopicSets)
+                _SetTile(
+                  set: s,
+                  onTap: () => _openSet(s),
+                  onAuthorTap: () => _openProfile(s.user, s.userId),
+                ),
+            ],
           ),
         );
 
@@ -1165,7 +1259,7 @@ class _SectionTitle extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  const _SectionTitle(this.title, this.c) : onAction = null, actionLabel = null;
+  const _SectionTitle(this.title, this.c, {this.actionLabel, this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -1187,6 +1281,7 @@ class _SectionTitle extends StatelessWidget {
           ),
           if (actionLabel != null)
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: onAction,
               child: Row(
                 children: [

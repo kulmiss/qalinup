@@ -156,7 +156,7 @@ class MyAppState extends State<MyApp> {
     return MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
       child: MaterialApp(
-        title: 'Ilays App',
+        title: '${Constants.appNameStill} App',
         debugShowCheckedModeBanner: false,
 
         // PUSH + deep links: open screens from anywhere.

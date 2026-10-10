@@ -195,7 +195,7 @@ class _PostCardState extends State<PostCard> {
 
     final text = [
       if (excerpt.isNotEmpty) '"$excerpt"',
-      '$name on Ilays',
+      '$name on ${Constants.appNameStill}',
       _shareUrl,
     ].join('\n');
 
@@ -210,7 +210,7 @@ class _PostCardState extends State<PostCard> {
       final result = await SharePlus.instance.share(
         ShareParams(
           text: text,
-          subject: '$name on Ilays',
+          subject: '$name on ${Constants.appNameStill}',
           sharePositionOrigin: origin,
         ),
       );
@@ -845,8 +845,15 @@ class UserAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: accent.withValues(alpha: 0.15),
+      // Decoded at the size it's drawn, not full size: keeps scrolling
+      // smooth with many avatars on screen.
       backgroundImage: u?.hasPhoto == true
-          ? CachedNetworkImageProvider(u!.photo!)
+          ? ResizeImage(
+              CachedNetworkImageProvider(u!.photo!),
+              width: (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              policy: ResizeImagePolicy.fit,
+            )
           : null,
       child: u?.hasPhoto == true
           ? null

@@ -317,14 +317,30 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              widget.game.set.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: c.text,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
+            // Tap the set name to open the full set.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onOpenSet,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.game.set.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: c.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: c.subtext,
+                    size: 20,
+                  ),
+                ],
               ),
             ),
           ),

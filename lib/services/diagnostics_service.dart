@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/log_buffer.dart';
 import 'device_info_service.dart';
+import '../Utils/constants.dart';
 
 /// Builds a diagnostics report the user chooses to send, so you can help
 /// them later. Nothing here runs in the background: it is only gathered
@@ -86,7 +87,7 @@ class DiagnosticsService {
     final device = report['device'] as Map;
     final state = report['state'] as Map;
     final b = StringBuffer()
-      ..writeln('=== Ilays diagnostics ===')
+      ..writeln('=== ${Constants.appNameStill} diagnostics ===')
       ..writeln('When: ${state['captured_at']}')
       ..writeln()
       ..writeln('App:    ${device['app_version']} (${device['build_number']})')

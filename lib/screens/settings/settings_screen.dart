@@ -7,6 +7,7 @@ import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../Providers/user_provider.dart';
@@ -144,7 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AppToast.info(
           context,
           'Notifications are blocked',
-          description: 'Allow notifications for Ilays in your phone settings.',
+          description: 'Allow notifications for ${Constants.appNameStill} in your phone settings.',
         );
       case PushToggleResult.failed:
         AppToast.info(
@@ -214,7 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         scheme: 'mailto',
         path: _supportEmail,
         queryParameters: {
-          'subject': 'Ilays support',
+          'subject': '${Constants.appNameStill} support',
           'body': '\n\n---\nApp: $_versionLabel\nAccount: ${user.email}',
         },
       ),
@@ -228,14 +229,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     SharePlus.instance.share(
       ShareParams(
         text:
-            'I study with Ilays: flashcards, quizzes and games for exams. '
+            'I study with ${Constants.appNameStill}: flashcards, quizzes and games for exams. '
             'Get it free: https://play.google.com/store/apps/details?id=$_packageName',
       ),
     );
   }
 
   void _copyVersion() {
-    Clipboard.setData(ClipboardData(text: 'Ilays $_versionLabel'));
+    Clipboard.setData(ClipboardData(text: '${Constants.appNameStill} $_versionLabel'));
     AppToast.info(context, 'Version copied', description: _versionLabel);
   }
 
@@ -280,18 +281,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _loggingOut = true);
 
     try {
-      await ApiService().delete('user', requireAuth: true);
+      // Can take a few seconds (pictures are removed too).
+      await ApiService().delete(
+        'user',
+        requireAuth: true,
+        timeout: const Duration(seconds: 45),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _loggingOut = false);
-      AppToast.info(
+      AppToast.error(
         context,
         "Couldn't delete your account",
-        description: e.toString(),
+        description: e is ApiException ? e.message : 'Please try again.',
       );
       return;
     }
 
+    // Account is gone: forget it on this phone too.
+    try {
+      await GoogleSignIn.instance.disconnect(); // next sign-in asks again
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in prefs.getKeys().where((k) => k.startsWith('draft_'))) {
+        await prefs.remove(key); // unsaved set drafts
+      }
+    } catch (_) {}
+
+    if (!mounted) return;
+    AppToast.success(
+      context,
+      'Account deleted',
+      description: 'Your account and everything in it are gone.',
+    );
     await _endSession();
   }
 
@@ -381,7 +404,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   icon: Icons.workspace_premium_outlined,
                   iconColor: const Color(0xFFE0A800),
-                  title: 'Ilays Plus',
+                  title: '${Constants.appNameStill} Plus',
                   subtitle: user.isPremium && user.premiumUntil != null
                       ? 'Active until ${_formatDate(user.premiumUntil!)}'
                       : 'Upgrade for unlimited learning',
@@ -479,14 +502,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildDivider(isDarkMode),
                 _SettingsTile(
                   icon: Icons.star_outline_rounded,
-                  title: 'Rate Ilays',
+                  title: 'Rate ${Constants.appNameStill}',
                   subtitle: 'Enjoying the app? Leave a review',
                   onTap: _rateApp,
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
                   icon: Icons.share_outlined,
-                  title: 'Share Ilays',
+                  title: 'Share ${Constants.appNameStill}',
                   subtitle: 'Invite your classmates',
                   onTap: _shareApp,
                 ),
@@ -504,7 +527,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   icon: Icons.description_outlined,
                   title: 'Terms of Service',
-                  subtitle: 'The rules for using Ilays',
+                  subtitle: 'The rules for using ${Constants.appNameStill}',
                   onTap: () => _openPage('terms', 'Terms of Service'),
                 ),
                 _buildDivider(isDarkMode),
@@ -787,7 +810,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         children: [
           Text(
             'This permanently deletes your profile, flashcard sets, posts, '
-            'progress and achievements. Any remaining Ilays Plus time is lost. '
+            'progress and achievements. Any remaining ${Constants.appNameStill} Plus time is lost. '
             'This cannot be undone.',
             style: TextStyle(color: text.withValues(alpha: 0.7), height: 1.4),
           ),

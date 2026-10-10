@@ -4,6 +4,7 @@ import 'package:ilays_flutter/Providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../Utils/app_routes.dart';
+import '../Utils/constants.dart';
 
 const _gold = Color(0xFFFFC83D);
 const _goldDeep = Color(0xFFB7791F); // readable gold on light backgrounds
@@ -184,7 +185,7 @@ class PlusMembershipSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ilays Plus',
+                      '${Constants.appNameStill} Plus',
                       style: TextStyle(
                         color: scheme.onSurface,
                         fontSize: 22,

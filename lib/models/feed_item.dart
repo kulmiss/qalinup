@@ -7,7 +7,11 @@ class FeedItem {
   final Post? post;
   final StudySet? set;
 
-  const FeedItem._(this.type, {this.post, this.set});
+  /// How much the server thinks you'll like it (your topics, authors you
+  /// like, likes, freshness). Higher = better; 0 from older servers.
+  final double score;
+
+  const FeedItem._(this.type, {this.post, this.set, this.score = 0});
 
   /// Stable key across both kinds (a post and a set can share an id).
   String get key => type == 'post' ? 'post-${post!.id}' : 'set-${set!.id}';
@@ -15,16 +19,19 @@ class FeedItem {
   /// Returns null for unknown types, so a future server type can't crash
   /// an older app.
   static FeedItem? fromJson(Map<String, dynamic> json) {
+    final score = double.tryParse('${json['score'] ?? 0}') ?? 0;
     switch (json['type']) {
       case 'post':
         return FeedItem._(
           'post',
           post: Post.fromJson(Map<String, dynamic>.from(json['post'])),
+          score: score,
         );
       case 'set':
         return FeedItem._(
           'set',
           set: StudySet.fromJson(Map<String, dynamic>.from(json['set'])),
+          score: score,
         );
       default:
         return null;

@@ -115,6 +115,8 @@ class _HomeScreenState extends State<HomeScreen>
     });
     _bar.animateTo(0, curve: Curves.easeOutCubic);
     _fade.forward(from: 0);
+    // Library: fetch the latest sets/posts each time it's opened.
+    if (index == 2) CollectionScreen.refresh();
   }
 
   // ---------------- Fade-stack (keeps state like IndexedStack) ----------------

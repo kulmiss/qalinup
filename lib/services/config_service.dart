@@ -132,6 +132,11 @@ class ConfigService {
     Constants.pvpPracticeReward = _configMap['pvp_bot_practice_reward'] ?? '0';
     Constants.appAccent = Utils.parseColor(hex);
     Constants.showAd = showAds;
+
+    // App name from the server's configs table ("app_name"); the .env
+    // APP_NAME stays as the fallback until configs have loaded.
+    final appName = _configMap['app_name']?.trim() ?? '';
+    if (appName.isNotEmpty) Constants.appNameStill = appName;
   }
 
   // =========================================================

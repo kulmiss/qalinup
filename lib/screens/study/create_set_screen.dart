@@ -101,7 +101,29 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     );
     item.termController.addListener(_scheduleDraftSave);
     item.definitionController.addListener(_scheduleDraftSave);
+    item.termController.addListener(_onTextChanged);
+    item.definitionController.addListener(_onTextChanged);
     return item;
+  }
+
+  /// Nothing typed, no topics, no images: the Clear button is hidden.
+  bool get _isBlank =>
+      _titleController.text.trim().isEmpty &&
+      _descriptionController.text.trim().isEmpty &&
+      _topics.isEmpty &&
+      _cards.every(
+        (c) =>
+            c.termController.text.trim().isEmpty &&
+            c.definitionController.text.trim().isEmpty &&
+            c.imagePath == null &&
+            !c.hasImage,
+      );
+
+  /// What the app bar last showed, so typing only rebuilds when it flips.
+  bool _shownBlank = true;
+
+  void _onTextChanged() {
+    if (mounted && _isBlank != _shownBlank) setState(() {});
   }
 
   @override
@@ -121,6 +143,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     // Listen after the initial text is in, so loading isn't a "change".
     _titleController.addListener(_scheduleDraftSave);
     _descriptionController.addListener(_scheduleDraftSave);
+    _titleController.addListener(_onTextChanged);
+    _descriptionController.addListener(_onTextChanged);
 
     if (set != null && set.flashcards.isEmpty) {
       // The list endpoint doesn't include cards — fetch them first.
@@ -788,6 +812,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     final bg = theme.scaffoldBackgroundColor;
     // Accent for headings/links; follows the theme now that the bar isn't blue.
     final accent = isDarkMode ? Colors.white70 : scheme.primary;
+    _shownBlank = _isBlank;
 
     return Scaffold(
       backgroundColor: bg,
@@ -796,12 +821,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         showBackButton: true,
         title: Text(_isEdit ? 'Edit Study Set' : 'Create Set'),
         trailing: [
-          AppBarCircularButton(
-            icon: Icons.cleaning_services_outlined,
-            iconSize: 20,
-            tooltip: 'Clear',
-            onPressed: _loadingCards ? null : _confirmClear,
-          ),
+          // Nothing to clear on an empty form.
+          if (!_shownBlank)
+            AppBarCircularButton(
+              icon: Icons.cleaning_services_outlined,
+              iconSize: 20,
+              tooltip: 'Clear',
+              onPressed: _loadingCards ? null : _confirmClear,
+            ),
           AppBarCircularButton(
             icon: Icons.settings_outlined,
             iconSize: 20,

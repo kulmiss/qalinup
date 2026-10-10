@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ilays_flutter/main.dart'; // Matches your package structure in main.dart
+import '../Utils/constants.dart';
 
 class ThemeBottomSheet {
   /// Helper to show the theme bottom sheet cleanly
@@ -78,7 +79,7 @@ class _ThemeBottomSheetContentState extends State<_ThemeBottomSheetContent> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Choose how Ilays looks on your device',
+                'Choose how ${Constants.appNameStill} looks on your device',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),

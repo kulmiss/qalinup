@@ -8,6 +8,7 @@ import '../../Utils/shared_prefs_keys.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/constants.dart';
 
 // import '../services/push_service.dart'; // uncomment if you have it
 
@@ -258,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 300),
                   child: Text(
-                    'Join millions of students using Ilays to learn faster and remember longer.',
+                    'Join millions of students using ${Constants.appNameStill} to learn faster and remember longer.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontSize: 15,

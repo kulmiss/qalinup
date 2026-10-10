@@ -249,7 +249,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   Future<void> _challenge() async {
     final text = [
       '⚡ I scored $_score points in a ${_label(_seconds)} Speed Round on '
-          '"${widget.title}" on Ilays.',
+          '"${widget.title}" on ${Constants.appNameStill}.',
       _myRank == null ? 'Can you beat me?' : "I'm #$_myRank. Can you beat me?",
       _challengeLink,
     ].join('\n');
@@ -257,7 +257,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
     AppLogger.i('Speed Round challenge shared for set ${widget.setId}', _tag);
     try {
       await SharePlus.instance.share(
-        ShareParams(text: text, subject: 'Beat my Speed Round score on Ilays'),
+        ShareParams(text: text, subject: 'Beat my Speed Round score on ${Constants.appNameStill}'),
       );
     } catch (e) {
       AppLogger.e('Challenge share failed: $e', tag: _tag);

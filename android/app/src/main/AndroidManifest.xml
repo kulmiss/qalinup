@@ -57,6 +57,18 @@
                     android:scheme="https" />
             </intent-filter>
         </activity>
+        <!-- Push notifications (sent by Firebase while the app is closed):
+             white-on-transparent icon + brand colour, not the launcher icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_icon_removebg_preview" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_color" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="ilays_default" />
+
         <!-- AdMob app id. This is Google's TEST id: replace it with your
              real one from AdMob (Apps > App settings) before release. -->
         <meta-data

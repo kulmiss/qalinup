@@ -214,7 +214,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final count = _cards.isNotEmpty ? _cards.length : set.flashcardsCount;
     final text = [
       '${set.title} · $count cards',
-      if (set.authorName != null) 'by ${set.authorName} on Ilays',
+      if (set.authorName != null) 'by ${set.authorName} on ${Constants.appNameStill}',
       _shareUrl,
     ].join('\n');
 

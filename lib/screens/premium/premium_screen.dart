@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../Providers/user_provider.dart';
 import '../../Utils/app_toast.dart';
 import '../../services/api_service.dart';
+import '../../Utils/constants.dart';
 
 // =====================================================================
 // Ilays Plus — Quizlet Plus–style paywall, paid with WAAFI
@@ -440,7 +441,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _LipButton(
-                          label: 'Get Ilays Plus',
+                          label: 'Get ${Constants.appNameStill} Plus',
                           busy: _busy,
                           onTap: _subscribe,
                         ),
@@ -1134,9 +1135,9 @@ class _Hero extends StatelessWidget {
                               color: _yellow,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Text(
-                              'Ilays Plus',
-                              style: TextStyle(
+                            child: Text(
+                              '${Constants.appNameStill} Plus',
+                              style: const TextStyle(
                                 color: _navy,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w900,

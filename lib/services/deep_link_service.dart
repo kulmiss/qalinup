@@ -51,12 +51,16 @@ class DeepLinkService {
   /// e.g. from a sponsored card. Returns false if it isn't ours.
   static bool openInApp(Uri uri) {
     final ours = Uri.tryParse(Constants.baseUrl)?.host;
-    if (ours == null || uri.host != ours || uri.pathSegments.length != 2) {
+    if (ours == null || uri.host != ours || _segments(uri).length != 2) {
       return false;
     }
     _onLink(uri);
     return true;
   }
+
+  /// Path parts without empty ones, so "/s/12/" and "//s/12" work too.
+  static List<String> _segments(Uri uri) =>
+      uri.pathSegments.where((s) => s.isNotEmpty).toList();
 
   static void _onLink(Uri uri) {
     AppLogger.i('Link received: $uri (ready: $_ready)', _tag);
@@ -69,9 +73,14 @@ class DeepLinkService {
 
   static void _open(Uri uri) {
     final ctx = rootNavigatorKey.currentContext;
-    if (ctx == null) return;
+    if (ctx == null) {
+      // No screen to open it on yet: try again once Home is up.
+      _ready = false;
+      _pending = uri;
+      return;
+    }
 
-    final seg = uri.pathSegments;
+    final seg = _segments(uri);
     final id = seg.length == 2 ? int.tryParse(seg[1]) : null;
 
     if (id != null) {

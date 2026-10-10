@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../Utils/constants.dart';
 
 class AppearanceBottomSheet extends StatefulWidget {
   final ThemeMode currentMode;
@@ -84,7 +85,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Choose how Ilays looks on your device',
+                'Choose how ${Constants.appNameStill} looks on your device',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
