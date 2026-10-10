@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../services/config_service.dart';
+
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../models/feed_item.dart';
@@ -73,7 +75,8 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
   Future<FeedPage> _fetch({String? before}) async {
     final params = <String>[
       // "All" = posts only; a topic = its posts and its sets.
-      'type=${_filter == null ? 'posts' : 'all'}',
+      // Posts turned off: sets only.
+      'type=${ConfigService.feedType ?? (_filter == null ? 'posts' : 'all')}',
       if (_filter != null) 'topic=${Uri.encodeQueryComponent(_filter!.slug)}',
       if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
     ];

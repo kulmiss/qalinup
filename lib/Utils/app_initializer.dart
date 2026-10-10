@@ -52,6 +52,20 @@ class _AppInitializerState extends State<AppInitializer> {
         return;
       }
 
+      // Fast path: user saved on this phone -> open Home right away and
+      // refresh the profile from the server in the background.
+      final user = context.read<UserProvider>();
+      await user.loadUserData();
+      if (!mounted) return;
+
+      if (user.isLoggedIn) {
+        AppLogger.i('Cached user found. Opening app, refreshing in background.', _tag);
+        OnboardingScreen.continueAfterLogin(context);
+        _refreshUserInBackground(user);
+        return;
+      }
+
+      // No saved user yet (first start after login/update): wait for it.
       AppLogger.i(
         'Valid token and Firebase user found. Fetching user profile...',
         _tag,
@@ -116,6 +130,30 @@ class _AppInitializerState extends State<AppInitializer> {
       }
 
       _navigateToLogin();
+    }
+  }
+
+  /// Updates premium/profile from the server without blocking the user.
+  /// Offline or slow network: they keep using the saved data.
+  /// Expired session (401): ApiService already sends them to Login.
+  static Future<void> _refreshUserInBackground(UserProvider user) async {
+    try {
+      final dynamic response = await ApiService().get(
+        'user/me',
+        forceRefresh: true,
+        requireAuth: true,
+      );
+      if (response is! Map) return;
+
+      final Map<String, dynamic> userData = response['data'] is Map
+          ? Map<String, dynamic>.from(response['data'])
+          : Map<String, dynamic>.from(response);
+
+      await user.setUserData(userData);
+      DeviceInfoService.sync();
+      AppLogger.i('User data refreshed in background.', _tag);
+    } catch (e) {
+      AppLogger.w('Background user refresh failed: $e', _tag);
     }
   }
 

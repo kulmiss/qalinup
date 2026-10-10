@@ -1,7 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-/// Gold frame around a premium user's profile picture: a slowly
-/// shimmering ring plus a small crown badge.
+/// Thin gold ring around a premium user's profile picture, with an
+/// optional small crown badge.
 ///
 /// Wrap any avatar with it. When [isPremium] is false it returns the
 /// avatar unchanged, so you can use it everywhere.
@@ -13,7 +15,7 @@ import 'package:flutter/material.dart';
 ///   child: myAvatar, // already 50x50
 /// )
 /// ```
-class PremiumAvatarFrame extends StatefulWidget {
+class PremiumAvatarFrame extends StatelessWidget {
   /// The avatar itself, sized [size] x [size].
   final Widget child;
 
@@ -25,7 +27,7 @@ class PremiumAvatarFrame extends StatefulWidget {
   /// Show the crown badge (hide it on very small avatars).
   final bool showBadge;
 
-  /// Rotate the ring's shine slowly.
+  /// Kept for older call sites; the ring no longer spins.
   final bool animate;
 
   const PremiumAvatarFrame({
@@ -34,58 +36,23 @@ class PremiumAvatarFrame extends StatefulWidget {
     required this.size,
     this.isPremium = true,
     this.showBadge = true,
-    this.animate = true,
+    this.animate = false,
   });
 
-  @override
-  State<PremiumAvatarFrame> createState() => _PremiumAvatarFrameState();
-}
-
-class _PremiumAvatarFrameState extends State<PremiumAvatarFrame>
-    with SingleTickerProviderStateMixin {
-  static const _gold = Color(0xFFFFB300);
-  static const _goldLight = Color(0xFFFFE082);
-  static const _goldDeep = Color(0xFFE08E00);
-
-  late final AnimationController _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _syncSpin();
-  }
-
-  @override
-  void didUpdateWidget(PremiumAvatarFrame old) {
-    super.didUpdateWidget(old);
-    _syncSpin();
-  }
-
-  void _syncSpin() {
-    final run = widget.isPremium && widget.animate;
-    if (run && !_spin.isAnimating) _spin.repeat();
-    if (!run && _spin.isAnimating) _spin.stop();
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
+  static const _gold = Color(0xFFFFC83D);
+  static const _goldDeep = Color(0xFFD99A1E);
+  static const _navy = Color(0xFF0A092D);
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.isPremium) return widget.child;
+    if (!isPremium) return child;
 
-    final s = widget.size;
-    final ring = (s * 0.07).clamp(2.0, 5.0); // gold ring thickness
-    final gap = (s * 0.04).clamp(1.5, 3.0); // space between ring and photo
+    final s = size;
+    final ring = (s * 0.045).clamp(1.5, 3.5); // ring thickness
+    final gap = (s * 0.035).clamp(1.5, 3.0); // clear space before the photo
     final outer = s + (ring + gap) * 2;
+    final badge = (s * 0.3).clamp(16.0, 26.0);
     final bg = Theme.of(context).scaffoldBackgroundColor;
-    final badge = (s * 0.36).clamp(16.0, 30.0);
 
     return SizedBox(
       width: outer,
@@ -94,46 +61,19 @@ class _PremiumAvatarFrameState extends State<PremiumAvatarFrame>
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          // Gold ring with a rotating shine.
-          RotationTransition(
-            turns: _spin,
-            child: Container(
-              width: outer,
-              height: outer,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: SweepGradient(
-                  colors: [
-                    _goldDeep,
-                    _gold,
-                    _goldLight,
-                    _gold,
-                    _goldDeep,
-                    _gold,
-                    _goldLight,
-                    _gold,
-                    _goldDeep,
-                  ],
-                ),
-              ),
-            ),
+          // Ring is painted as a stroke, so the gap stays see-through
+          // on any background.
+          CustomPaint(
+            size: Size.square(outer),
+            painter: _RingPainter(width: ring),
           ),
 
-          // Gap that separates the ring from the photo.
-          Container(
-            width: s + gap * 2,
-            height: s + gap * 2,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
-          ),
+          SizedBox(width: s, height: s, child: ClipOval(child: child)),
 
-          // The avatar.
-          SizedBox(width: s, height: s, child: ClipOval(child: widget.child)),
-
-          // Crown badge, bottom-right.
-          if (widget.showBadge)
+          if (showBadge)
             Positioned(
-              right: -badge * 0.12,
-              bottom: -badge * 0.12,
+              right: 0,
+              bottom: 0,
               child: Container(
                 width: badge,
                 height: badge,
@@ -144,8 +84,8 @@ class _PremiumAvatarFrameState extends State<PremiumAvatarFrame>
                 ),
                 child: Icon(
                   Icons.workspace_premium_rounded,
-                  size: badge * 0.62,
-                  color: Colors.white,
+                  size: badge * 0.6,
+                  color: _navy,
                 ),
               ),
             ),
@@ -153,4 +93,37 @@ class _PremiumAvatarFrameState extends State<PremiumAvatarFrame>
       ),
     );
   }
+}
+
+class _RingPainter extends CustomPainter {
+  final double width;
+
+  _RingPainter({required this.width});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..shader = const SweepGradient(
+        startAngle: 0,
+        endAngle: math.pi * 2,
+        transform: GradientRotation(-math.pi / 4),
+        colors: [
+          PremiumAvatarFrame._gold,
+          PremiumAvatarFrame._goldDeep,
+          PremiumAvatarFrame._gold,
+        ],
+      ).createShader(rect);
+
+    canvas.drawCircle(
+      rect.center,
+      (size.shortestSide - width) / 2,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.width != width;
 }

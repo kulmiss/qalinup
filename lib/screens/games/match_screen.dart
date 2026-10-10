@@ -821,10 +821,9 @@ class _ScoreRow extends StatelessWidget {
           UserAvatar(user: score.user, radius: 15),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: NameWithTick(
               me ? 'You' : score.user.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              isPremium: score.user.isPremium,
               style: TextStyle(
                 color: me ? scheme.primary : scheme.onSurface,
                 fontWeight: me ? FontWeight.w800 : FontWeight.w600,

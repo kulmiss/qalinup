@@ -6,6 +6,9 @@ import '../../widgets/study_set_widgets.dart';
 
 const _wrongRed = Color(0xFFE5484D);
 
+/// Hard cap on questions per test, whatever the set size.
+const kMaxTestQuestions = 30;
+
 /// Question types you can turn on in Test options.
 enum QType {
   multipleChoice(
@@ -61,12 +64,13 @@ class TestOptionsScreen extends StatefulWidget {
 
 class _TestOptionsScreenState extends State<TestOptionsScreen> {
   late final Set<QType> _types = {...widget.current.types};
-  late int _count = (widget.current.count ?? widget.maxQuestions).clamp(
-    1,
-    widget.maxQuestions,
-  );
+  late int _count = (widget.current.count ?? _max).clamp(1, _max);
 
-  int get _max => widget.maxQuestions;
+  /// Set size, capped at [kMaxTestQuestions].
+  int get _max => widget.maxQuestions.clamp(1, kMaxTestQuestions);
+
+  /// True when the cap leaves some cards out.
+  bool get _capped => widget.maxQuestions > kMaxTestQuestions;
 
   /// Quick picks shown as chips (only the ones that fit this set).
   List<int> get _presets =>
@@ -85,7 +89,10 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
   void _startTest() {
     Navigator.pop(
       context,
-      TestSettings(types: _types, count: _count == _max ? null : _count),
+      TestSettings(
+        types: _types,
+        count: _count == _max && !_capped ? null : _count,
+      ),
     );
   }
 
@@ -157,7 +164,9 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                       ),
                                     ),
                                     Text(
-                                      'max $_max',
+                                      _capped
+                                          ? 'max $_max per test'
+                                          : 'max $_max',
                                       style: TextStyle(
                                         color: subtext,
                                         fontSize: 13,
@@ -209,7 +218,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                   const SizedBox(width: 8),
                                 Expanded(
                                   child: _CountChip(
-                                    label: n == _max ? 'All' : '$n',
+                                    label: n == _max && !_capped ? 'All' : '$n',
                                     selected: _count == n,
                                     onTap: () => _setCount(n),
                                   ),

@@ -8,6 +8,7 @@ import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
 
+  int _id = 0;
   String _name = '';
   String _email = '';
   String _uid = '';
@@ -29,6 +30,9 @@ class UserProvider extends ChangeNotifier {
   String _goal = '';
 
   // Getters
+  /// Database id (used for the /u/{id} profile link). 0 = unknown.
+  int get id => _id;
+
   String get name => _name;
 
   String get email => _email;
@@ -69,6 +73,7 @@ class UserProvider extends ChangeNotifier {
   Future<void> loadUserData() async {
     await SharedPrefsManager.init();
 
+    _id = int.tryParse(SharedPrefsManager.getString(SharedPrefsKeys.userId)) ?? 0;
     _name = SharedPrefsManager.getString(SharedPrefsKeys.userName);
     _email = SharedPrefsManager.getString(SharedPrefsKeys.userEmail);
     _uid = SharedPrefsManager.getString(SharedPrefsKeys.userUid);
@@ -94,6 +99,7 @@ class UserProvider extends ChangeNotifier {
   Future<void> setUserData(Map<String, dynamic> userData) async {
     await SharedPrefsManager.init();
 
+    _id = int.tryParse(_clean(userData['id'])) ?? _id;
     _email = _clean(userData['email']);
     _name = _clean(userData['name']);
     _uid = _clean(userData['uid']);
@@ -103,6 +109,9 @@ class UserProvider extends ChangeNotifier {
     _status = _clean(userData['status']);
     _canChangeName = userData['can_change_name'] != false;
 
+    if (_id > 0) {
+      await SharedPrefsManager.saveString(SharedPrefsKeys.userId, '$_id');
+    }
     if (_email.isNotEmpty) {
       await SharedPrefsManager.saveString(SharedPrefsKeys.userEmail, _email);
     }
@@ -184,6 +193,13 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// New profile picture (DiceBear avatar URL).
+  Future<void> setPhoto(String photo) async {
+    _photo = photo;
+    await SharedPrefsManager.saveString(SharedPrefsKeys.userPhoto, photo);
+    notifyListeners();
+  }
+
   /// Save the new name after the one-time change; locks further changes.
   Future<void> setName(String name) async {
     _name = name;
@@ -196,6 +212,7 @@ class UserProvider extends ChangeNotifier {
   /// Logout: clears the token, the API cache and every user-scoped pref.
   /// Device settings (theme, language, cached config) are kept.
   Future<void> clearUserData() async {
+    _id = 0;
     _name = '';
     _email = '';
     _uid = '';

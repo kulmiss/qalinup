@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+export 'plus_tick.dart';
+
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
+import 'plus_tick.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
 
@@ -304,10 +307,9 @@ class _PostCardState extends State<PostCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              NameWithTick(
                                 name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                isPremium: post.user?.isPremium ?? false,
                                 style: TextStyle(
                                   color: c.text,
                                   fontWeight: FontWeight.w800,

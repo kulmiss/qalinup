@@ -64,6 +64,15 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+
+            // R8 was stripping WorkManager's database -> crash on launch.
+            // Shrinking off = safe. Rules file stays for if you turn it on.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

@@ -1025,10 +1025,9 @@ class SetHeader extends StatelessWidget {
                 UserAvatar(user: set.user, radius: 14),
                 const SizedBox(width: 8),
                 Flexible(
-                  child: Text(
+                  child: NameWithTick(
                     set.authorName ?? 'You',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    isPremium: set.user?.isPremium ?? false,
                     style: TextStyle(color: text, fontWeight: FontWeight.w800),
                   ),
                 ),

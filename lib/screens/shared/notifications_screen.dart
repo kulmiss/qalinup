@@ -364,6 +364,14 @@ class _NotificationTile extends StatelessWidget {
                             text: n.actor?.name ?? 'Someone',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
+                          if (n.actor?.isPremium ?? false)
+                            const WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: EdgeInsets.only(left: 4),
+                                child: PlusTick(size: 15),
+                              ),
+                            ),
                           TextSpan(text: ' ${n.action}'),
                         ],
                       ),

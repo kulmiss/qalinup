@@ -6,7 +6,6 @@ import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/home_top_nav_bar.dart';
-import '../../widgets/ad_widgets.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../study/collection_screen.dart';
 import 'discover_screen.dart';
@@ -191,16 +190,9 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ],
         ),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Banner above the tabs (free users only).
-            const BannerAdBox(),
-            HomeBottomNavBar(
-              currentIndex: _currentIndex,
-              onDestinationSelected: _onTabSelected,
-            ),
-          ],
+        bottomNavigationBar: HomeBottomNavBar(
+          currentIndex: _currentIndex,
+          onDestinationSelected: _onTabSelected,
         ),
       ),
     );

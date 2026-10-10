@@ -34,7 +34,8 @@ class AppOpenAdManager {
       onHide: () => _wentAway = DateTime.now(),
       onShow: _onBack,
     );
-    load();
+    // Load once AdMob has finished starting up.
+    AdService.init().then((_) => load());
   }
 
   static bool get _fresh =>

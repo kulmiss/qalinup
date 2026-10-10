@@ -10,6 +10,7 @@ import '../Utils/app_toast.dart';
 import '../Utils/nav.dart';
 import '../models/study_set.dart';
 import 'api_service.dart';
+import 'config_service.dart';
 
 /// Opens shared links inside the app:
 ///   https://ilays.kulmiss.com/p/{id}               -> post
@@ -63,7 +64,8 @@ class DeepLinkService {
 
     if (id != null) {
       switch (seg[0]) {
-        case 'p': // post
+        case 'p': // post (ignored while posts are turned off)
+          if (!ConfigService.postsEnabled) return;
           AppLogger.i('Opening post $id from link', _tag);
           AppRoutes.openPostDetail(ctx, id);
           return;
@@ -74,6 +76,7 @@ class DeepLinkService {
           return;
 
         case 's': // flashcard set (?play=match opens the game)
+          if (!ConfigService.setsEnabled) return; // sets turned off
           _openSet(id, playMatch: uri.queryParameters['play'] == 'match');
           return;
       }

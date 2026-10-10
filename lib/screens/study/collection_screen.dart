@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../services/config_service.dart';
+
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../models/post.dart';
@@ -94,11 +96,13 @@ class _CollectionScreenState extends State<CollectionScreen>
   static const _tag = 'CollectionScreen';
 
   late final TabController _tabs;
-  static const _tabLabels = [
-    'Recent',
-    'Saved',
-    'Your flashcards',
-    'Your posts',
+  /// Read once, so the tab count can't change while the screen is open.
+  final bool _postsOn = ConfigService.postsEnabled;
+  final bool _setsOn = ConfigService.setsEnabled;
+
+  late final List<String> _tabLabels = [
+    if (_setsOn) ...['Recent', 'Saved', 'Your flashcards'],
+    if (_postsOn) 'Your posts',
   ];
 
   @override
@@ -153,71 +157,78 @@ class _CollectionScreenState extends State<CollectionScreen>
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: SizedBox(
-              height: 42,
-              child: TabBar(
-                controller: _tabs,
-                // 4 tabs don't fit a phone width: scroll sideways.
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                // No sliding indicator — each tab draws its own border.
-                indicator: const BoxDecoration(),
-                labelPadding: EdgeInsets.zero,
-                dividerColor: Colors.transparent,
-                overlayColor: WidgetStateProperty.all(Colors.transparent),
-                labelColor: p.text,
-                unselectedLabelColor: p.subtext,
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                ),
-                tabs: [
-                  for (var i = 0; i < _tabLabels.length; i++)
-                    AnimatedBuilder(
-                      animation: anim,
-                      builder: (context, child) {
-                        // Switches instantly — no fading, no sliding.
-                        final selected = anim.value.round() == i;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: selected ? Colors.transparent : p.track,
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(
-                              color: selected
-                                  ? p.tabBorder
-                                  : Colors.transparent,
-                              width: 1.5,
+          // Sets and posts both turned off: nothing to list.
+          if (_tabLabels.isEmpty)
+            const Expanded(child: Center(child: Text('Nothing here yet')))
+          else ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: SizedBox(
+                height: 42,
+                child: TabBar(
+                  controller: _tabs,
+                  // 4 tabs don't fit a phone width: scroll sideways.
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  // No sliding indicator — each tab draws its own border.
+                  indicator: const BoxDecoration(),
+                  labelPadding: EdgeInsets.zero,
+                  dividerColor: Colors.transparent,
+                  overlayColor: WidgetStateProperty.all(Colors.transparent),
+                  labelColor: p.text,
+                  unselectedLabelColor: p.subtext,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                  tabs: [
+                    for (var i = 0; i < _tabLabels.length; i++)
+                      AnimatedBuilder(
+                        animation: anim,
+                        builder: (context, child) {
+                          // Switches instantly — no fading, no sliding.
+                          final selected = anim.value.round() == i;
+                          return Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selected ? Colors.transparent : p.track,
+                              borderRadius: BorderRadius.circular(30),
+                              border: Border.all(
+                                color: selected
+                                    ? p.tabBorder
+                                    : Colors.transparent,
+                                width: 1.5,
+                              ),
                             ),
-                          ),
-                          child: child,
-                        );
-                      },
-                      child: Text(_tabLabels[i]),
-                    ),
+                            child: child,
+                          );
+                        },
+                        child: Text(_tabLabels[i]),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  if (_setsOn) ...const [
+                    _RecentSetsTab(),
+                    _SavedSetsTab(),
+                    _StudySetsTab(),
+                  ],
+                  if (_postsOn) const _PostsTab(),
                 ],
               ),
             ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabs,
-              children: const [
-                _RecentSetsTab(),
-                _SavedSetsTab(),
-                _StudySetsTab(),
-                _PostsTab(),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );

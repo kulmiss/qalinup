@@ -29,8 +29,9 @@ class _BannerAdBoxState extends State<BannerAdBox> {
     }
   }
 
-  void _load() {
-    if (!AdService.adsEnabled) return;
+  Future<void> _load() async {
+    await AdService.init(); // wait for AdMob if it's still starting
+    if (!mounted || !AdService.adsEnabled) return;
     // Standard 320x50 banner: slim, so it never takes over the screen.
     _ad = BannerAd(
       adUnitId: AdService.bannerId,
@@ -102,8 +103,9 @@ class _NativeAdCardState extends State<NativeAdCard> {
     }
   }
 
-  void _load() {
-    if (!AdService.adsEnabled) return;
+  Future<void> _load() async {
+    await AdService.init(); // wait for AdMob if it's still starting
+    if (!mounted || !AdService.adsEnabled) return;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;

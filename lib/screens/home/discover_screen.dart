@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import '../../services/config_service.dart';
 import 'package:flutter/services.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart';
 import 'package:provider/provider.dart';
@@ -295,6 +297,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// ads sit halfway between them (free users only).
   void _rebuildBlocks() {
     final r = Random(_seed);
+    // Sets turned off: no games or set rows, just the feed (and ads).
+    final setsOn = ConfigService.setsEnabled;
     // A random game first, then the other games and rows shuffled.
     final games = [_Module.match, _Module.quiz, _Module.flashcards]..shuffle(r);
     final rest = [
@@ -303,8 +307,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _Module.popularSets,
       _Module.creators,
     ]..shuffle(r);
-    final modules = [games.first, ...rest];
-    _firstModule = games.first;
+    final modules = setsOn ? [games.first, ...rest] : <_Module>[];
+    _firstModule = setsOn ? games.first : null;
     final gaps = [for (final _ in modules) 2 + r.nextInt(3)];
 
     final blocks = <Object>[];
@@ -457,7 +461,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     });
 
     // New users have no started sets: build the games from popular ones.
-    if (games) {
+    if (games && ConfigService.setsEnabled) {
       final source = jump.isNotEmpty
           ? jump.map((j) => j.set).toList()
           : [...popular, ...studying];
@@ -547,9 +551,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   }
 
   Future<FeedPage> _fetchFeed({String? before}) async {
-    final endpoint = before == null
-        ? 'feed'
-        : 'feed?before=${Uri.encodeQueryComponent(before)}';
+    final params = [
+      if (ConfigService.feedType != null) 'type=${ConfigService.feedType}',
+      if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
+    ];
+    final endpoint = params.isEmpty ? 'feed' : 'feed?${params.join('&')}';
     final res = await ApiService().get(
       endpoint,
       requireAuth: true,
@@ -866,7 +872,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             ],
           ),
         ),
-        if (_jumpBackIn.isNotEmpty) ...[
+        if (!ConfigService.setsEnabled)
+          const SizedBox(height: 8)
+        else if (_jumpBackIn.isNotEmpty) ...[
           _SectionTitle('Jump back in', c),
           _Carousel(
             height: 252,
@@ -1076,23 +1084,25 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             'Pull down for a fresh mix',
             style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: _openPostsFeed,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _accent,
-              side: const BorderSide(color: _accent, width: 1.5),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          if (ConfigService.postsEnabled) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: _openPostsFeed,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _accent,
+                side: const BorderSide(color: _accent, width: 1.5),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.dynamic_feed_rounded),
+              label: const Text(
+                'Browse all posts',
+                style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
-            icon: const Icon(Icons.dynamic_feed_rounded),
-            label: const Text(
-              'Browse all posts',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -1807,12 +1817,11 @@ class _QuizletSetTile extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onAuthorTap,
-                    child: Text(
+                    child: NameWithTick(
                       author == null
                           ? '$cards cards'
                           : '$cards cards • by $author',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      isPremium: author != null && (set.user?.isPremium ?? false),
                       style: TextStyle(
                         color: c.subtext,
                         fontSize: 14,
@@ -1917,11 +1926,9 @@ class _CreatorTile extends StatelessWidget {
           children: [
             UserAvatar(user: creator.user, radius: 30),
             const SizedBox(height: 6),
-            Text(
+            NameWithTick(
               creator.user.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
+              isPremium: creator.user.isPremium,
               style: TextStyle(
                 color: c.text,
                 fontSize: 13,

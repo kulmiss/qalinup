@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/config_service.dart';
+
 import '../models/post.dart';
 import '../models/study_set.dart';
 import '../models/topic.dart';
@@ -329,7 +331,7 @@ class AppRoutes {
   );
 
   /// Pushes a named route and casts its result. (The routes are built
-  /// as MaterialPageRoute<dynamic>, so pushNamed<SomeType> directly
+  /// as `MaterialPageRoute<dynamic>`, so `pushNamed<SomeType>` directly
   /// would throw a type error.)
   static Future<T?> _push<T>(
     BuildContext context,
@@ -383,12 +385,17 @@ class AppRoutes {
   static Future<T?> openPostDetail<T>(BuildContext context, int postId) =>
       _push<T>(context, postDetail, arguments: postId);
 
-  static Future<T?> openPostsFeed<T>(BuildContext context, {Topic? topic}) =>
-      _push<T>(context, postsFeed, arguments: topic);
+  /// With posts turned off, only a topic page opens (its sets only).
+  static Future<T?> openPostsFeed<T>(BuildContext context, {Topic? topic}) {
+    if (topic == null && !ConfigService.postsEnabled) return Future.value();
+    return _push<T>(context, postsFeed, arguments: topic);
+  }
 
   /// New post (no [post]) or edit one. Returns the saved Post.
-  static Future<Post?> openCreatePost(BuildContext context, {Post? post}) =>
-      _push<Post>(context, createPost, arguments: post);
+  static Future<Post?> openCreatePost(BuildContext context, {Post? post}) {
+    if (!ConfigService.postsEnabled) return Future.value();
+    return _push<Post>(context, createPost, arguments: post);
+  }
 
   static Future<T?> openAchievements<T>(
     BuildContext context, {
@@ -432,8 +439,10 @@ class AppRoutes {
   );
 
   /// New set (no [set]) or edit one. Returns what the editor returns.
-  static Future<Object?> openCreateSet(BuildContext context, {StudySet? set}) =>
-      _push<Object?>(context, createSet, arguments: set);
+  static Future<Object?> openCreateSet(BuildContext context, {StudySet? set}) {
+    if (!ConfigService.setsEnabled) return Future.value();
+    return _push<Object?>(context, createSet, arguments: set);
+  }
 
   static Future<T?> openSetCards<T>(
     BuildContext context, {

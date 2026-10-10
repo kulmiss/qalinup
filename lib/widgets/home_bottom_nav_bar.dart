@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
+import '../services/config_service.dart';
 
 /// Quizlet-style bottom navigation: flat, thin top border, icon + small
 /// label, brand blue when selected (white in dark mode), grey otherwise.
@@ -20,6 +21,19 @@ class HomeBottomNavBar extends StatelessWidget {
 
   /// Public so other screens (e.g. the library's +) open the same sheet.
   static void showCreateSheet(BuildContext context) {
+    // Only one thing can be made: open it straight away, no sheet.
+    final posts = ConfigService.postsEnabled;
+    final sets = ConfigService.setsEnabled;
+    if (!posts && !sets) return;
+    if (!posts) {
+      AppRoutes.openCreateSet(context);
+      return;
+    }
+    if (!sets) {
+      AppRoutes.openCreatePost(context);
+      return;
+    }
+
     final theme = Theme.of(context);
 
     showModalBottomSheet(

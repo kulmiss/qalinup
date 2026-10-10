@@ -136,10 +136,9 @@ class FeedSetCard extends StatelessWidget {
                       UserAvatar(user: set.user, radius: 13),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
+                        child: NameWithTick(
                           set.authorName ?? 'Unknown',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          isPremium: set.user?.isPremium ?? false,
                           style: TextStyle(
                             color: text,
                             fontSize: 14.5,

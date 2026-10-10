@@ -124,7 +124,9 @@ class _TestScreenState extends State<TestScreen> {
     final types = _settings.types.toList();
     final cards = ([
       ...widget.cards,
-    ]..shuffle()).take(_settings.count ?? widget.cards.length).toList();
+    ]..shuffle()).take(
+      math.min(_settings.count ?? widget.cards.length, kMaxTestQuestions),
+    ).toList();
     final rnd = math.Random();
 
     _qs = [

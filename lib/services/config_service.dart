@@ -33,8 +33,18 @@ class ConfigService {
 
     loadFromCache();
 
+    // Have a cached copy: start with it and refresh in the background,
+    // so a slow network never holds up app start.
+    if (_configMap.isNotEmpty) {
+      _initialized = true;
+      fetchConfigList();
+      AppLogger.i("ConfigService ready (cache, refreshing)", _tag);
+      return;
+    }
+
+    // First launch (no cache yet): wait, but not forever.
     try {
-      await fetchConfigList();
+      await fetchConfigList().timeout(const Duration(seconds: 6));
       _initialized = true;
 
       AppLogger.i("ConfigService ready", _tag);
@@ -141,6 +151,21 @@ class ConfigService {
   static bool getBool(String key) {
     final value = getValue(key);
     return value == '1' || value?.toLowerCase() == 'true';
+  }
+
+  /// Posts on/off, from the `posts_enabled` row in Laravel configs.
+  /// Missing row = on, so nothing changes until you add it.
+  static bool get postsEnabled =>
+      getValue('posts_enabled') == null || getBool('posts_enabled');
+
+  /// Flashcard sets on/off, from the `sets_enabled` row. Missing row = on.
+  static bool get setsEnabled =>
+      getValue('sets_enabled') == null || getBool('sets_enabled');
+
+  /// Feed `type` for what's turned on (null = posts and sets).
+  static String? get feedType {
+    if (postsEnabled && setsEnabled) return null;
+    return postsEnabled ? 'posts' : 'sets';
   }
 
   static int getInt(String key, {int defaultValue = 0}) {

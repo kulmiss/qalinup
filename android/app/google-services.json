@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "1013560111866-o7bmviq7aun3mj9aq220o91l8v9arf6i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kulmis.ilays",
+            "certificate_hash": "b35b6745154b3d348955a3cdfd746995f49ea12a"
+          }
+        },
+        {
           "client_id": "1013560111866-t89redu7errebe8nt5kms3qq86ld0sg7.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

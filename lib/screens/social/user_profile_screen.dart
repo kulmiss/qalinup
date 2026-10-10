@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../services/config_service.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -29,6 +31,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   static const _tag = 'UserProfileScreen';
 
   late final TabController _tabs;
+
+  /// Read once, so the tab count can't change while the screen is open.
+  final bool _postsOn = ConfigService.postsEnabled;
+  final bool _setsOn = ConfigService.setsEnabled;
   final _scroll = ScrollController();
 
   UserSummary? _user;
@@ -43,7 +49,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   void initState() {
     super.initState();
     _user = widget.initialUser;
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(
+      length: (_setsOn ? 1 : 0) + (_postsOn ? 1 : 0),
+      vsync: this,
+    );
     _scroll.addListener(() {
       final show = _scroll.hasClients && _scroll.offset > 90;
       if (show != _showTitle) setState(() => _showTitle = show);
@@ -156,10 +165,9 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               UserAvatar(user: _user, radius: 14),
               const SizedBox(width: 10),
               Flexible(
-                child: Text(
+                child: NameWithTick(
                   _user?.name ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  isPremium: _user?.isPremium ?? false,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -216,47 +224,52 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               postsCount: _postsCount,
             ),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _PinnedTabs(
-              background: bg,
-              child: _UnderlineTabs(
-                controller: _tabs,
-                labels: [
-                  _setsCount == null
-                      ? 'Flashcard sets'
-                      : 'Flashcard sets ($_setsCount)',
-                  _postsCount == null ? 'Posts' : 'Posts ($_postsCount)',
-                ],
+          if (_tabs.length > 0)
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _PinnedTabs(
+                background: bg,
+                child: _UnderlineTabs(
+                  controller: _tabs,
+                  labels: [
+                    if (_setsOn)
+                      _setsCount == null
+                          ? 'Flashcard sets'
+                          : 'Flashcard sets ($_setsCount)',
+                    if (_postsOn)
+                      _postsCount == null ? 'Posts' : 'Posts ($_postsCount)',
+                  ],
+                ),
               ),
             ),
-          ),
         ],
         body: TabBarView(
           controller: _tabs,
           children: [
-            _UserList<StudySet>(
-              key: const PageStorageKey('profile-sets'),
-              endpoint: 'users/${widget.userId}/sets',
-              fromJson: StudySet.fromJson,
-              emptyIcon: Icons.style_outlined,
-              emptyTitle: _isMe ? "You haven't made any sets" : 'No sets yet',
-              emptyText: _isMe
-                  ? 'Your flashcard sets will show up here'
-                  : "This user hasn't shared any public sets",
-              itemBuilder: (s) => FeedSetCard(set: s, showAuthor: false),
-            ),
-            _UserList<Post>(
-              key: const PageStorageKey('profile-posts'),
-              endpoint: 'users/${widget.userId}/posts',
-              fromJson: Post.fromJson,
-              emptyIcon: Icons.article_outlined,
-              emptyTitle: _isMe ? "You haven't posted yet" : 'No posts yet',
-              emptyText: _isMe
-                  ? 'Your posts will show up here'
-                  : "This user hasn't shared any public posts",
-              itemBuilder: (p) => PostCard(post: p),
-            ),
+            if (_setsOn)
+              _UserList<StudySet>(
+                key: const PageStorageKey('profile-sets'),
+                endpoint: 'users/${widget.userId}/sets',
+                fromJson: StudySet.fromJson,
+                emptyIcon: Icons.style_outlined,
+                emptyTitle: _isMe ? "You haven't made any sets" : 'No sets yet',
+                emptyText: _isMe
+                    ? 'Your flashcard sets will show up here'
+                    : "This user hasn't shared any public sets",
+                itemBuilder: (s) => FeedSetCard(set: s, showAuthor: false),
+              ),
+            if (_postsOn)
+              _UserList<Post>(
+                key: const PageStorageKey('profile-posts'),
+                endpoint: 'users/${widget.userId}/posts',
+                fromJson: Post.fromJson,
+                emptyIcon: Icons.article_outlined,
+                emptyTitle: _isMe ? "You haven't posted yet" : 'No posts yet',
+                emptyText: _isMe
+                    ? 'Your posts will show up here'
+                    : "This user hasn't shared any public posts",
+                itemBuilder: (p) => PostCard(post: p),
+              ),
           ],
         ),
       ),
@@ -329,10 +342,10 @@ class _Header extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                           )
-                        : Text(
+                        : NameWithTick(
                             name,
+                            isPremium: user?.isPremium ?? false,
                             maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: scheme.onSurface,
                               fontSize: 22,
@@ -363,13 +376,16 @@ class _Header extends StatelessWidget {
           // Flat stat boxes
           Row(
             children: [
-              Expanded(
-                child: _StatBox(value: setsCount, label: 'Flashcard sets'),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StatBox(value: postsCount, label: 'Posts'),
-              ),
+              if (ConfigService.setsEnabled)
+                Expanded(
+                  child: _StatBox(value: setsCount, label: 'Flashcard sets'),
+                ),
+              if (ConfigService.postsEnabled) ...[
+                if (ConfigService.setsEnabled) const SizedBox(width: 12),
+                Expanded(
+                  child: _StatBox(value: postsCount, label: 'Posts'),
+                ),
+              ],
             ],
           ),
         ],

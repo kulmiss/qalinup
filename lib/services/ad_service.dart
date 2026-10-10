@@ -22,9 +22,13 @@ class AdService {
   static const _testAppOpen = 'ca-app-pub-3940256099942544/9257395921';
 
   static bool _ready = false;
+  static Future<void>? _initFuture;
 
-  /// Call once in main(), before runApp.
-  static Future<void> init() async {
+  /// Started once in main() (not awaited, so it never slows app start).
+  /// Ads `await AdService.init()` before loading -- same future every time.
+  static Future<void> init() => _initFuture ??= _init();
+
+  static Future<void> _init() async {
     try {
       await MobileAds.instance.initialize();
       _ready = true;

@@ -25,11 +25,38 @@ import 'firebase_options.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
+  // Everything here is independent, so run it all at the same time
+  // instead of one after another.
+  await Future.wait([
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]),
+    _initFirebase(),
+    _loadEnv(),
+    SharedPrefsManager.init(),
+    _initHive(),
   ]);
 
+  // Uses the cached config right away; refreshes from the server in the
+  // background (only waits for the network on the very first launch).
+  await ConfigService.init();
+
+  // AdMob starts in the background -- ads wait for it, the app doesn't.
+  AdService.init();
+
+  final initialTheme = _themeModeFromString(SharedPrefsManager.themeMode);
+
+  runApp(MyApp(initialThemeMode: initialTheme));
+
+  // Shared post links (/p/{id}) open in the app.
+  DeepLinkService.init();
+
+  // App open ads when coming back to the app (free users).
+  AppOpenAdManager.init();
+}
+
+Future<void> _initFirebase() async {
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -40,16 +67,18 @@ void main() async {
   } catch (e) {
     AppLogger.e("Firebase initialization failed: $e");
   }
+}
 
+Future<void> _loadEnv() async {
   try {
     await dotenv.load(fileName: ".env");
     AppLogger.i(".env loaded", "MAIN");
   } catch (e) {
     AppLogger.w("Warning: .env file could not be loaded: $e", "MAIN");
   }
+}
 
-  await SharedPrefsManager.init();
-
+Future<void> _initHive() async {
   try {
     await Hive.initFlutter();
 
@@ -65,21 +94,6 @@ void main() async {
   } catch (e) {
     AppLogger.e("Hive initialization failed: $e");
   }
-
-  await ConfigService.init();
-
-  // AdMob (free users only; Plus members never load ads).
-  await AdService.init();
-
-  final initialTheme = _themeModeFromString(SharedPrefsManager.themeMode);
-
-  runApp(MyApp(initialThemeMode: initialTheme));
-
-  // Shared post links (/p/{id}) open in the app.
-  DeepLinkService.init();
-
-  // App open ads when coming back to the app (free users).
-  AppOpenAdManager.init();
 }
 
 ThemeMode _themeModeFromString(String value) {

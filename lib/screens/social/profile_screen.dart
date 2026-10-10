@@ -1,16 +1,53 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:ilays_flutter/Utils/app_toast.dart';
+import 'package:ilays_flutter/Utils/constants.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/achievements_section.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
 import 'package:ilays_flutter/widgets/free_trial_button.dart';
+import 'package:ilays_flutter/widgets/plus_tick.dart';
+import 'package:ilays_flutter/widgets/avatar_picker_sheet.dart';
 import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
 import 'package:provider/provider.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  /// Opens the share sheet with the user's public profile link.
+  Future<void> _shareProfile(BuildContext buttonContext) async {
+    final user = buttonContext.read<UserProvider>();
+    final link = user.id > 0
+        ? '${Constants.baseUrl}/u/${user.id}'
+        : Constants.baseUrl;
+    final text = 'Study with me on Ilays! Check out my flashcard sets:\n$link';
+
+    // iPad needs to know where the share popover should point.
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          subject: '${user.name.isEmpty ? 'Me' : user.name} on Ilays',
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (_) {
+      // Fallback: copy the link.
+      await Clipboard.setData(ClipboardData(text: link));
+      if (buttonContext.mounted) {
+        AppToast.info(buttonContext, 'Link copied');
+      }
+    }
+  }
 
   Future<void> _openNotifications(BuildContext context) async {
     await AppRoutes.openNotifications(context);
@@ -26,7 +63,6 @@ class ProfileScreen extends StatelessWidget {
     final userProvider = context.watch<UserProvider>();
     final String photoUrl = userProvider.photo;
     final String name = userProvider.name;
-    final String email = userProvider.email;
     final bool isPremium = userProvider.isPremium;
 
     final avatar = Container(
@@ -77,8 +113,19 @@ class ProfileScreen extends StatelessWidget {
         customHeight: 70.0,
         showBackButton: true,
         title: const Text('Profile'),
-        // Premium users don't need the trial button.
-        trailing: [if (!isPremium) const FreeTrialButton()],
+        trailing: [
+          isPremium ? const PlusBadge() : const FreeTrialButton(),
+          const SizedBox(width: 6),
+          // Share profile with friends
+          Builder(
+            builder: (btnCtx) => AppBarCircularButton(
+              icon: Icons.ios_share_rounded,
+              iconSize: 20,
+              tooltip: 'Share profile',
+              onPressed: () => _shareProfile(btnCtx),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false, // app bar already handles the top inset
@@ -94,18 +141,50 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 10),
 
                     // 1. Profile picture (gold frame for premium)
-                    PremiumAvatarFrame(
-                      isPremium: isPremium,
-                      size: 90,
-                      child: avatar,
+                    // Tap to pick a new avatar.
+                    GestureDetector(
+                      onTap: () => AvatarPickerSheet.show(context),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          PremiumAvatarFrame(
+                            isPremium: isPremium,
+                            size: 90,
+                            showBadge: false,
+                            child: avatar,
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              width: 30,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: theme.scaffoldBackgroundColor,
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.edit_rounded,
+                                size: 15,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
                     const SizedBox(height: 16),
 
                     // 2. Name (if available)
                     if (name.isNotEmpty) ...[
-                      Text(
+                      NameWithTick(
                         name,
+                        isPremium: isPremium,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onSurface,
@@ -113,17 +192,6 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                     ],
-
-                    // 3. Email Address
-                    Text(
-                      email.isNotEmpty ? email : 'user@example.com',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
-                    ),
 
                     const SizedBox(height: 32),
                   ],

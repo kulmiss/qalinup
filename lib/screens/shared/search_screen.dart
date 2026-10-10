@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../services/config_service.dart';
+
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../models/post.dart';
@@ -32,11 +34,11 @@ class _SearchScreenState extends State<SearchScreen> {
   /// Topic chips shown in the "All" view.
   static const _topicPreview = 8;
 
-  static const _types = {
+  static Map<String, String> get _types => {
     'all': 'All',
     'topics': 'Topics',
-    'sets': 'Flashcard sets',
-    'posts': 'Posts',
+    if (ConfigService.setsEnabled) 'sets': 'Flashcard sets',
+    if (ConfigService.postsEnabled) 'posts': 'Posts',
     'users': 'People',
   };
 
@@ -81,10 +83,15 @@ class _SearchScreenState extends State<SearchScreen> {
     _searchController.addListener(_onTextChanged);
 
     TopicService.popular().then((list) {
-      if (mounted) setState(() => _popular = list);
+      if (mounted) setState(() => _popular = _topUsed(list));
     });
     AppLogger.i('Search opened', _tag);
   }
+
+  /// Only topics that have public posts or sets, most used first.
+  static List<Topic> _topUsed(List<Topic> list) =>
+      list.where((t) => t.usage > 0).toList()
+        ..sort((a, b) => b.usage.compareTo(a.usage));
 
   @override
   void dispose() {
@@ -174,7 +181,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _sets = sets;
         _posts = posts;
         _users = users;
-        _topics = topics;
+        _topics = _topUsed(topics);
       });
     } catch (e) {
       AppLogger.e('Search "$q" failed: $e', tag: _tag);
@@ -205,9 +212,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   static String _usage(Topic t) {
     final parts = [
-      if (t.postsCount > 0)
+      if (t.postsCount > 0 && ConfigService.postsEnabled)
         '${t.postsCount} ${t.postsCount == 1 ? 'post' : 'posts'}',
-      if (t.setsCount > 0)
+      if (t.setsCount > 0 && ConfigService.setsEnabled)
         '${t.setsCount} ${t.setsCount == 1 ? 'set' : 'sets'}',
     ];
     return parts.isEmpty ? 'Nothing yet' : parts.join(' · ');
@@ -575,10 +582,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       UserAvatar(user: u, radius: 20),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
+                        child: NameWithTick(
                           u.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          isPremium: u.isPremium,
                           style: TextStyle(
                             color: text,
                             fontSize: 15,
@@ -595,7 +601,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ],
 
         // Flashcard sets
-        if (_sets.isNotEmpty) ...[
+        if (_sets.isNotEmpty && ConfigService.setsEnabled) ...[
           if (showAll) header('Flashcard sets', 'sets', _sets.length),
           if (!showAll) const SizedBox(height: 12),
           for (final s in _sets)
@@ -609,7 +615,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ],
 
         // Posts
-        if (_posts.isNotEmpty) ...[
+        if (_posts.isNotEmpty && ConfigService.postsEnabled) ...[
           if (showAll) header('Posts', 'posts', _posts.length),
           if (!showAll) const SizedBox(height: 12),
           for (final p in _posts)

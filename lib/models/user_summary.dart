@@ -3,10 +3,14 @@ class UserSummary {
   final String name;
   final String? photo;
 
+  /// Ilays Plus member (shows the gold tick next to the name).
+  final bool isPremium;
+
   const UserSummary({
     required this.id,
     required this.name,
     this.photo,
+    this.isPremium = false,
   });
 
   /// First letter for the avatar fallback.
@@ -19,6 +23,7 @@ class UserSummary {
       id: json['id'] as int,
       name: (json['name'] as String?) ?? 'Unknown',
       photo: json['photo'] as String?,
+      isPremium: json['is_premium'] == true || json['is_premium'] == 1,
     );
   }
 }

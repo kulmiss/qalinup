@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart';
-import 'package:ilays_flutter/Utils/app_toast.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
 import 'package:ilays_flutter/widgets/free_trial_button.dart';
@@ -90,13 +89,11 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
       // No title needed
       title: null,
 
-      // 2. FREE TRIAL / PRO BADGE & PROFILE PICTURE ON THE FAR RIGHT
+      // 2. GET PLUS / PLUS BADGE & PROFILE PICTURE ON THE FAR RIGHT
       trailing: [
         isPremium
-            ? _ProBadge(
-          onTap: () => AppToast.premium(context, until: user.premiumUntil),
-        )
-            : FreeTrialButton(onTap: onFreeTrialTap, height: 50.0),
+            ? const PlusBadge()
+            : FreeTrialButton(onTap: onFreeTrialTap),
 
         const SizedBox(width: 8),
 
@@ -131,66 +128,4 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(70.0 + 16.0);
-}
-
-/// Gold gradient "PRO" pill shown instead of the Free trial button.
-class _ProBadge extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _ProBadge({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(38);
-
-    return Center(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFE082), Color(0xFFFFB300), Color(0xFFFF8F00)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFFB300).withValues(alpha: 0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: radius,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 20,
-                    color: Color(0xFF191C32),
-                  ),
-                  SizedBox(width: 4),
-                  Text(
-                    'PRO',
-                    style: TextStyle(
-                      color: Color(0xFF191C32),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
