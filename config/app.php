@@ -4,6 +4,9 @@ return [
 
     'play_store_url' => env('PLAY_STORE_URL', 'https://play.google.com/store'),
 
+    // Android app id: shared links' "Open in app" button and App Links.
+    'android_package' => env('ANDROID_PACKAGE', 'com.kulmis.ilays'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

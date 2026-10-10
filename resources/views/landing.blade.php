@@ -4,7 +4,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Ilays') }} – Study smarter</title>
+    <title>{{ $appName }} – Study smarter</title>
+    <meta name="description" content="Flashcards, quizzes and study games for your exams. Free.">
+
+    {{-- Rich previews when the website link is shared --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ $appName }}">
+    <meta property="og:title" content="{{ $appName }} – Study smarter">
+    <meta property="og:description" content="Flashcards, quizzes and study games for your exams. Free.">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:image" content="{{ \App\Support\ShareCards::appUrl() }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ \App\Support\ShareCards::appUrl() }}">
     <script>
         (function() {
             const saved = localStorage.getItem('theme');
@@ -470,11 +483,11 @@
 
     <header>
         <div class="wrap nav">
-            <a href="/" class="logo">Ilays</a>
+            <a href="/" class="logo">{{ $appName }}</a>
             <nav class="nav-links">
                 <a href="#features">Study tools</a>
                 <a href="#community">Community</a>
-                <a href="#plus">Ilays Plus</a>
+                <a href="#plus">{{ $appName }} Plus</a>
             </nav>
             <div class="search">
                 🔍 <input type="text" placeholder="Flashcard sets, subjects…" aria-label="Search">
@@ -493,7 +506,7 @@
                 <h1>What will you learn today?</h1>
                 <p>Make flashcard sets, practise anywhere, and learn together with other students — all in one app.</p>
                 <a href="#features" class="btn btn-primary btn-lg">Get the app</a>
-                <a href="#plus" class="sub-link">Discover Ilays Plus</a>
+                <a href="#plus" class="sub-link">Discover {{ $appName }} Plus</a>
             </div>
             <div class="tiles">
                 <a href="#features" class="tile t1">
@@ -513,7 +526,7 @@
                     <div class="art">🤝</div>
                 </a>
                 <a href="#plus" class="tile t5">
-                    <h3>Ilays Plus</h3>
+                    <h3>{{ $appName }} Plus</h3>
                     <div class="art">⭐</div>
                 </a>
             </div>
@@ -525,7 +538,7 @@
                 <div>
                     <div class="eyebrow">CREATE</div>
                     <h2>Your notes, turned into flashcards.</h2>
-                    <p>Add a term and its meaning, and Ilays turns it into a set you can flip through, shuffle and review again and again.</p>
+                    <p>Add a term and its meaning, and {{ $appName }} turns it into a set you can flip through, shuffle and review again and again.</p>
                     <a href="#" class="btn btn-primary btn-lg">Start a set</a>
                 </div>
                 <div class="visual">
@@ -573,13 +586,13 @@
             <div class="wrap">
                 <div>
                     <div class="eyebrow">GO FURTHER</div>
-                    <h2>Unlock more with Ilays Plus.</h2>
+                    <h2>Unlock more with {{ $appName }} Plus.</h2>
                     <p>Get extra features that help you study faster and prepare with confidence for your exams.</p>
                     <a href="#" class="btn btn-primary btn-lg">Learn about Plus</a>
                 </div>
                 <div class="visual">
                     <div class="plus-card">
-                        <h3>⭐ Ilays Plus</h3>
+                        <h3>⭐ {{ $appName }} Plus</h3>
                         <ul>
                             <li>✔ Unlimited sets</li>
                             <li>✔ Ad-free studying</li>
@@ -606,7 +619,7 @@
                     <ul>
                         <li><a href="#features">Flashcards</a></li>
                         <li><a href="#community">Feed</a></li>
-                        <li><a href="#plus">Ilays Plus</a></li>
+                        <li><a href="#plus">{{ $appName }} Plus</a></li>
                     </ul>
                 </div>
                 <div>
@@ -624,7 +637,7 @@
                 </div>
             </div>
             <div class="foot-bottom">
-                <span>© {{ date('Y') }} Kulmiss · Ilays</span>
+                <span>© {{ date('Y') }} Kulmiss · {{ $appName }}</span>
                 <span>Made for students</span>
             </div>
         </div>

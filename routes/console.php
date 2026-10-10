@@ -11,3 +11,11 @@ Artisan::command('inspire', function () {
 
 
 Schedule::command('flashcards:prune-images')->dailyAt('03:00');
+
+// Daily study reminder for people who haven't opened the app today.
+// Time is set in Nova (configs: daily_reminder_time), Somalia time.
+Schedule::command('reminders:daily')
+    ->dailyAt(rescue(fn () => \App\Models\Config::get('daily_reminder_time', '19:00'), '19:00', false) ?: '19:00')
+    ->timezone('Africa/Mogadishu')
+    ->withoutOverlapping()
+    ->runInBackground();

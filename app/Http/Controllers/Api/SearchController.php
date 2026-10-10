@@ -7,6 +7,7 @@ use App\Models\Config;
 use App\Models\Post;
 use App\Models\StudySet;
 use App\Models\User;
+use App\Services\InterestService;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -45,6 +46,9 @@ class SearchController extends Controller
             $type  = $request->query('type', 'all');
             $limit = (int) $request->query('limit', 20);
             $me    = $request->user()->id;
+
+            // What you search for shapes your Discover feed.
+            InterestService::logSearch($me, $q);
 
             // Escape LIKE wildcards so "%" or "_" in a search are literal.
             $like = '%' . addcslashes($q, '%_\\') . '%';

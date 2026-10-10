@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>@yield('title') – Ilays</title>
+    <title>@yield('title') – {{ $appName }}</title>
     <style>
         /*
          * Colours come from these variables. Inside the app, HtmlViewerPage
@@ -321,7 +321,7 @@
         @yield('content')
 
         <div class="foot">
-            © {{ date('Y') }} Kulmiss · Ilays<br>
+            © {{ date('Y') }} Kulmiss · {{ $appName }}<br>
             <a href="mailto:info@kulmiss.com">info@kulmiss.com</a>
         </div>
     </main>

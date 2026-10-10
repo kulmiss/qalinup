@@ -1,19 +1,27 @@
 <?php
 
 use App\Http\Controllers\PostShareController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\UserShareController;
 use App\Http\Controllers\SetShareController;
+use App\Http\Controllers\ShareImageController;
+use App\Http\Controllers\UserShareController;
+use Illuminate\Support\Facades\Route;
 
 // Landing page
 Route::view('/', 'landing');
 
-// Shared post links
+// Android App Links: proves the app owns this domain, so shared links
+// open straight in the app. Served from the project's .well-known
+// folder (the web root is /public, so Apache can't reach it directly).
+Route::get('/.well-known/assetlinks.json', fn() => response()->file(
+    base_path('.well-known/assetlinks.json'),
+    ['Content-Type' => 'application/json', 'Cache-Control' => 'public, max-age=3600'],
+));
+
+// Shared links (open in the app when it's installed)
 Route::get('/p/{id}', [PostShareController::class, 'show'])
     ->whereNumber('id')
     ->name('post.share');
 
-// Shared profile links
 Route::get('/u/{id}', [UserShareController::class, 'show'])
     ->whereNumber('id')
     ->name('user.share');
@@ -22,10 +30,15 @@ Route::get('/s/{id}', [SetShareController::class, 'show'])
     ->whereNumber('id')
     ->name('set.share');
 
+// Preview pictures for those links (og:image)
+Route::get('/og/app.jpg', [ShareImageController::class, 'app'])->name('og.app');
+Route::get('/og/{type}/{id}.jpg', [ShareImageController::class, 'show'])
+    ->whereIn('type', ['set', 'post', 'user'])
+    ->whereNumber('id')
+    ->name('og.show');
+
 // In-app pages (Settings → Help, Terms, Privacy)
 Route::view('/faq', 'pages.faq');
 Route::view('/terms', 'pages.terms');
 Route::view('/privacy', 'pages.privacy');
-Route::view('/delete-account', 'delete-account');
-
-
+Route::view('/delete-account', 'pages.delete-account');

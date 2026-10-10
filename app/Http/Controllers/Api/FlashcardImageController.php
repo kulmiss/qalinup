@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Config;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,12 +20,12 @@ class FlashcardImageController extends Controller
      */
     public function store(Request $request)
     {
-        // Images on cards are an Ilays Plus feature.
+        // Images on cards are a Plus feature.
         if (!$request->user()->is_premium) {
             return response()->json([
                 'success' => false,
                 'premium_required' => true,
-                'message' => 'Images on flashcards are an Ilays Plus feature.',
+                'message' => 'Images on flashcards are a ' . Config::appName() . ' Plus feature.',
             ], 403);
         }
 

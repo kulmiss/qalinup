@@ -14,9 +14,10 @@ class PushService
     /**
      * Send a push to every device of a user. Never throws — a failed push
      * must not break the request that triggered it.
-     * $data values must be strings (FCM rule).
+     * $data values must be strings (FCM rule). $image: optional picture
+     * URL shown big when the notification is expanded.
      */
-    public function toUser(int $userId, string $title, string $body, array $data = []): void
+    public function toUser(int $userId, string $title, string $body, array $data = [], ?string $image = null): void
     {
         $tokens = DeviceToken::where('user_id', $userId)->pluck('token')->all();
         if (!$tokens) {
@@ -26,7 +27,7 @@ class PushService
 
         try {
             $message = CloudMessage::new()
-                ->withNotification(Notification::create($title, $body))
+                ->withNotification(Notification::create($title, $body, $image))
                 ->withData(array_map('strval', $data))
                 ->withAndroidConfig(AndroidConfig::fromArray([
                     'priority'     => 'high',

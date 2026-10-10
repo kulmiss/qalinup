@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Help & FAQ – Ilays</title>
+    <title>Help & FAQ – {{ $appName }}</title>
     <style>
         body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.5; }
         details { border: 1px solid #ddd; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
@@ -26,13 +26,13 @@
     </details>
 
     <details>
-        <summary>What is Ilays Plus?</summary>
-        <div class="faq-content">Ilays Plus unlocks premium features for faster learning. You pay with WAAFI (EVC Plus, ZAAD or SAHAL). Each payment adds time on top of what you have left.</div>
+        <summary>What is {{ $appName }} Plus?</summary>
+        <div class="faq-content">{{ $appName }} Plus unlocks premium features for faster learning. You pay with mobile money (EVC Plus, ZAAD or SAHAL). Each payment adds time on top of what you have left.</div>
     </details>
 
     <details>
         <summary>Why can't I change my phone number?</summary>
-        <div class="faq-content">Your phone number is linked to your account for WAAFI payments, so it can be set only once. Contact us if you need help.</div>
+        <div class="faq-content">Your phone number is linked to your account for payments, so it can be set only once. Contact us if you need help.</div>
     </details>
 
     <details>

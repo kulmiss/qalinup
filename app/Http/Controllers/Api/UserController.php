@@ -3,9 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Flashcard;
+use App\Models\Post;
+use App\Models\PostImage;
+use App\Models\StudySet;
 use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\OnboardingController;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -33,6 +40,82 @@ class UserController extends Controller
                 'subscription' => $this->subscriptions->status($user),
                 'onboarding' => OnboardingController::payload($user),
             ],
+        ]);
+    }
+
+    /**
+     * DELETE /user — deletes the account and everything in it, for good.
+     *
+     * The database removes the rest through its foreign keys: sets, cards,
+     * posts, likes, progress, scores, achievements, notifications, devices,
+     * topics picked, searches. Uploaded pictures are removed from disk after.
+     */
+    public function destroy(Request $request)
+    {
+        $user = $request->user();
+        $id   = $user->id;
+
+        // Pictures to remove once the rows are gone (deleted ones too).
+        $postIds = Post::withTrashed()->where('user_id', $id)->pluck('id');
+        $setIds  = StudySet::withTrashed()->where('user_id', $id)->pluck('id');
+        $files = collect()
+            ->merge(PostImage::whereIn('post_id', $postIds)->pluck('path'))
+            ->merge(Post::withTrashed()->whereIn('id', $postIds)->pluck('image_path'))
+            ->merge(Flashcard::whereIn('study_set_id', $setIds)->pluck('image_path'))
+            ->push($user->photo)
+            // Full URLs (Google / DiceBear photos) aren't our files.
+            ->filter(fn($p) => $p && !str_starts_with($p, 'http'))
+            ->unique()
+            ->values();
+
+        try {
+            DB::transaction(function () use ($user, $id, $postIds, $setIds) {
+                // Reports about this user's posts and sets.
+                DB::table('reports')
+                    ->where(fn($q) => $q
+                        ->where(fn($w) => $w->where('reportable_type', (new Post)->getMorphClass())->whereIn('reportable_id', $postIds))
+                        ->orWhere(fn($w) => $w->where('reportable_type', (new StudySet)->getMorphClass())->whereIn('reportable_id', $setIds)))
+                    ->delete();
+
+                // Subscriptions point at payments, so they go first.
+                DB::table('subscriptions')->where('user_id', $id)->delete();
+                DB::table('payments')->where('user_id', $id)->delete();
+
+                $user->tokens()->delete(); // signed out on every phone
+                $user->delete();           // everything else follows
+            });
+        } catch (\Throwable $e) {
+            Log::error('[ACCOUNT] Delete failed', ['user_id' => $id, 'error' => $e->getMessage()]);
+
+            return response()->json([
+                'status'  => false,
+                'message' => "Couldn't delete your account. Please try again.",
+            ], 500);
+        }
+
+        // Files: never let a missing file fail the request.
+        rescue(fn() => Storage::disk('public')->delete($files->all()), null, false);
+
+        // Cached share pictures of the profile, posts and sets.
+        $og = array_merge(
+            glob(storage_path("app/og/user-{$id}-*.jpg")) ?: [],
+            ...$postIds->map(fn($p) => glob(storage_path("app/og/post-{$p}-*.jpg")) ?: [])->all(),
+            ...$setIds->map(fn($s) => glob(storage_path("app/og/set-{$s}-*.jpg")) ?: [])->all(),
+        );
+        foreach ($og as $file) {
+            @unlink($file);
+        }
+
+        Log::info('[ACCOUNT] Deleted', [
+            'user_id' => $id,
+            'posts'   => $postIds->count(),
+            'sets'    => $setIds->count(),
+            'files'   => $files->count(),
+        ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Your account has been deleted.',
         ]);
     }
 

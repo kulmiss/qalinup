@@ -8,11 +8,14 @@ use App\Models\FlashcardProgress;
 use App\Models\Post;
 use App\Models\SponsoredAd;
 use App\Models\StudySet;
+use App\Models\Topic;
 use App\Models\User;
+use App\Services\InterestService;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class FeedController extends Controller
@@ -29,6 +32,10 @@ class FeedController extends Controller
      * - With a topic: every PUBLIC post and set in that topic, yours included.
      *
      * Cursor-paged: pass the previous page's next_before to get older items.
+     *
+     * Every item has a "score" (higher = more your thing): your topics,
+     * authors you like, likes/size and freshness. The app sorts each page
+     * by it, so paging by date still works.
      */
     public function index(Request $request)
     {
@@ -105,6 +112,35 @@ class FeedController extends Controller
                 ->take($limit)
                 ->values();
 
+            // How much this user should like each item.
+            $interests = app(InterestService::class);
+            $myTopics  = $interests->topics($me);
+            $myAuthors = $interests->authors($me);
+            $items = $items->map(function ($it) use ($interests, $myTopics, $myAuthors) {
+                $m = $it['post'] ?? $it['set'];
+                $engage = $it['type'] === 'post'
+                    ? log1p($m->likes_count ?? 0) / 3
+                    : log1p($m->flashcards_count ?? 0) / 4;
+
+                $it['score'] = round(
+                    2.5 * $interests->topicMatch($m->topics, $myTopics)
+                        + 1.5 * $interests->authorMatch($m->user_id, $myAuthors)
+                        + 1.0 * min($engage, 1)
+                        + 1.5 * $this->freshness($it['created_at']),
+                    3
+                );
+
+                return $it;
+            });
+
+            // Opening a topic page counts as interest in it.
+            if ($topic && !$before) {
+                $topicId = Topic::where('slug', $topic)->value('id');
+                if ($topicId) {
+                    InterestService::logSearch($me, null, $topicId);
+                }
+            }
+
             $nextBefore = $items->count() === $limit
                 ? $items->last()['created_at']->toISOString()
                 : null;
@@ -129,9 +165,10 @@ class FeedController extends Controller
     }
 
     /**
-     * Home screen sections, in a stable order (no shuffling), so rows
-     * only change when the underlying data changes. Sponsored ads are
-     * the exception: the app mixes them into the feed itself.
+     * Home screen sections, ranked for this user (see InterestService):
+     * their topics and favourite authors first, then what's popular and
+     * fresh. No randomness here, so rows only change when the data does;
+     * the app adds a light shuffle on pull-to-refresh.
      * GET /api/v1/home
      */
     public function home(Request $request)
@@ -149,6 +186,10 @@ class FeedController extends Controller
                         'popular_sets'    => [],
                         'creators'        => [],
                         'quick_quiz'      => null,
+                        'my_topics'       => [],
+                        'topics'          => [],
+                        'top_topic'       => null,
+                        'streak'          => 0,
                         'sponsored'       => rescue(fn() => SponsoredAd::forHome(), collect(), false),
                     ],
                 ]);
@@ -181,31 +222,57 @@ class FeedController extends Controller
                 ->limit(6)
                 ->get();
 
-            // "What others are studying": most recently updated public sets
-            // from other people. id breaks ties so the order never flips.
-            $othersStudying = StudySet::fromVisibleAuthors()
-                ->where('visible_to', 'everyone')
-                ->where('user_id', '!=', $me)
-                ->with(self::AUTHOR)
-                ->withCount('flashcards')
+            // What this user likes (topics + authors), for ranking.
+            $interests = app(InterestService::class);
+            $myTopics  = $interests->topics($me);
+            $myAuthors = $interests->authors($me);
+            $likes = fn(StudySet $s) => 2.5 * $interests->topicMatch($s->topics, $myTopics)
+                + 1.5 * $interests->authorMatch($s->user_id, $myAuthors);
+
+            // "What others are studying": 30 freshest public sets from
+            // others, the 10 that suit you best (fresh ones still win ties).
+            $othersStudying = $this->publicSetsFromOthers($me)
                 ->orderByDesc('updated_at')
                 ->orderByDesc('id')
-                ->limit(10)
-                ->get();
+                ->limit(30)
+                ->get()
+                ->sortByDesc(fn($s) => $likes($s) + 1.5 * $this->freshness($s->updated_at))
+                ->take(10)
+                ->values();
 
-            // "Popular flashcard sets": biggest public sets from others
-            // (3+ cards), not already shown above.
-            $popularSets = StudySet::fromVisibleAuthors()
-                ->where('visible_to', 'everyone')
-                ->where('user_id', '!=', $me)
+            // "Popular flashcard sets": sets the most people studied in
+            // the last 30 days (3+ cards), not already shown above, with
+            // your topics pushed up.
+            $popularSets = $this->publicSetsFromOthers($me)
                 ->whereNotIn('id', $othersStudying->pluck('id'))
-                ->with(self::AUTHOR)
-                ->withCount('flashcards')
+                ->addSelect(['learners' => $this->learnersQuery()])
                 ->having('flashcards_count', '>=', 3)
+                ->orderByDesc('learners')
                 ->orderByDesc('flashcards_count')
                 ->orderByDesc('id')
-                ->limit(10)
-                ->get();
+                ->limit(30)
+                ->get()
+                ->sortByDesc(fn($s) => $likes($s) + log1p((int) $s->learners))
+                ->take(10)
+                ->values();
+
+            // "Because you like <topic>": your favourite topic that has
+            // at least 3 public sets from others.
+            $topTopics = $interests->topTopics($me);
+            $topTopic = null;
+            foreach ($topTopics->take(3) as $t) {
+                $inTopic = $this->publicSetsFromOthers($me)
+                    ->whereHas('topics', fn($q) => $q->where('topics.id', $t->id))
+                    ->addSelect(['learners' => $this->learnersQuery()])
+                    ->orderByDesc('learners')
+                    ->orderByDesc('updated_at')
+                    ->limit(10)
+                    ->get();
+                if ($inTopic->count() >= 3) {
+                    $topTopic = ['topic' => $t, 'sets' => $inTopic];
+                    break;
+                }
+            }
 
             // "Top creators": people with the most public sets. Same list
             // for everyone, so it's counted once every 10 minutes and
@@ -222,8 +289,9 @@ class FeedController extends Controller
                 ->take(10)
                 ->values();
 
-            // "Quick quiz": 3 multiple-choice questions from one public set.
-            $quickQuiz = $this->quickQuiz($me);
+            // "Quick quiz": 3 multiple-choice questions from one public set,
+            // from your topics when possible.
+            $quickQuiz = $this->quickQuiz($me, array_slice(array_keys($myTopics), 0, 5));
 
             // Sponsored cards: live ads only. A failure here must never
             // break the home screen, so it falls back to none.
@@ -240,6 +308,8 @@ class FeedController extends Controller
                 'popular_sets'    => $popularSets->count(),
                 'creators'        => $creators->count(),
                 'quick_quiz'      => $quickQuiz ? $quickQuiz['set']->id : null,
+                'top_topic'       => $topTopic ? $topTopic['topic']->slug : null,
+                'my_topics'       => count($myTopics),
                 'sponsored'       => $sponsored->count(),
             ]);
 
@@ -251,6 +321,12 @@ class FeedController extends Controller
                     'popular_sets'    => $popularSets,
                     'creators'        => $creators,
                     'quick_quiz'      => $quickQuiz,
+                    // Your topic slugs, best first (app ranks the feed with them).
+                    'my_topics'       => array_keys($myTopics),
+                    // Same, as chips: id, name, slug.
+                    'topics'          => $topTopics,
+                    'top_topic'       => $topTopic,
+                    'streak'          => $this->currentStreak($me),
                     'sponsored'       => $sponsored,
                 ],
             ]);
@@ -355,7 +431,7 @@ class FeedController extends Controller
      * Seeded by day + user, so the quiz stays the same all day for this
      * user (no reshuffling on refresh) and changes tomorrow.
      */
-    private function quickQuiz(int $me): ?array
+    private function quickQuiz(int $me, array $topicSlugs = []): ?array
     {
         $seed = crc32(now()->toDateString() . ':' . $me);
 
@@ -373,6 +449,17 @@ class FeedController extends Controller
 
         if ($candidates->isEmpty()) {
             return null;
+        }
+
+        // Prefer sets in your topics, if any qualify.
+        if ($topicSlugs) {
+            $mine = StudySet::whereIn('id', $candidates)
+                ->whereHas('topics', fn($q) => $q->whereIn('slug', $topicSlugs))
+                ->orderBy('id')
+                ->pluck('id');
+            if ($mine->isNotEmpty()) {
+                $candidates = $mine->values();
+            }
         }
 
         $set = StudySet::with(self::AUTHOR)
@@ -410,6 +497,72 @@ class FeedController extends Controller
             });
 
         return ['set' => $set, 'questions' => $questions];
+    }
+
+    /** Public sets from other (visible) people, with author + card count. */
+    private function publicSetsFromOthers(int $me)
+    {
+        return StudySet::fromVisibleAuthors()
+            ->select('study_sets.*')
+            ->where('visible_to', 'everyone')
+            ->where('user_id', '!=', $me)
+            ->with(self::AUTHOR)
+            ->withCount('flashcards');
+    }
+
+    /** Subquery: different people (not the owner) who studied the set in 30 days. */
+    private function learnersQuery()
+    {
+        return DB::table('study_sessions')
+            ->selectRaw('count(distinct study_sessions.user_id)')
+            ->whereColumn('study_sessions.study_set_id', 'study_sets.id')
+            ->whereColumn('study_sessions.user_id', '!=', 'study_sets.user_id')
+            ->where('study_sessions.created_at', '>=', now()->subDays(30));
+    }
+
+    /** 1 for brand new, 0.5 after 2 days, fading slowly after that. */
+    private function freshness($date): float
+    {
+        if (!$date) {
+            return 0;
+        }
+        $hours = abs(Carbon::parse($date)->diffInHours(now()));
+
+        return 1 / (1 + $hours / 48);
+    }
+
+    /**
+     * Days in a row you've studied, up to today or yesterday (your own
+     * dates, so it follows your timezone). 0 once a day is missed.
+     */
+    private function currentStreak(int $me): int
+    {
+        $days = DB::table('study_sessions')
+            ->where('user_id', $me)
+            ->where('created_at', '>=', now()->subDays(400))
+            ->distinct()
+            ->orderByDesc('local_date')
+            ->pluck('local_date');
+
+        if ($days->isEmpty()) {
+            return 0;
+        }
+
+        $expected = Carbon::parse($days->first())->startOfDay();
+        if ($expected->lt(now()->subDay()->startOfDay())) {
+            return 0; // last study day was before yesterday
+        }
+
+        $streak = 0;
+        foreach ($days as $day) {
+            if (!Carbon::parse($day)->isSameDay($expected)) {
+                break;
+            }
+            $streak++;
+            $expected = $expected->copy()->subDay();
+        }
+
+        return $streak;
     }
 
     /** posts_enabled config row; missing = on. */

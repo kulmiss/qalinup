@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Config;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\User;
@@ -123,7 +124,7 @@ class SubscriptionController extends Controller
             'amount' => $plan->price, // price from the server, never the app
         ]);
 
-        $result = $this->waafi->pay($phone, (float) $plan->price, 'Ilays Plus - ' . $plan->name);
+        $result = $this->waafi->pay($phone, (float) $plan->price, Config::appName() . ' Plus - ' . $plan->name);
 
         if (! $result['success']) {
             $payment->update([
@@ -153,7 +154,7 @@ class SubscriptionController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => 'Welcome to Ilays Plus!',
+            'message' => 'Welcome to ' . Config::appName() . ' Plus!',
             'data' => $this->subscriptions->status($user),
         ]);
     }
@@ -198,7 +199,7 @@ class SubscriptionController extends Controller
 
         $this->push->toUser(
             $user->id,
-            'Welcome to Ilays Plus! 🎉',
+            'Welcome to ' . Config::appName() . ' Plus! 🎉',
             "Your {$plan->name} plan is active" . ($until ? " until {$until}." : '.'),
             [
                 'type' => 'premium_activated',

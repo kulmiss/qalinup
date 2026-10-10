@@ -26,23 +26,27 @@ use Illuminate\Support\Str;
 
 /**
  * ⚠️  Wipes ALL content (every user's posts, sets, likes, reports,
- * notifications, study sessions and badges) and fills the app with
- * fresh demo data:
+ * notifications, study sessions, scores and badges) and fills every
+ * part of the app with fresh demo data:
  *
- *   • 30 demo users with avatars
- *   • ~60 flashcard sets with topics + 5 public sets on your account
+ *   • 30 demo users: avatars, bios, phones, last seen, onboarding
+ *   • ~60 flashcard sets with topics (+ pictures on some cards)
+ *     and 5 public sets on your account
  *   • ~46 posts (galleries of 1–4 photos, topics) + 3 posts of yours
  *   • ~300 likes, each with its "liked your post" notification
- *   • ~500 study sessions (streaks, late nights, Fridays)
+ *   • ~500 study sessions in every mode (streaks, late nights, Fridays)
+ *   • Match + Speed Round leaderboards (you're in the middle of two)
  *   • badges earned from all of the above (+ 3 in your notifications)
- *   • a few pending reports for Nova → Reports
- *   • onboarding (level, goal, topics) for every demo user
  *   • card progress on your sets + 2 public ones ("Jump back in")
  *   • saved sets and starred cards (yours and demo users')
- *   • 3 sponsored cards for the home feed
+ *   • community topics, searches and topic visits (Discover ranking)
+ *   • Plus: paid members, free trials, an expired one, failed payments
+ *   • phones, support messages, pending + reviewed reports (Nova)
+ *   • 3 sponsored cards with views and taps
+ *   • a daily study reminder in your notifications
  *
- * Kept: real user accounts (you stay logged in), configs, topics,
- * achievement definitions, device tokens.
+ * Kept: real user accounts (you stay logged in), their payments,
+ * configs, topics, achievement definitions, device tokens.
  *
  *   php artisan db:seed --class=DemoContentSeeder
  */
@@ -116,8 +120,10 @@ class DemoContentSeeder extends Seeder
             return $users;
         });
 
-        // Posts outside the transaction: they download images.
+        // Outside the transaction: these download images.
+        $this->seedCardImages();
         $this->seedPosts($users);
+        $this->seedCommunityTopics($users);
 
         $this->seedLikes($users);
 
@@ -133,6 +139,14 @@ class DemoContentSeeder extends Seeder
 
         $this->seedStudySessions($users, $real);
         $this->seedAchievements($users, $real);
+
+        $this->seedLeaderboards($users, $real);
+        $this->seedSubscriptions($users);
+        $this->seedDevices($users);
+        $this->seedSupportReports($users);
+        $this->seedSearches($users, $real);
+        $this->seedReminder($real);
+        $this->seedFinishingTouches();
 
         $this->command?->info('Demo content ready. Pull to refresh in the app.');
     }
@@ -166,6 +180,9 @@ class DemoContentSeeder extends Seeder
             'flashcard_bookmarks',
             'study_set_bookmarks',
             'sponsored_ads',
+            'match_scores',
+            'speed_round_scores',
+            'search_logs',
         ];
 
         Schema::disableForeignKeyConstraints();
@@ -176,16 +193,22 @@ class DemoContentSeeder extends Seeder
         }
         Schema::enableForeignKeyConstraints();
 
-        // Every uploaded post photo.
+        // Every uploaded post photo, and the demo card pictures.
         Storage::disk('public')->deleteDirectory('posts');
         Storage::disk('public')->makeDirectory('posts');
+        Storage::disk('public')->deleteDirectory('flashcards/demo');
 
-        // Demo accounts (their tokens/devices go with them via FKs).
+        // Demo accounts. Their Plus history and support messages first
+        // (subscriptions point at payments; support rows would be orphaned).
         $demo = User::where('uid', 'like', self::UID_PREFIX . '%')->pluck('id');
-        DB::table('device_tokens')->whereIn('user_id', $demo)->delete();
+        foreach (['subscriptions', 'payments', 'support_reports', 'user_devices', 'device_tokens'] as $table) {
+            if (Schema::hasTable($table)) {
+                DB::table($table)->whereIn('user_id', $demo)->delete();
+            }
+        }
         User::whereIn('id', $demo)->delete();
 
-        $this->command?->warn('Wiped all posts, sets, likes, reports, notifications, study sessions, bookmarks, ads and badges.');
+        $this->command?->warn('Wiped all posts, sets, likes, reports, notifications, study sessions, scores, searches, bookmarks, ads and badges.');
     }
 
     /**
@@ -210,6 +233,16 @@ class DemoContentSeeder extends Seeder
     {
         $users = collect();
         $styles = ['avataaars', 'adventurer', 'big-smile', 'lorelei', 'notionists'];
+        $bios = [
+            'Form 4 student · Biology lover 🧬',
+            'Future doctor in the making 🩺',
+            'Maths is my thing ➗',
+            'Studying for the national exam 📚',
+            'Chemistry nerd ⚗️',
+            'Learning a little every day ✨',
+            'Teacher at heart, student for life 🎓',
+            null,
+        ];
 
         foreach (self::USERS as $i => $name) {
             $seed = Str::slug($name);
@@ -222,9 +255,14 @@ class DemoContentSeeder extends Seeder
                 'uid'         => self::UID_PREFIX . ($i + 1),
                 // PNG, not SVG: CachedNetworkImage can't draw SVG.
                 'photo'       => "https://api.dicebear.com/9.x/{$style}/png?seed={$seed}&size=128",
-                'description' => 'Demo account',
+                'description' => $bios[$i % count($bios)],
                 'status'      => true,
                 'is_admin'    => false,
+                // Some linked a phone for payments (unique, 61xxxxxxx).
+                'phone'       => $i % 3 === 0 ? sprintf('61%07d', 1000000 + $i * 7919) : null,
+                // Most were around recently; a few have drifted away.
+                'last_active_at'  => $i % 6 === 5 ? now()->subDays(rand(8, 40)) : now()->subHours(rand(1, 96)),
+                'name_changed_at' => $i % 10 === 3 ? now()->subDays(rand(5, 30)) : null,
                 'created_at'  => now()->subDays(rand(40, 120)),
                 'updated_at'  => now()->subDays(rand(0, 39)),
             ]));
@@ -461,7 +499,7 @@ class DemoContentSeeder extends Seeder
     private function seedRealUserPosts(User $real, $users): void
     {
         $bodies = [
-            'Just made my first Ilays set — Biology cells. Tell me what you think! 🧬',
+            'Just made my first ' . \App\Models\Config::appName() . ' set — Biology cells. Tell me what you think! 🧬',
             'Anyone else revising for the national exam this month? Let’s study together 📚',
             'Tip: study 20 minutes, rest 5. My flashcards finally stick!',
         ];
@@ -689,12 +727,14 @@ class DemoContentSeeder extends Seeder
         $mine = StudySet::whereIn('id', $this->realStudiedSetIds)->get(['id', 'user_id']);
 
         $rows = [];
-        $add = function (int $userId, Carbon $day, ?int $hour = null) use (&$rows, $sets, $mine, $real) {
+        $hasMode = Schema::hasColumn('study_sessions', 'mode');
+        $modes = ['flashcards', 'flashcards', 'flashcards', 'test', 'match', 'true_false', 'memory', 'speed_round'];
+        $add = function (int $userId, Carbon $day, ?int $hour = null) use (&$rows, $sets, $mine, $real, $hasMode, $modes) {
             $set = ($real && $userId === $real->id && $mine->isNotEmpty())
                 ? $mine->random()
                 : $sets->random();
             $hour ??= collect([6, 8, 14, 16, 17, 19, 20, 21, 22, 23])->random();
-            $rows[] = [
+            $row = [
                 'user_id'          => $userId,
                 'study_set_id'     => $set->id,
                 'set_owner_id'     => $set->user_id,
@@ -705,6 +745,12 @@ class DemoContentSeeder extends Seeder
                 'weekday'          => $day->dayOfWeekIso,
                 'created_at'       => $day->copy()->setTime($hour, rand(0, 59)),
             ];
+            if ($hasMode) {
+                // You: flashcards only, so no game is "already played"
+                // (and locked) on your free account.
+                $row['mode'] = ($real && $userId === $real->id) ? 'flashcards' : $modes[array_rand($modes)];
+            }
+            $rows[] = $row;
         };
 
         foreach ($users as $u) {
@@ -766,6 +812,403 @@ class DemoContentSeeder extends Seeder
         }
 
         $this->command?->info("Awarded {$total} badges.");
+    }
+
+    // ------------------------------------------------------------------
+    // Pictures on some flashcards (a Plus feature)
+    // ------------------------------------------------------------------
+    private function seedCardImages(): void
+    {
+        // Titles get styles ("— Revision", "(Form 4)"…), so match the start.
+        $names = ['Human Body Systems', 'Africa Geography', 'Photosynthesis', 'Cell Biology Basics', 'Light & Optics'];
+        $sets = StudySet::where(function ($q) use ($names) {
+            foreach ($names as $name) {
+                $q->orWhere('title', 'like', $name . '%');
+            }
+        })
+            ->where('visible_to', 'everyone')
+            ->with('flashcards')
+            ->get()
+            ->take(6);
+
+        $n = 0;
+        foreach ($sets as $set) {
+            foreach ($set->flashcards->take(3) as $card) {
+                try {
+                    $res = Http::withoutVerifying()->timeout(20)->connectTimeout(15)
+                        ->retry(2, 800, throw: false)
+                        ->get('https://picsum.photos/seed/ilays-card' . $card->id . '/700/500');
+                    if (!$res->successful()) {
+                        continue;
+                    }
+                    $path = "flashcards/demo/card_{$card->id}.jpg";
+                    Storage::disk('public')->put($path, $res->body());
+                    $card->forceFill(['image_path' => $path])->save();
+                    $n++;
+                } catch (\Throwable $e) {
+                    $this->command?->warn("Card image skipped: {$e->getMessage()}");
+                }
+            }
+        }
+
+        $this->command?->info("Added pictures to {$n} flashcards.");
+    }
+
+    // ------------------------------------------------------------------
+    // Topics made by the community (not just the built-in ones)
+    // ------------------------------------------------------------------
+    private function seedCommunityTopics($users): void
+    {
+        $names = ['Form 4 Maths', 'Mock Exams', 'Science Club', 'Quran Revision', 'Study Hacks'];
+        $ids = collect($names)->map(fn($name, $i) => Topic::firstOrCreate(
+            ['slug' => Str::slug($name)],
+            ['name' => $name, 'is_active' => true, 'is_featured' => false, 'created_by' => $users[$i * 5 % $users->count()]->id],
+        )->id);
+
+        // A few posts and sets use them, so their pages aren't empty.
+        Post::where('visible_to', 'everyone')->inRandomOrder()->limit(12)->get()
+            ->each(fn(Post $p) => $p->topics()->syncWithoutDetaching([$ids->random()]));
+        StudySet::where('visible_to', 'everyone')->inRandomOrder()->limit(10)->get()
+            ->each(fn(StudySet $s) => $s->topics()->syncWithoutDetaching([$ids->random()]));
+
+        $this->command?->info('Created ' . $ids->count() . ' community topics.');
+    }
+
+    // ------------------------------------------------------------------
+    // Leaderboards: Match times and Speed Round scores
+    // ------------------------------------------------------------------
+    private function seedLeaderboards($users, ?User $real): void
+    {
+        if (!Schema::hasTable('match_scores')) {
+            return;
+        }
+
+        // The most-studied public sets with enough cards to play.
+        $sets = StudySet::where('visible_to', 'everyone')
+            ->has('flashcards', '>=', 6)
+            ->withCount(['flashcards'])
+            ->get()
+            ->sortByDesc(fn($s) => DB::table('study_sessions')->where('study_set_id', $s->id)->count())
+            ->take(10)
+            ->values();
+
+        $match = [];
+        $speed = [];
+        foreach ($sets as $k => $set) {
+            $players = $users->where('id', '!=', $set->user_id)->shuffle()->take(rand(6, 14));
+            foreach ($players as $u) {
+                $at = now()->subDays(rand(0, 14))->subMinutes(rand(0, 1440));
+                $match[] = [
+                    'study_set_id' => $set->id,
+                    'user_id'      => $u->id,
+                    'time_ms'      => rand(8500, 42000),
+                    'plays'        => rand(1, 9),
+                    'created_at'   => $at,
+                    'updated_at'   => $at,
+                ];
+
+                foreach (collect([30, 60, 90, 120])->random(rand(1, 2)) as $seconds) {
+                    $correct = (int) round($seconds / rand(3, 7));
+                    $speed[] = [
+                        'study_set_id' => $set->id,
+                        'user_id'      => $u->id,
+                        'seconds'      => $seconds,
+                        'score'        => $correct * rand(60, 120),
+                        'correct'      => $correct,
+                        'best_streak'  => rand(2, max(3, $correct)),
+                        'plays'        => rand(1, 6),
+                        'created_at'   => $at,
+                        'updated_at'   => $at,
+                    ];
+                }
+            }
+
+            // You: in the middle of the pack on two sets, so there's
+            // someone to beat (and someone who'll beat you).
+            if ($real && $k < 2 && $set->user_id !== $real->id) {
+                $at = now()->subDays($k + 1);
+                $match[] = ['study_set_id' => $set->id, 'user_id' => $real->id, 'time_ms' => 19500 + $k * 3000, 'plays' => 3, 'created_at' => $at, 'updated_at' => $at];
+                $speed[] = ['study_set_id' => $set->id, 'user_id' => $real->id, 'seconds' => 60, 'score' => 980, 'correct' => 12, 'best_streak' => 7, 'plays' => 2, 'created_at' => $at, 'updated_at' => $at];
+            }
+        }
+
+        foreach (array_chunk($match, 500) as $chunk) {
+            DB::table('match_scores')->insertOrIgnore($chunk);
+        }
+        if (Schema::hasTable('speed_round_scores')) {
+            foreach (array_chunk($speed, 500) as $chunk) {
+                DB::table('speed_round_scores')->insertOrIgnore($chunk);
+            }
+        }
+
+        $this->command?->info('Leaderboards: ' . count($match) . ' Match times, ' . count($speed) . ' Speed Round scores on ' . $sets->count() . ' sets.');
+    }
+
+    // ------------------------------------------------------------------
+    // Plus: paid members, free trials, an expired one, failed payments
+    // ------------------------------------------------------------------
+    private function seedSubscriptions($users): void
+    {
+        if (!Schema::hasTable('plans') || !Schema::hasTable('subscriptions')) {
+            return;
+        }
+
+        if (!DB::table('plans')->exists()) {
+            DB::table('plans')->insert([
+                ['name' => 'Monthly', 'price' => 2.00, 'days' => 30, 'trial_days' => 0, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
+                ['name' => 'Yearly', 'price' => 15.00, 'days' => 365, 'trial_days' => 7, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+        $plans = DB::table('plans')->where('is_active', true)->orderBy('price')->get();
+        $monthly = $plans->first();
+        $yearly = $plans->last();
+        $trialPlan = $plans->firstWhere('trial_days', '>', 0) ?? $yearly;
+
+        $pool = $users->shuffle()->values();
+        $paid = $trials = $failed = 0;
+
+        $pay = function (User $u, $plan, string $status, Carbon $at, ?string $note = null) {
+            return DB::table('payments')->insertGetId([
+                'user_id'        => $u->id,
+                'plan_id'        => $plan->id,
+                'phone'          => $u->phone ?: '61' . rand(1000000, 9999999),
+                'amount'         => $plan->price,
+                'status'         => $status,
+                'transaction_id' => $status === 'success' ? 'DEMO' . strtoupper(Str::random(10)) : null,
+                'note'           => $note,
+                'created_at'     => $at,
+                'updated_at'     => $at,
+            ]);
+        };
+
+        // 8 paying members (one of them has already run out).
+        foreach ($pool->take(8) as $i => $u) {
+            $plan = $i % 3 === 0 ? $yearly : $monthly;
+            $at = $i === 7 ? now()->subDays(45) : now()->subDays(rand(1, 25));
+            $paymentId = $pay($u, $plan, 'success', $at);
+            \App\Models\Subscription::create([
+                'user_id'    => $u->id,
+                'plan_id'    => $plan->id,
+                'payment_id' => $paymentId,
+                'is_trial'   => false,
+                'starts_at'  => $at,
+                'ends_at'    => $at->copy()->addDays($plan->days),
+            ]);
+            $paid++;
+        }
+
+        // 3 people on a free trial.
+        foreach ($pool->slice(8, 3) as $u) {
+            $at = now()->subDays(rand(0, 5));
+            \App\Models\Subscription::create([
+                'user_id'   => $u->id,
+                'plan_id'   => $trialPlan->id,
+                'is_trial'  => true,
+                'starts_at' => $at,
+                'ends_at'   => $at->copy()->addDays(max(1, (int) $trialPlan->trial_days)),
+            ]);
+            $trials++;
+        }
+
+        // Failed tries (Nova → Failed payments).
+        $notes = ['Declined: insufficient balance', 'Cancelled on the phone', 'Timed out waiting for PIN', 'Wrong PIN'];
+        foreach ($pool->slice(11, 4) as $i => $u) {
+            $pay($u, $i % 2 ? $yearly : $monthly, 'failed', now()->subDays(rand(0, 20)), $notes[$i % count($notes)]);
+            $failed++;
+        }
+
+        $this->command?->info("Plus: {$paid} paid (1 expired), {$trials} trials, {$failed} failed payments.");
+    }
+
+    // ------------------------------------------------------------------
+    // Phones (Nova → Users → Devices)
+    // ------------------------------------------------------------------
+    private function seedDevices($users): void
+    {
+        if (!Schema::hasTable('user_devices')) {
+            return;
+        }
+
+        $phones = [
+            ['samsung', 'SM-A145F', '14', 34, '1080x2408'],
+            ['TECNO', 'TECNO KI5k', '13', 33, '720x1612'],
+            ['Infinix', 'Infinix X6831', '13', 33, '1080x2460'],
+            ['itel', 'itel A665L', '12', 31, '720x1612'],
+            ['Xiaomi', 'Redmi Note 12', '14', 34, '1080x2400'],
+            ['OPPO', 'CPH2591', '14', 34, '720x1604'],
+        ];
+        $countries = ['SO', 'SO', 'SO', 'SO', 'KE', 'ET', 'DJ'];
+
+        $rows = [];
+        foreach ($users as $i => $u) {
+            [$maker, $model, $os, $sdk, $screen] = $phones[$i % count($phones)];
+            $seen = $u->last_active_at ?? now()->subDays(rand(0, 10));
+            $rows[] = [
+                'user_id'       => $u->id,
+                'device_uid'    => 'demo-' . Str::random(16),
+                'platform'      => 'android',
+                'manufacturer'  => $maker,
+                'model'         => $model,
+                'os_version'    => $os,
+                'sdk_int'       => $sdk,
+                'is_physical'   => true,
+                'screen'        => $screen,
+                'app_version'   => $i % 5 === 0 ? '2.39.0' : '2.40.0',
+                'build_number'  => $i % 5 === 0 ? '239' : '240',
+                'locale'        => $i % 3 === 0 ? 'en_US' : 'so_SO',
+                'timezone'      => 'Africa/Mogadishu',
+                'utc_offset'    => 180,
+                'country'       => $countries[$i % count($countries)],
+                'meta'          => json_encode(['push' => $i % 4 === 0 ? 'denied' : 'granted']),
+                'first_seen_at' => $u->created_at,
+                'last_seen_at'  => $seen,
+                'created_at'    => $u->created_at,
+                'updated_at'    => $seen,
+            ];
+        }
+        DB::table('user_devices')->insert($rows);
+
+        $this->command?->info('Registered ' . count($rows) . ' demo phones.');
+    }
+
+    // ------------------------------------------------------------------
+    // "Report a problem" messages (Nova → Support)
+    // ------------------------------------------------------------------
+    private function seedSupportReports($users): void
+    {
+        if (!Schema::hasTable('support_reports')) {
+            return;
+        }
+
+        $notes = [
+            ['The app closes when I open Match on a big set.', 'open'],
+            ['Pictures in posts take very long to load on my data.', 'open'],
+            ['I paid for Plus but it still showed free for a few minutes.', 'resolved'],
+            ['Can you add a dark mode for the flashcards screen? 🙏', 'resolved'],
+            ['Notifications stopped coming after I updated the app.', 'open'],
+        ];
+
+        foreach ($notes as $i => [$note, $status]) {
+            $u = $users[($i * 4 + 2) % $users->count()];
+            $at = now()->subDays(rand(0, 12))->subHours(rand(0, 23));
+            DB::table('support_reports')->insert([
+                'user_id'     => $u->id,
+                'note'        => $note,
+                'report'      => json_encode([
+                    'device' => ['model' => 'TECNO KI5k', 'android' => '13'],
+                    'state'  => ['captured_at' => $at->toIso8601String(), 'online' => true],
+                    'logs'   => ['[Home] Feed loaded: 20 items', '[Match] Started set ' . rand(1, 60)],
+                ]),
+                'app_version' => '2.40.0',
+                'platform'    => 'android',
+                'model'       => 'TECNO KI5k',
+                'status'      => $status,
+                'country'     => 'SO',
+                'created_at'  => $at,
+                'updated_at'  => $status === 'resolved' ? $at->copy()->addHours(rand(2, 30))->min(now()) : $at,
+            ]);
+        }
+
+        $this->command?->info('Created ' . count($notes) . ' support messages.');
+    }
+
+    // ------------------------------------------------------------------
+    // Searches and topic visits (shape the Discover ranking)
+    // ------------------------------------------------------------------
+    private function seedSearches($users, ?User $real): void
+    {
+        if (!Schema::hasTable('search_logs')) {
+            return;
+        }
+
+        $queries = ['biology', 'cell', 'chemistry formulas', 'periodic table', 'physics', 'past papers', 'algebra',
+            'english vocabulary', 'history dates', 'geography', 'islamic studies', 'genetics', 'electricity', 'maths'];
+        $topics = Topic::where('is_active', true)->pluck('id');
+
+        $rows = [];
+        $add = function (int $userId, ?string $q, ?int $topicId, Carbon $at) use (&$rows) {
+            $rows[] = ['user_id' => $userId, 'query' => $q, 'topic_id' => $topicId, 'created_at' => $at];
+        };
+
+        foreach ($users as $u) {
+            foreach (collect($queries)->random(rand(1, 4)) as $q) {
+                $add($u->id, $q, null, now()->subDays(rand(0, 25))->subMinutes(rand(0, 1440)));
+            }
+            foreach ($topics->random(min(rand(0, 2), $topics->count())) as $t) {
+                $add($u->id, null, $t, now()->subDays(rand(0, 25))->subMinutes(rand(0, 1440)));
+            }
+        }
+
+        // You: lean towards science, so Discover shows it off.
+        if ($real) {
+            foreach (['biology', 'cell biology', 'photosynthesis', 'chemistry'] as $i => $q) {
+                $add($real->id, $q, null, now()->subDays($i)->subHours(2));
+            }
+            $science = Topic::whereIn('slug', ['biology', 'chemistry'])->pluck('id');
+            foreach ($science as $t) {
+                $add($real->id, null, $t, now()->subDays(1));
+            }
+        }
+
+        DB::table('search_logs')->insert($rows);
+        $this->command?->info('Logged ' . count($rows) . ' searches and topic visits.');
+    }
+
+    // ------------------------------------------------------------------
+    // A daily study reminder in your notifications
+    // ------------------------------------------------------------------
+    private function seedReminder(?User $real): void
+    {
+        if (!$real || !Schema::hasColumn('user_notifications', 'title') || !class_exists(\App\Support\ReminderMessages::class)) {
+            return;
+        }
+
+        $setId = $this->realStudiedSetIds[0] ?? null;
+        $set = $setId ? StudySet::withCount('flashcards')->find($setId) : null;
+
+        $msg = \App\Support\ReminderMessages::pick([
+            'name'    => Str::of($real->name)->trim()->explode(' ')->first(),
+            'app'     => \App\Models\Config::appName(),
+            'user_id' => $real->id,
+            'day'     => $real->id % 2, // makes day + id even: the "pick up your set" message
+            'streak'  => 0,
+            'set'     => $set ? ['id' => $set->id, 'title' => $set->title, 'mastered' => 3, 'total' => $set->flashcards_count] : null,
+            'new'     => false,
+        ]);
+
+        UserNotification::forceCreate([
+            'user_id'    => $real->id,
+            'type'       => 'reminder',
+            'title'      => $msg['title'],
+            'body'       => $msg['body'],
+            'data'       => array_filter(['icon' => $msg['icon'], 'set_id' => $msg['set_id']]),
+            'created_at' => now()->subHours(20),
+            'updated_at' => now()->subHours(20),
+        ]);
+
+        $this->command?->info('Added a study reminder to your notifications.');
+    }
+
+    // ------------------------------------------------------------------
+    // Finishing touches: ad stats, reviewed reports, fresh caches
+    // ------------------------------------------------------------------
+    private function seedFinishingTouches(): void
+    {
+        // Sponsored cards: views and taps for Nova's ad metrics.
+        SponsoredAd::query()->each(function (SponsoredAd $ad) {
+            $views = rand(800, 6000);
+            $ad->forceFill(['impressions' => $views, 'clicks' => (int) ($views * rand(2, 9) / 100)])->save();
+        });
+
+        // A couple of reports already reviewed (dismissed), the rest pending.
+        Report::where('status', 'pending')->inRandomOrder()->limit(2)->get()
+            ->each(fn(Report $r) => $r->forceFill(['status' => 'dismissed', 'reviewed_at' => now()->subDays(1)])->save());
+
+        // Discover, configs and share pictures start fresh.
+        \Illuminate\Support\Facades\Cache::flush();
+        foreach (glob(storage_path('app/og/*.jpg')) ?: [] as $file) {
+            @unlink($file);
+        }
     }
 
     // ------------------------------------------------------------------

@@ -6,9 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserNotification extends Model
 {
-    protected $fillable = ['user_id', 'actor_id', 'type', 'post_id', 'read_at', 'achievement_id'];
+    protected $fillable = ['user_id', 'actor_id', 'type', 'title', 'body', 'data', 'post_id', 'read_at', 'achievement_id'];
 
-    protected $casts = ['read_at' => 'datetime'];
+    protected $casts = ['read_at' => 'datetime', 'data' => 'array'];
 
     public function actor()
     {

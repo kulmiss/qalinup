@@ -83,6 +83,17 @@ class Config extends Model
         return $cached === '__missing__' ? $default : $cached;
     }
 
+    /**
+     * The app's name, from the "app_name" config row (edit it in Nova).
+     * Falls back to APP_NAME in .env.
+     */
+    public static function appName(): string
+    {
+        $name = trim((string) rescue(fn() => self::get('app_name'), null, false));
+
+        return $name !== '' ? $name : (string) config('app.name');
+    }
+
     public static function getInt(string $key, int $default = 0): int
     {
         $value = self::get($key);

@@ -67,7 +67,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
                         fn () => SupportReport::where('status', 'open')->exists()),
             ])->icon('shield-exclamation')->collapsable(),
 
-            MenuSection::make('Ilays Plus', [
+            MenuSection::make(\App\Models\Config::appName() . ' Plus', [
                 MenuItem::resource(Nova\Plan::class),
                 MenuItem::resource(Nova\Subscription::class),
                 MenuItem::resource(Nova\Payment::class),
