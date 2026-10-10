@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\FlashcardBookmarkController;
 use App\Http\Controllers\Api\FlashcardImageController;
 use App\Http\Controllers\Api\FlashcardProgressController;
 use App\Http\Controllers\Api\MatchScoreController;
+use App\Http\Controllers\Api\SpeedRoundScoreController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PostController;
@@ -86,6 +87,10 @@ Route::prefix('v1')->group(function () {
 
         Route::get('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'index']);
         Route::post('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'store']);
+
+        // Speed Round leaderboard (per round length: ?seconds=30|60|90|120)
+        Route::get('study-sets/{studySet}/speed-round-scores', [SpeedRoundScoreController::class, 'index']);
+        Route::post('study-sets/{studySet}/speed-round-scores', [SpeedRoundScoreController::class, 'store']);
 
         // Posts
         Route::get('/posts', [PostController::class, 'index']);

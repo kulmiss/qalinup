@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Oct 10, 2026 at 05:51 AM
+-- Generation Time: Oct 10, 2026 at 08:29 AM
 -- Server version: 8.4.3
 -- PHP Version: 8.5.10
 
@@ -225,7 +225,10 @@ INSERT INTO `action_events` (`id`, `batch_id`, `user_id`, `name`, `actionable_ty
 (45, 'a2e828d3-76e8-4820-b146-17a80aeca1fe', 1, 'Update', 'App\\Models\\Subscription', 1, 'App\\Models\\Subscription', 1, 'App\\Models\\Subscription', 1, '', 'finished', '', '2026-10-05 03:00:10', '2026-10-05 03:00:10', '{\"ends_at\":\"2028-10-05T05:28:40.000000Z\"}', '{\"ends_at\":\"2025-10-05T05:28:40.000000Z\"}'),
 (46, 'a2ea4a23-7fe2-4b24-91ba-995d367fbf6f', 1, 'Reset onboarding', 'App\\Models\\User', 8, 'App\\Models\\User', 8, 'App\\Models\\User', 8, 'a:0:{}', 'finished', '', '2026-10-06 04:24:58', '2026-10-06 04:24:58', NULL, NULL),
 (47, 'a2ea4c82-bd7f-410c-ae3e-7a9c92190651', 1, 'Delete', 'App\\Models\\User', 8, 'App\\Models\\User', 8, 'App\\Models\\User', 8, '', 'finished', '', '2026-10-06 04:31:36', '2026-10-06 04:31:36', NULL, NULL),
-(48, 'a2eaa049-516e-4b40-8578-7e2d0712b436', 1, 'Set status', 'App\\Models\\SupportReport', 1, 'App\\Models\\SupportReport', 1, 'App\\Models\\SupportReport', 1, 'a:1:{s:6:\"status\";s:8:\"resolved\";}', 'finished', '', '2026-10-06 08:25:52', '2026-10-06 08:25:52', NULL, NULL);
+(48, 'a2eaa049-516e-4b40-8578-7e2d0712b436', 1, 'Set status', 'App\\Models\\SupportReport', 1, 'App\\Models\\SupportReport', 1, 'App\\Models\\SupportReport', 1, 'a:1:{s:6:\"status\";s:8:\"resolved\";}', 'finished', '', '2026-10-06 08:25:52', '2026-10-06 08:25:52', NULL, NULL),
+(49, 'a2f257c3-5b2d-4091-99b7-34207ce9567c', 1, 'Send test achievement push', 'App\\Models\\User', 314, 'App\\Models\\User', 314, 'App\\Models\\User', 314, 'a:2:{s:14:\"achievement_id\";s:1:\"8\";s:6:\"in_app\";b:1;}', 'finished', '', '2026-10-10 04:29:42', '2026-10-10 04:29:47', NULL, NULL),
+(50, 'a2f25821-482e-4c1f-9ba5-b64108cc5563', 1, 'Send test achievement push', 'App\\Models\\User', 314, 'App\\Models\\User', 314, 'App\\Models\\User', 314, 'a:2:{s:14:\"achievement_id\";s:2:\"68\";s:6:\"in_app\";b:1;}', 'finished', '', '2026-10-10 04:30:43', '2026-10-10 04:30:43', NULL, NULL),
+(51, 'a2f25862-b641-4468-917d-5cea1ada0803', 1, 'Send test achievement push', 'App\\Models\\User', 314, 'App\\Models\\User', 314, 'App\\Models\\User', 314, 'a:2:{s:14:\"achievement_id\";s:2:\"68\";s:6:\"in_app\";b:1;}', 'finished', '', '2026-10-10 04:31:26', '2026-10-10 04:31:26', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -253,25 +256,25 @@ INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
 ('ilays_cache_config:maintenance', 's:149:\"{\r\n  \"enabled\": false,\r\n  \"title\": \"Under Maintenance\",\r\n  \"message\": \"We are currently performing scheduled maintenance. Please try again later.\"\r\n}\";', 1791610023),
 ('ilays_cache_config:post_max_topics', 's:1:\"3\";', 1791352278),
 ('ilays_cache_config:topic_max_length', 's:2:\"30\";', 1791352278),
-('ilays_cache_nova_valid_license_key', 'b:1;', 1791611839),
-('ilays_cache_nova.metric.active-subscriptions.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
-('ilays_cache_nova.metric.active-users.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:1;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610701),
-('ilays_cache_nova.metric.new-flashcards.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
-('ilays_cache_nova.metric.new-posts.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610757),
-('ilays_cache_nova.metric.new-study-sets.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
-('ilays_cache_nova.metric.new-users.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610701),
-('ilays_cache_nova.metric.open-support-reports.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610757),
-('ilays_cache_nova.metric.payments-by-status.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:0:{}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:3:{s:4:\"paid\";s:7:\"#22c55e\";s:7:\"pending\";s:7:\"#f59e0b\";s:6:\"failed\";s:7:\"#ef4444\";}}s:5:\"value\";a:0:{}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610756),
-('ilays_cache_nova.metric.pending-reports.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:10;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610694),
-('ilays_cache_nova.metric.posts-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:7;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";d:1;s:15:\"October 5, 2026\";d:3;s:15:\"October 6, 2026\";d:3;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610757),
-('ilays_cache_nova.metric.premium-users-now.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610701),
+('ilays_cache_nova_valid_license_key', 'b:1;', 1791620957),
+('ilays_cache_nova.metric.active-subscriptions.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.active-users.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:1;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.new-flashcards.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.new-posts.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.new-study-sets.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.new-users.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617657),
+('ilays_cache_nova.metric.open-support-reports.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.payments-by-status.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:0:{}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:3:{s:4:\"paid\";s:7:\"#22c55e\";s:7:\"pending\";s:7:\"#f59e0b\";s:6:\"failed\";s:7:\"#ef4444\";}}s:5:\"value\";a:0:{}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791617658),
+('ilays_cache_nova.metric.pending-reports.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:10;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.posts-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:7;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";d:1;s:15:\"October 5, 2026\";d:3;s:15:\"October 6, 2026\";d:3;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.premium-users-now.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
 ('ilays_cache_nova.metric.reports-by-reason.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:5:{s:10:\"wrong_info\";s:10:\"Wrong Info\";s:4:\"spam\";s:4:\"Spam\";s:9:\"copyright\";s:9:\"Copyright\";s:5:\"other\";s:5:\"Other\";s:13:\"inappropriate\";s:13:\"Inappropriate\";}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:5:{s:10:\"wrong_info\";d:3;s:4:\"spam\";d:1;s:9:\"copyright\";d:2;s:5:\"other\";d:2;s:13:\"inappropriate\";d:2;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610694),
-('ilays_cache_nova.metric.revenue-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";i:0;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";i:0;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";i:0;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";s:1:\"$\";s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610756),
-('ilays_cache_nova.metric.revenue.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";s:1:\"$\";s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:6:\"0,0.00\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
-('ilays_cache_nova.metric.sets-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:1;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";d:1;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";i:0;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610757),
-('ilays_cache_nova.metric.sign-ups-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:1;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";i:0;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";d:1;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610701),
-('ilays_cache_nova.metric.top-topics-posts-sets.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:0:{}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:8:{s:11:\"Past Papers\";d:15;s:13:\"National Exam\";d:13;s:8:\"Revision\";d:12;s:6:\"Form 4\";d:11;s:9:\"Chemistry\";d:10;s:15:\"Islamic Studies\";d:10;s:7:\"History\";d:10;s:9:\"Exam Tips\";d:10;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610757),
-('ilays_cache_nova.metric.users-by-level.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:7:{s:0:\"\";s:7:\"Not set\";s:5:\"form4\";s:6:\"Form 4\";s:5:\"other\";s:14:\"Something else\";s:10:\"university\";s:10:\"University\";s:5:\"form3\";s:6:\"Form 3\";s:5:\"form1\";s:6:\"Form 1\";s:5:\"form2\";s:6:\"Form 2\";}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:7:{s:0:\"\";d:2;s:5:\"form4\";d:12;s:5:\"other\";d:4;s:10:\"university\";d:4;s:5:\"form3\";d:4;s:5:\"form1\";d:4;s:5:\"form2\";d:3;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610701);
+('ilays_cache_nova.metric.revenue-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";i:0;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";i:0;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";i:0;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";s:1:\"$\";s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.revenue.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";s:1:\"$\";s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:6:\"0,0.00\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.sets-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:1;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";d:1;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";i:0;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.sign-ups-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:1;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";i:0;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";d:1;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791617658),
+('ilays_cache_nova.metric.top-topics-posts-sets.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:0:{}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:8:{s:11:\"Past Papers\";d:15;s:13:\"National Exam\";d:13;s:8:\"Revision\";d:12;s:6:\"Form 4\";d:11;s:9:\"Chemistry\";d:10;s:15:\"Islamic Studies\";d:10;s:7:\"History\";d:10;s:9:\"Exam Tips\";d:10;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791617659),
+('ilays_cache_nova.metric.users-by-level.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:7:{s:0:\"\";s:7:\"Not set\";s:5:\"form4\";s:6:\"Form 4\";s:5:\"other\";s:14:\"Something else\";s:10:\"university\";s:10:\"University\";s:5:\"form3\";s:6:\"Form 3\";s:5:\"form1\";s:6:\"Form 1\";s:5:\"form2\";s:6:\"Form 2\";}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:7:{s:0:\"\";d:2;s:5:\"form4\";d:12;s:5:\"other\";d:4;s:10:\"university\";d:4;s:5:\"form3\";d:4;s:5:\"form1\";d:4;s:5:\"form2\";d:3;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791617665);
 
 -- --------------------------------------------------------
 
@@ -351,11 +354,7 @@ CREATE TABLE `device_tokens` (
 
 INSERT INTO `device_tokens` (`id`, `user_id`, `token`, `platform`, `last_seen_at`, `created_at`, `updated_at`) VALUES
 (2, 243, 'dNsAiB4uQcK_tjIaRaAd9c:APA91bGm7OqUW7KXquSnJadebeX_8aQdGjacia8WKGWfdWkdSOCsq4MMA3Dve6sdG1eEl_Z2cqOIEbw2tiAlP_c2wplBM7oi3M6kmGywm7PCUpuZ28u_pms', 'android', '2026-10-04 05:06:14', '2026-09-30 02:00:01', '2026-10-04 05:06:14'),
-(4, 314, 'dC1ba04kQZOVHptdavfeXN:APA91bGMYb85NimLKEVGGgWjhzBw8Q0AiQbX_D5sXepuJAE7S3XrZE7dXECDwJ6Nd2HGiIgki8hzchL-8BEVhu8jBLr62EfLTkVumb-FYwTzr6Rp38JBhGs', 'android', '2026-10-07 02:53:28', '2026-10-06 04:36:50', '2026-10-07 02:53:28'),
-(5, 314, 'dKjKyfP7RjaFfu3X5DuuaH:APA91bETxc1E42csSTcHwCoJvpr8M_UJlvUXusy8lt8G_pAqXCEx5kR3ABF-_kZkEQAfTDqfXk-9a-P32_w8_anzJ-WKduyLU26cGLK52X3R53aIzuwtSFc', 'android', '2026-10-07 03:39:53', '2026-10-07 03:39:53', '2026-10-07 03:39:53'),
-(6, 243, 'cwtXkBRHQbu6iRvOfuFHrK:APA91bFoFfQ7NZaUO2Aitiw4RxLkiZIneBU1ikI2SzY-Mp-Ydm_qrv5amZmih8L58MDGcuyQr-f5W61_i320BcokfaqKmfRQUuLyhn5deScm9sWdNpqP46I', 'android', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11'),
-(7, 314, 'dEMNQn1QS9SDNXd0FdZOIt:APA91bEHc1fNOX0fjUI4GuwKSw3ZPd9ED5waG2_OhY05SMgDzMuQVSuXcBB1IvwMUXuQleMR8f5Z2udxwusVnXJAQYAAk5sDEBiLIAAw3OJmM3kwdf4cIbU', 'android', '2026-10-10 01:58:46', '2026-10-10 01:58:46', '2026-10-10 01:58:46'),
-(8, 314, 'eAtou7vSQuOZwoOk-RWBc3:APA91bHSmA1G3d_tPo6Cl5A1OWS7-KEDaVaaK_AFOrhqIa4RxO9s_z27tBtkmbQSYKdB1VmzcoCX05x_Qly4b8zdUGn1KzS9EJsREHNM7rYM6qvr7IQ6VGk', 'android', '2026-10-10 02:23:18', '2026-10-10 02:23:10', '2026-10-10 02:23:18');
+(6, 243, 'cwtXkBRHQbu6iRvOfuFHrK:APA91bFoFfQ7NZaUO2Aitiw4RxLkiZIneBU1ikI2SzY-Mp-Ydm_qrv5amZmih8L58MDGcuyQr-f5W61_i320BcokfaqKmfRQUuLyhn5deScm9sWdNpqP46I', 'android', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11');
 
 -- --------------------------------------------------------
 
@@ -1164,7 +1163,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (45, '2026_10_08_070518_add_mode_to_study_sessions_table', 34),
 (46, '2026_10_10_090000_add_performance_indexes', 35),
 (47, '2026_10_10_100000_add_posts_enabled_config', 36),
-(48, '2026_10_10_110000_add_sets_enabled_config', 37);
+(48, '2026_10_10_110000_add_sets_enabled_config', 37),
+(49, '2026_10_10_120000_create_speed_round_scores_table', 38);
 
 -- --------------------------------------------------------
 
@@ -1995,8 +1995,26 @@ CREATE TABLE `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('wEu13ImA3MNkNScYsln9x0pvOC5AP1RDLLjuic3y', 1, '172.27.79.190', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo0OntzOjY6Il90b2tlbiI7czo0MDoibGVRbjZFUDA4QzJBRlRlUERBbkpFeDc2aHdyUFQ1ZzlIVVloMk9HVSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDc6Imh0dHA6Ly8xNzIuMjcuNzkuMTkwOjgwMDAvYWRtaW4vZGFzaGJvYXJkcy9tYWluIjtzOjU6InJvdXRlIjtzOjI3OiJub3ZhLnBhZ2VzLmRhc2hib2FyZC5jdXN0b20iO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX1zOjUwOiJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI7aToxO30=', 1791608242),
-('YM67ywlE3XjgFDVCmHON9e98bZRuJkjDAcY29kym', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo0OntzOjY6Il90b2tlbiI7czo0MDoidTVRWFJQR0lTSzZpYWwyZ21hWm9OS3prSldoSXR6ajNGd3B3MWZ5VSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDE6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hZG1pbi91c2VyLXNlY3VyaXR5IjtzOjU6InJvdXRlIjtzOjI0OiJub3ZhLnBhZ2VzLnVzZXItc2VjdXJpdHkiO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX1zOjUwOiJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI7aToxO30=', 1791610660);
+('YM67ywlE3XjgFDVCmHON9e98bZRuJkjDAcY29kym', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo0OntzOjY6Il90b2tlbiI7czo0MDoidTVRWFJQR0lTSzZpYWwyZ21hWm9OS3prSldoSXR6ajNGd3B3MWZ5VSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NzQ6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hZG1pbi9yZXNvdXJjZXMvdXNlcnM/dXNlcnNfcGFnZT0xJnVzZXJzX3NlYXJjaD1teWFwIjtzOjU6InJvdXRlIjtzOjE2OiJub3ZhLnBhZ2VzLmluZGV4Ijt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319czo1MDoibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiO2k6MTt9', 1791617593);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `speed_round_scores`
+--
+
+CREATE TABLE `speed_round_scores` (
+  `id` bigint UNSIGNED NOT NULL,
+  `study_set_id` bigint UNSIGNED NOT NULL,
+  `user_id` bigint UNSIGNED NOT NULL,
+  `seconds` smallint UNSIGNED NOT NULL,
+  `score` int UNSIGNED NOT NULL,
+  `correct` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `best_streak` smallint UNSIGNED NOT NULL DEFAULT '0',
+  `plays` int UNSIGNED NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -2030,7 +2048,8 @@ CREATE TABLE `sponsored_ads` (
 INSERT INTO `sponsored_ads` (`id`, `advertiser`, `logo`, `title`, `body`, `image`, `cta_label`, `url`, `active`, `priority`, `starts_at`, `ends_at`, `impressions`, `clicks`, `created_at`, `updated_at`) VALUES
 (1, 'Class Project', 'https://api.dicebear.com/9.x/initials/png?seed=class-project&size=96', 'Prepare for the national exam', 'Thousands of past-paper questions for Form 4. Practise anywhere, even offline.', 'https://picsum.photos/seed/ilays-ad0/900/500', 'Get the app', 'https://kulmiss.com', 1, 3, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 1, 0, '2026-10-07 01:56:31', '2026-10-10 02:23:24'),
 (2, 'Class Lite', 'https://api.dicebear.com/9.x/initials/png?seed=class-lite&size=96', 'Light on data, big on practice', 'The same exam questions in a smaller app for older phones.', 'https://picsum.photos/seed/ilays-ad1/900/500', 'Try it free', 'https://kulmiss.com', 1, 2, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 0, 0, '2026-10-07 01:56:31', '2026-10-07 01:56:31'),
-(3, 'Kulmiss', 'https://api.dicebear.com/9.x/initials/png?seed=kulmiss&size=96', 'Somali learning apps', 'Faith, general knowledge and school apps — all in Somali.', 'https://picsum.photos/seed/ilays-ad2/900/500', 'See all apps', 'https://kulmiss.com', 1, 1, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 0, 0, '2026-10-07 01:56:31', '2026-10-07 01:56:31');
+(3, 'Kulmiss', 'https://api.dicebear.com/9.x/initials/png?seed=kulmiss&size=96', 'Somali learning apps', 'Faith, general knowledge and school apps — all in Somali.', 'https://picsum.photos/seed/ilays-ad2/900/500', 'See all apps', 'https://kulmiss.com', 1, 1, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 0, 0, '2026-10-07 01:56:31', '2026-10-07 01:56:31'),
+(4, 'QalinUp', NULL, '🏆 Leaderboards are here!', 'Play Match or Speed Round on any set and see where you rank against everyone. Can you reach #1?', NULL, 'Play now', 'http://127.0.0.1:8000/s/2?play=match', 1, 1000, '2026-10-10 05:24:19', '2026-10-24 05:24:19', 0, 0, '2026-10-10 05:24:19', '2026-10-10 05:24:19');
 
 -- --------------------------------------------------------
 
@@ -4422,7 +4441,10 @@ INSERT INTO `user_notifications` (`id`, `user_id`, `actor_id`, `type`, `post_id`
 (340, 314, NULL, 'achievement', NULL, 21, NULL, '2026-10-06 23:56:39', '2026-10-06 23:56:39'),
 (341, 314, NULL, 'achievement', NULL, 63, NULL, '2026-10-06 03:56:39', '2026-10-06 03:56:39'),
 (342, 314, NULL, 'achievement', NULL, 86, NULL, '2026-10-03 17:56:39', '2026-10-03 17:56:39'),
-(343, 314, NULL, 'achievement', NULL, 81, NULL, '2026-10-07 02:17:02', '2026-10-07 02:17:02');
+(343, 314, NULL, 'achievement', NULL, 81, NULL, '2026-10-07 02:17:02', '2026-10-07 02:17:02'),
+(344, 314, NULL, 'achievement', NULL, 8, NULL, '2026-10-10 04:29:42', '2026-10-10 04:29:42'),
+(345, 314, NULL, 'achievement', NULL, 68, NULL, '2026-10-10 04:30:43', '2026-10-10 04:30:43'),
+(346, 314, NULL, 'achievement', NULL, 68, NULL, '2026-10-10 04:31:26', '2026-10-10 04:31:26');
 
 -- --------------------------------------------------------
 
@@ -4761,6 +4783,15 @@ ALTER TABLE `sessions`
   ADD KEY `sessions_last_activity_index` (`last_activity`);
 
 --
+-- Indexes for table `speed_round_scores`
+--
+ALTER TABLE `speed_round_scores`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `speed_round_scores_study_set_id_user_id_seconds_unique` (`study_set_id`,`user_id`,`seconds`),
+  ADD KEY `speed_round_scores_user_id_foreign` (`user_id`),
+  ADD KEY `speed_round_scores_study_set_id_seconds_score_index` (`study_set_id`,`seconds`,`score`);
+
+--
 -- Indexes for table `sponsored_ads`
 --
 ALTER TABLE `sponsored_ads`
@@ -4891,7 +4922,7 @@ ALTER TABLE `achievements`
 -- AUTO_INCREMENT for table `action_events`
 --
 ALTER TABLE `action_events`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=52;
 
 --
 -- AUTO_INCREMENT for table `collections`
@@ -4951,7 +4982,7 @@ ALTER TABLE `match_scores`
 -- AUTO_INCREMENT for table `migrations`
 --
 ALTER TABLE `migrations`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=50;
 
 --
 -- AUTO_INCREMENT for table `nova_field_attachments`
@@ -5020,10 +5051,16 @@ ALTER TABLE `reports`
   MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
+-- AUTO_INCREMENT for table `speed_round_scores`
+--
+ALTER TABLE `speed_round_scores`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `sponsored_ads`
 --
 ALTER TABLE `sponsored_ads`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `study_sessions`
@@ -5083,7 +5120,7 @@ ALTER TABLE `user_devices`
 -- AUTO_INCREMENT for table `user_notifications`
 --
 ALTER TABLE `user_notifications`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=344;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=347;
 
 --
 -- AUTO_INCREMENT for table `user_topic`
@@ -5185,6 +5222,13 @@ ALTER TABLE `questions`
 ALTER TABLE `reports`
   ADD CONSTRAINT `reports_reporter_id_foreign` FOREIGN KEY (`reporter_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `reports_reviewed_by_foreign` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `speed_round_scores`
+--
+ALTER TABLE `speed_round_scores`
+  ADD CONSTRAINT `speed_round_scores_study_set_id_foreign` FOREIGN KEY (`study_set_id`) REFERENCES `study_sets` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `speed_round_scores_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `study_sessions`

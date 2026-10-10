@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use App\Models\MatchScore;
+use App\Models\SpeedRoundScore;
 
 class StudySetController extends Controller
 {
@@ -247,6 +249,14 @@ class StudySetController extends Controller
             // Modes YOU played on this set: ["flashcards", "match", …]
             // The app shows a ✓ next to each one.
             $data['modes_played'] = StudySessionController::modesPlayed($me, $set->id);
+
+            // Players on each game's leaderboard (the 🏆 on the modes).
+            $data['leaderboards'] = [
+                'match'       => MatchScore::where('study_set_id', $set->id)->count(),
+                'speed_round' => SpeedRoundScore::where('study_set_id', $set->id)
+                    ->distinct()
+                    ->count('user_id'),
+            ];
 
             return response()->json([
                 'success' => true,

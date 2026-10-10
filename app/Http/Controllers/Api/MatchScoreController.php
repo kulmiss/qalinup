@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MatchScore;
 use App\Models\StudySet;
+use App\Services\LeaderboardNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -37,14 +38,29 @@ class MatchScoreController extends Controller
             'user_id'      => $userId,
         ]);
 
-        // "New best" only when beating your own earlier time.
-        $newBest = $score->exists && $time < $score->time_ms;
+        $oldMs = $score->exists ? $score->time_ms : null;
 
-        if (!$score->exists || $time < $score->time_ms) {
+        // "New best" only when beating your own earlier time.
+        $newBest  = $score->exists && $time < $score->time_ms;
+        $improved = !$score->exists || $time < $score->time_ms;
+
+        if ($improved) {
             $score->time_ms = $time;
         }
         $score->plays = $score->exists ? $score->plays + 1 : 1;
+
+        // updated_at = when this best time was set (the tie-breaker:
+        // first to reach a time ranks higher). A slower play only counts
+        // the play, so it must not move you down among equal times.
+        $score->timestamps = $improved;
         $score->save();
+        $score->timestamps = true;
+
+        // Tell the players you just passed (after the response is sent).
+        if ($improved) {
+            dispatch(fn () => app(LeaderboardNotifier::class)
+                ->match($studySet, $userId, $oldMs, $time))->afterResponse();
+        }
 
         Log::info('[MATCH] Score saved', [
             'set_id'   => $studySet->id,
@@ -60,10 +76,13 @@ class MatchScoreController extends Controller
     /** Top 50, plus your own row if you're below them. */
     private function board(StudySet $set, int $userId): array
     {
+        // One fixed order everywhere: fastest, then first to reach that
+        // time, then id, so every rank is unique and never shuffles.
         $top = MatchScore::with('user:id,name,photo,premium_until')
             ->where('study_set_id', $set->id)
             ->orderBy('time_ms')
             ->orderBy('updated_at')
+            ->orderBy('id')
             ->limit(self::TOP)
             ->get();
 
@@ -74,8 +93,17 @@ class MatchScoreController extends Controller
         $myRank = $meRow['rank'] ?? null;
 
         if (!$meRow && $mine) {
+            // Everyone ahead of you in that same order.
             $myRank = MatchScore::where('study_set_id', $set->id)
-                ->where('time_ms', '<', $mine->time_ms)
+                ->where(fn ($q) => $q
+                    ->where('time_ms', '<', $mine->time_ms)
+                    ->orWhere(fn ($t) => $t
+                        ->where('time_ms', $mine->time_ms)
+                        ->where(fn ($u) => $u
+                            ->where('updated_at', '<', $mine->updated_at)
+                            ->orWhere(fn ($v) => $v
+                                ->where('updated_at', $mine->updated_at)
+                                ->where('id', '<', $mine->id)))))
                 ->count() + 1;
             $rows->push($this->row($mine->load('user:id,name,photo,premium_until'), $myRank, $userId));
         }
