@@ -19,6 +19,15 @@ class FlashcardImageController extends Controller
      */
     public function store(Request $request)
     {
+        // Images on cards are an Ilays Plus feature.
+        if (!$request->user()->is_premium) {
+            return response()->json([
+                'success' => false,
+                'premium_required' => true,
+                'message' => 'Images on flashcards are an Ilays Plus feature.',
+            ], 403);
+        }
+
         $validator = Validator::make($request->all(), [
             'image' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
         ], [

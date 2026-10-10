@@ -167,6 +167,8 @@ class User extends Resource
     {
         return [
             new ResetOnboarding,
+            // Testing: "🏆 Achievement unlocked" push to this user's phone.
+            new Actions\SendTestAchievementPush,
         ];
     }
 

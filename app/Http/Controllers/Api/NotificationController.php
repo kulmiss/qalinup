@@ -11,17 +11,24 @@ class NotificationController extends Controller
 {
     use ApiLogging;
 
-    /** GET /api/v1/notifications?page= — newest first, 20 per page. */
+    /**
+     * GET /api/v1/notifications?page=&sort=newest|oldest&unread=1
+     * 20 per page; newest first unless sort=oldest; unread=1 = only unread.
+     */
     public function index(Request $request)
     {
         try {
+            $oldest = $request->query('sort') === 'oldest';
+
             $page = UserNotification::where('user_id', $request->user()->id)
+                ->when($request->boolean('unread'), fn ($q) => $q->whereNull('read_at'))
                 ->with([
                     'actor:id,name,photo,premium_until',                         // likes: who did it
                     'post:id,body,image_path',                       // likes: which post
                     'achievement:id,key,title,icon,description',     // achievements: badge, subtitle, and key to open it
                 ])
-                ->latest('updated_at')
+                ->orderBy('updated_at', $oldest ? 'asc' : 'desc')
+                ->orderBy('id', $oldest ? 'asc' : 'desc')
                 ->paginate(20);
 
             return response()->json([
