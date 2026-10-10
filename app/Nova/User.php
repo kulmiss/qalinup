@@ -97,6 +97,14 @@ class User extends Resource
                 ->exceptOnForms()
                 ->sortable(),
 
+            DateTime::make('Last active', 'last_active_at')
+                ->exceptOnForms()
+                ->sortable(),
+
+            DateTime::make('Joined', 'created_at')
+                ->onlyOnIndex()
+                ->sortable(),
+
             // Onboarding (quick look on the index)
             Boolean::make('Onboarded', fn () => $this->onboarded_at !== null)
                 ->onlyOnIndex(),
@@ -138,25 +146,7 @@ class User extends Resource
         ];
     }
 
-    /**
-     * Get the cards available for the request.
-     *
-     * @return array<int, \Laravel\Nova\Card>
-     */
-    public function cards(NovaRequest $request): array
-    {
-        return [];
-    }
 
-    /**
-     * Get the filters available for the resource.
-     *
-     * @return array<int, \Laravel\Nova\Filters\Filter>
-     */
-    public function filters(NovaRequest $request): array
-    {
-        return [];
-    }
 
     /**
      * Get the lenses available for the resource.
@@ -177,6 +167,30 @@ class User extends Resource
     {
         return [
             new ResetOnboarding,
+        ];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\NewUsers,
+            new Metrics\ActiveUsers,
+            new Metrics\PremiumUsers,
+            (new Metrics\UsersPerDay)->width('2/3'),
+            new Metrics\UsersByLevel,
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\PremiumStatus,
+            new Filters\OnboardingStatus,
+            new Filters\UserLevel,
+            new Filters\LastActive,
+            new Filters\UserRole,
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
         ];
     }
 }

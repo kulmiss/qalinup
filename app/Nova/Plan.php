@@ -50,4 +50,11 @@ class Plan extends Resource
                 ->default(true),
         ];
     }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\ActiveStatus,
+        ];
+    }
 }

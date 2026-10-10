@@ -22,7 +22,7 @@ class StudySetController extends Controller
     use ApiLogging, ResolvesAppConfig, ResolvesTopics;
 
     /** Author fields sent with every set. */
-    private const AUTHOR = 'user:id,name,photo';
+    private const AUTHOR = 'user:id,name,photo,premium_until';
 
     private const SET_RULES = [
         'title'                   => 'required|string|max:255',

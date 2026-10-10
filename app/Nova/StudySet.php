@@ -38,7 +38,9 @@ class StudySet extends Resource
         /** @var \Illuminate\Database\Eloquent\Builder $query */
         return $query
             ->withTrashed()
+            ->with('user')
             ->withCount([
+                'flashcards',
                 'reports as pending_reports_count' => fn($q) => $q->where('status', 'pending'),
             ]);
     }
@@ -88,6 +90,10 @@ class StudySet extends Resource
                 ->displayUsingLabels()
                 ->sortable()
                 ->rules('required'),
+
+            Number::make('Cards', 'flashcards_count')
+                ->onlyOnIndex()
+                ->sortable(),
 
             // ---- Moderation ----
             Badge::make('Moderation', fn() => $this->moderationStatus())
@@ -149,15 +155,6 @@ class StudySet extends Resource
             ?? $set->reports()->where('status', 'pending')->count());
     }
 
-    public function cards(NovaRequest $request): array
-    {
-        return [];
-    }
-
-    public function filters(NovaRequest $request): array
-    {
-        return [new ModerationStatus];
-    }
 
     public function lenses(NovaRequest $request): array
     {
@@ -167,5 +164,26 @@ class StudySet extends Resource
     public function actions(NovaRequest $request): array
     {
         return [];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\NewStudySets,
+            new Metrics\NewFlashcards,
+            new Metrics\TopTopics,
+            (new Metrics\StudySetsPerDay)->width('full'),
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new ModerationStatus,
+            new Filters\PostVisibility,
+            new Filters\TopicFilter,
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
+        ];
     }
 }

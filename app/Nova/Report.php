@@ -88,4 +88,20 @@ class Report extends Resource
             (new Actions\RestoreReportedContent)->showInline(),
         ];
     }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\PendingReports,
+            (new Metrics\ReportsByReason)->width('2/3'),
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
+        ];
+    }
 }

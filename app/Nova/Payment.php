@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Badge;
 use Laravel\Nova\Fields\BelongsTo;
@@ -18,6 +19,20 @@ class Payment extends Resource
     public static $title = 'transaction_id';
 
     public static $search = ['id', 'phone', 'transaction_id', 'note'];
+
+    /** Newest first (unless a column is sorted); user and plan in one query. */
+    public static function indexQuery(NovaRequest $request, Builder $query): Builder
+    {
+        /** @var \Illuminate\Database\Eloquent\Builder $query */
+        $query->with(['user', 'plan']);
+
+        if (empty($request->query('orderBy'))) {
+            $query->getQuery()->orders = [];
+            $query->orderByDesc('created_at');
+        }
+
+        return $query;
+    }
 
     public function fields(NovaRequest $request): array
     {
@@ -67,5 +82,24 @@ class Payment extends Resource
     public function authorizedToDelete(Request $request): bool
     {
         return false;
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\Revenue,
+            (new Metrics\RevenuePerDay)->width('1/3'),
+            new Metrics\PaymentsByStatus,
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\PaymentStatus,
+            new Filters\PlanFilter,
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
+        ];
     }
 }

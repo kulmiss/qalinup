@@ -39,6 +39,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'premium_until', // public JSON only needs is_premium
     ];
 
     /**

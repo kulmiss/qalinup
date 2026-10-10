@@ -53,4 +53,11 @@ class Achievement extends Resource
             Boolean::make('Active', 'is_active'),
         ];
     }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\ActiveStatus,
+        ];
+    }
 }

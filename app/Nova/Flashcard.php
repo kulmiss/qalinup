@@ -9,8 +9,8 @@ use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\DateTime;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Laravel\Nova\Http\Requests\NovaRequest;
-use Laravel\Nova\Resource;
 
 class Flashcard extends Resource
 {
@@ -23,6 +23,11 @@ class Flashcard extends Resource
         'term',
         'definition',
     ];
+
+    public static function indexQuery(NovaRequest $request, Builder $query): Builder
+    {
+        return $query->with('studySet');
+    }
 
     public function fields(NovaRequest $request): array
     {
@@ -57,15 +62,7 @@ class Flashcard extends Resource
         ];
     }
 
-    public function cards(NovaRequest $request): array
-    {
-        return [];
-    }
 
-    public function filters(NovaRequest $request): array
-    {
-        return [];
-    }
 
     public function lenses(NovaRequest $request): array
     {
@@ -75,5 +72,21 @@ class Flashcard extends Resource
     public function actions(NovaRequest $request): array
     {
         return [];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\NewFlashcards,
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\CardImage,
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
+        ];
     }
 }

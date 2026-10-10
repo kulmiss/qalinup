@@ -13,7 +13,7 @@ class StudySetBookmarkController extends Controller
     use ApiLogging;
 
     /** Author fields sent with every set. */
-    private const AUTHOR = 'user:id,name,photo';
+    private const AUTHOR = 'user:id,name,photo,premium_until';
 
     /**
      * Your saved sets, most recently saved first.

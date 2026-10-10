@@ -23,7 +23,7 @@ class Topic extends Resource
     public static function indexQuery(NovaRequest $request, Builder $query): Builder
     {
         /** @var \Illuminate\Database\Eloquent\Builder $query */
-        return $query->withCount('posts');
+        return $query->withCount(['posts', 'studySets as sets_count']);
     }
 
     public function fields(NovaRequest $request): array
@@ -52,6 +52,10 @@ class Topic extends Resource
                 ->onlyOnIndex()
                 ->sortable(),
 
+            Number::make('Sets', 'sets_count')
+                ->onlyOnIndex()
+                ->sortable(),
+
             BelongsTo::make('Created by', 'creator', User::class)
                 ->nullable()
                 ->onlyOnDetail(),
@@ -59,6 +63,21 @@ class Topic extends Resource
             DateTime::make('Created', 'created_at')
                 ->sortable()
                 ->exceptOnForms(),
+        ];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            (new Metrics\TopTopics)->width('1/2'),
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\ActiveStatus,
+            new Filters\FeaturedTopic,
         ];
     }
 }

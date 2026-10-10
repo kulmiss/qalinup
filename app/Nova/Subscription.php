@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Laravel\Nova\Fields\Badge;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
@@ -16,6 +17,11 @@ class Subscription extends Resource
     public static $title = 'id';
 
     public static $search = ['id'];
+
+    public static function indexQuery(NovaRequest $request, Builder $query): Builder
+    {
+        return $query->with(['user', 'plan']);
+    }
 
     public function fields(NovaRequest $request): array
     {
@@ -45,6 +51,24 @@ class Subscription extends Resource
                     'Active' => 'success',
                     'Expired' => 'danger',
                 ]),
+        ];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\ActiveSubscriptions,
+            new Metrics\PremiumUsers,
+            new Metrics\SubscriptionsByPlan,
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\SubscriptionState,
+            new Filters\TrialFilter,
+            new Filters\PlanFilter,
         ];
     }
 }

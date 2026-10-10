@@ -24,6 +24,7 @@ class TopicController extends Controller
             // Only count posts people can actually see.
             $countVisible = [
                 'posts as posts_count' => fn($p) => $p->where('visible_to', 'everyone'),
+                'studySets as sets_count' => fn($s) => $s->where('visible_to', 'everyone'),
             ];
 
             if ($q === '') {

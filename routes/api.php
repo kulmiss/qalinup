@@ -60,6 +60,8 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:5,1');
         Route::post('/user/name', [UserController::class, 'updateName'])
             ->middleware('throttle:5,1');
+        Route::post('/user/avatar', [UserController::class, 'updateAvatar'])
+            ->middleware('throttle:20,1');
 
         // Search
         Route::get('/search', [SearchController::class, 'index']);

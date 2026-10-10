@@ -60,7 +60,7 @@ class MatchScoreController extends Controller
     /** Top 50, plus your own row if you're below them. */
     private function board(StudySet $set, int $userId): array
     {
-        $top = MatchScore::with('user:id,name,photo')
+        $top = MatchScore::with('user:id,name,photo,premium_until')
             ->where('study_set_id', $set->id)
             ->orderBy('time_ms')
             ->orderBy('updated_at')
@@ -77,7 +77,7 @@ class MatchScoreController extends Controller
             $myRank = MatchScore::where('study_set_id', $set->id)
                 ->where('time_ms', '<', $mine->time_ms)
                 ->count() + 1;
-            $rows->push($this->row($mine->load('user:id,name,photo'), $myRank, $userId));
+            $rows->push($this->row($mine->load('user:id,name,photo,premium_until'), $myRank, $userId));
         }
 
         return [
@@ -98,6 +98,7 @@ class MatchScoreController extends Controller
                 'id'    => $s->user->id,
                 'name'  => $s->user->name,
                 'photo' => $s->user->photo,
+                'is_premium' => $s->user->is_premium,
             ],
         ];
     }

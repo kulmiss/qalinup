@@ -20,8 +20,6 @@ class SponsoredAd extends Resource
 
     public static $search = ['id', 'advertiser', 'title'];
 
-    public static $group = 'Marketing';
-
     public static function label()
     {
         return 'Sponsored Ads';
@@ -61,6 +59,23 @@ class SponsoredAd extends Resource
             Number::make('Impressions')->exceptOnForms()->sortable(),
             Number::make('Clicks')->exceptOnForms()->sortable(),
             Text::make('CTR', fn () => $this->ctr . '%')->exceptOnForms(),
+        ];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\LiveAds,
+            new Metrics\AdImpressions,
+            new Metrics\AdClicks,
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\AdSchedule,
+            new Filters\ActiveStatus,
         ];
     }
 }

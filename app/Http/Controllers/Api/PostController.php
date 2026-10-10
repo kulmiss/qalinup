@@ -25,7 +25,7 @@ class PostController extends Controller
     use ApiLogging, ResolvesAppConfig, ResolvesTopics;
 
     /** Author fields sent with every post. */
-    private const AUTHOR = 'user:id,name,photo';
+    private const AUTHOR = 'user:id,name,photo,premium_until';
 
     /** Allowed visibility values — same set as study sets. */
     private const VISIBILITY = 'everyone,just_me,people_with_link';

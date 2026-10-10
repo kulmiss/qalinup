@@ -11,13 +11,14 @@ use App\Models\User;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 
 class FeedController extends Controller
 {
     use ApiLogging;
 
-    private const AUTHOR = 'user:id,name,photo';
+    private const AUTHOR = 'user:id,name,photo,premium_until';
 
     /**
      * Discover feed, newest first.
@@ -185,16 +186,20 @@ class FeedController extends Controller
                 ->limit(10)
                 ->get();
 
-            // "Top creators": people with the most public sets.
-            $creators = User::select('id', 'name', 'photo')
+            // "Top creators": people with the most public sets. Same list
+            // for everyone, so it's counted once every 10 minutes and
+            // each user just drops themselves from it.
+            $creators = Cache::remember('home:top_creators', 600, fn() => User::select('id', 'name', 'photo', 'premium_until')
                 ->visibleToPublic()
-                ->where('id', '!=', $me)
                 ->withCount(['studySets as sets_count' => fn($q) => $q->where('visible_to', 'everyone')])
                 ->having('sets_count', '>', 0)
                 ->orderByDesc('sets_count')
                 ->orderBy('id')
-                ->limit(10)
-                ->get();
+                ->limit(11)
+                ->get())
+                ->where('id', '!=', $me)
+                ->take(10)
+                ->values();
 
             // "Quick quiz": 3 multiple-choice questions from one public set.
             $quickQuiz = $this->quickQuiz($me);
@@ -243,7 +248,7 @@ class FeedController extends Controller
             $isMe = $request->user()->id === (int) $id;
 
             // Hidden users (admins) don't exist to anyone but themselves.
-            $user = User::select('id', 'name', 'photo')
+            $user = User::select('id', 'name', 'photo', 'premium_until')
                 ->when(!$isMe, fn($q) => $q->visibleToPublic())
                 ->find($id);
             if (!$user) {
@@ -256,6 +261,7 @@ class FeedController extends Controller
                     'id'          => $user->id,
                     'name'        => $user->name,
                     'photo'       => $user->photo,
+                    'is_premium'  => $user->is_premium,
                     'is_me'       => $isMe,
                     'sets_count'  => $this->visibleTo(StudySet::query(), $user->id, $isMe)->count(),
                     'posts_count' => $this->visibleTo(Post::query(), $user->id, $isMe)->count(),
@@ -320,12 +326,17 @@ class FeedController extends Controller
     {
         $seed = crc32(now()->toDateString() . ':' . $me);
 
-        $candidates = StudySet::fromVisibleAuthors()
+        // Public sets with 4+ cards (id => owner), counted once every
+        // 10 minutes for everyone; then this user's own sets are dropped.
+        $candidates = collect(Cache::remember('home:quiz_candidates', 600, fn() => StudySet::fromVisibleAuthors()
             ->where('visible_to', 'everyone')
-            ->where('user_id', '!=', $me)
             ->has('flashcards', '>=', 4)
             ->orderBy('id')
-            ->pluck('id');
+            ->pluck('user_id', 'id')
+            ->all()))
+            ->reject(fn($ownerId) => (int) $ownerId === $me)
+            ->keys()
+            ->values();
 
         if ($candidates->isEmpty()) {
             return null;
@@ -334,6 +345,11 @@ class FeedController extends Controller
         $set = StudySet::with(self::AUTHOR)
             ->withCount('flashcards')
             ->find($candidates[$seed % $candidates->count()]);
+
+        // Deleted since the list was cached.
+        if (!$set) {
+            return null;
+        }
 
         $cards = $set->flashcards()->get(['id', 'term', 'definition']);
 

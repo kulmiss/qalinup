@@ -89,6 +89,40 @@ class UserController extends Controller
         ]);
     }
 
+    /** DiceBear styles the app offers. */
+    private const AVATAR_STYLES = [
+        'adventurer', 'adventurer-neutral', 'avataaars', 'big-smile', 'bottts',
+        'fun-emoji', 'lorelei', 'micah', 'miniavs', 'notionists', 'open-peeps',
+        'personas', 'pixel-art', 'thumbs',
+    ];
+
+    // POST /user/avatar  { style, seed }  — DiceBear avatar, built server-side
+    public function updateAvatar(Request $request)
+    {
+        $validator = validator($request->all(), [
+            'style' => ['required', Rule::in(self::AVATAR_STYLES)],
+            'seed'  => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Pick an avatar from the list.',
+            ]);
+        }
+
+        $user = $request->user();
+        $user->forceFill([
+            'photo' => "https://api.dicebear.com/9.x/{$request->style}/png?seed={$request->seed}&size=256",
+        ])->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Profile picture updated',
+            'data' => ['photo' => $user->photo],
+        ]);
+    }
+
     // POST /user/phone  { phone }   (only once; can't be changed after)
     public function updatePhone(Request $request)
     {

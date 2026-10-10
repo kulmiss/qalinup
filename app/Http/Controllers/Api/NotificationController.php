@@ -17,7 +17,7 @@ class NotificationController extends Controller
         try {
             $page = UserNotification::where('user_id', $request->user()->id)
                 ->with([
-                    'actor:id,name,photo',                           // likes: who did it
+                    'actor:id,name,photo,premium_until',                         // likes: who did it
                     'post:id,body,image_path',                       // likes: which post
                     'achievement:id,key,title,icon,description',     // achievements: badge, subtitle, and key to open it
                 ])

@@ -3,6 +3,7 @@
 namespace App\Nova;
 
 use App\Nova\Actions\ResolveReport;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Laravel\Nova\Fields\Badge;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Code;
@@ -25,6 +26,11 @@ class SupportReport extends Resource
     public static $defaultOrderField = 'created_at';
 
     public static $defaultOrderDirection = 'desc';
+
+    public static function indexQuery(NovaRequest $request, Builder $query): Builder
+    {
+        return $query->with('user');
+    }
 
     public function fields(NovaRequest $request): array
     {
@@ -94,18 +100,27 @@ class SupportReport extends Resource
         ];
     }
 
-    public function cards(NovaRequest $request): array
-    {
-        return [];
-    }
 
-    public function filters(NovaRequest $request): array
-    {
-        return [];
-    }
 
     public function lenses(NovaRequest $request): array
     {
         return [];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\OpenSupportReports,
+            (new Metrics\SupportByAppVersion)->width('2/3'),
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new Filters\SupportStatus,
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
+        ];
     }
 }

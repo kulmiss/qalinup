@@ -14,7 +14,7 @@ class SearchController extends Controller
 {
     use ApiLogging;
 
-    private const AUTHOR = 'user:id,name,photo';
+    private const AUTHOR = 'user:id,name,photo,premium_until';
 
     /**
      * Search sets, posts and people in one call.
@@ -74,7 +74,7 @@ class SearchController extends Controller
                 : collect();
 
             $users = in_array($type, ['all', 'users'])
-                ? User::select('id', 'name', 'photo')
+                ? User::select('id', 'name', 'photo', 'premium_until')
                     ->where('name', 'like', $like)
                     ->orderBy('name')
                     ->limit($limit)

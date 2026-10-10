@@ -184,6 +184,18 @@ class Post extends Resource
         return [
             new PostVisibility,
             new ModerationStatus,
+            new Filters\TopicFilter,
+            new Filters\CreatedFrom,
+            new Filters\CreatedUntil,
+        ];
+    }
+
+    public function cards(NovaRequest $request): array
+    {
+        return [
+            new Metrics\NewPosts,
+            (new Metrics\PostsPerDay)->width('2/3'),
+            new Metrics\TopTopics,
         ];
     }
 }
