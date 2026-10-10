@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Config;
 use App\Models\FlashcardProgress;
 use App\Models\Post;
 use App\Models\SponsoredAd;
@@ -65,7 +66,12 @@ class FeedController extends Controller
                 ? $q->where(fn($w) => $w->fromVisibleAuthors()->orWhere('user_id', $me))
                 : $q->fromVisibleAuthors()->where('user_id', '!=', $me);
 
-            $posts = in_array($type, ['all', 'posts'])
+            // posts_enabled / sets_enabled = 0 in configs: that kind is
+            // left out, even for older app versions that still ask for it.
+            $wantPosts = in_array($type, ['all', 'posts']) && $this->postsEnabled();
+            $wantSets  = in_array($type, ['all', 'sets']) && $this->setsEnabled();
+
+            $posts = $wantPosts
                 ? Post::query()
                 ->tap($whose)
                 ->withLikeInfo($me)
@@ -79,7 +85,7 @@ class FeedController extends Controller
                 ->map(fn($p) => ['type' => 'post', 'created_at' => $p->created_at, 'post' => $p])
                 : collect();
 
-            $sets = in_array($type, ['all', 'sets'])
+            $sets = $wantSets
                 ? StudySet::query()
                 ->tap($whose)
                 ->where('visible_to', 'everyone')
@@ -132,6 +138,21 @@ class FeedController extends Controller
     {
         try {
             $me = $request->user()->id;
+
+            // Sets turned off: no set sections, only sponsored cards.
+            if (!$this->setsEnabled()) {
+                return response()->json([
+                    'success' => true,
+                    'data'    => [
+                        'jump_back_in'    => [],
+                        'others_studying' => [],
+                        'popular_sets'    => [],
+                        'creators'        => [],
+                        'quick_quiz'      => null,
+                        'sponsored'       => rescue(fn() => SponsoredAd::forHome(), collect(), false),
+                    ],
+                ]);
+            }
 
             // "Jump back in": sets you've started studying (yours or public),
             // with your progress counts, most recently studied first.
@@ -263,8 +284,12 @@ class FeedController extends Controller
                     'photo'       => $user->photo,
                     'is_premium'  => $user->is_premium,
                     'is_me'       => $isMe,
-                    'sets_count'  => $this->visibleTo(StudySet::query(), $user->id, $isMe)->count(),
-                    'posts_count' => $this->visibleTo(Post::query(), $user->id, $isMe)->count(),
+                    'sets_count'  => $this->setsEnabled()
+                        ? $this->visibleTo(StudySet::query(), $user->id, $isMe)->count()
+                        : 0,
+                    'posts_count' => $this->postsEnabled()
+                        ? $this->visibleTo(Post::query(), $user->id, $isMe)->count()
+                        : 0,
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -280,6 +305,10 @@ class FeedController extends Controller
     {
         try {
             $isMe = $request->user()->id === (int) $id;
+
+            if (!$this->setsEnabled()) {
+                return response()->json(['success' => true, 'data' => []]);
+            }
 
             $sets = $this->visibleTo(StudySet::query(), (int) $id, $isMe)
                 ->with(self::AUTHOR)
@@ -302,6 +331,10 @@ class FeedController extends Controller
         try {
             $me   = $request->user()->id;
             $isMe = $me === (int) $id;
+
+            if (!$this->postsEnabled()) {
+                return response()->json(['success' => true, 'data' => []]);
+            }
 
             $posts = $this->visibleTo(Post::query(), (int) $id, $isMe)
                 ->withLikeInfo($me)
@@ -377,6 +410,18 @@ class FeedController extends Controller
             });
 
         return ['set' => $set, 'questions' => $questions];
+    }
+
+    /** posts_enabled config row; missing = on. */
+    private function postsEnabled(): bool
+    {
+        return Config::getBool('posts_enabled', true);
+    }
+
+    /** sets_enabled config row; missing = on. */
+    private function setsEnabled(): bool
+    {
+        return Config::getBool('sets_enabled', true);
     }
 
     /**

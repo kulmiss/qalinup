@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Config;
 use App\Models\Post;
 use App\Models\StudySet;
 use App\Models\User;
@@ -53,7 +54,8 @@ class SearchController extends Controller
                 fn ($w) => $w->where('visible_to', 'everyone')->orWhere('user_id', $me)
             );
 
-            $sets = in_array($type, ['all', 'sets'])
+            // Sets turned off in configs (sets_enabled = 0): none.
+            $sets = in_array($type, ['all', 'sets']) && Config::getBool('sets_enabled', true)
                 ? $visible(StudySet::query())
                     ->where(fn ($w) => $w->where('title', 'like', $like)
                         ->orWhere('description', 'like', $like))
@@ -64,7 +66,8 @@ class SearchController extends Controller
                     ->get()
                 : collect();
 
-            $posts = in_array($type, ['all', 'posts'])
+            // Posts turned off in configs (posts_enabled = 0): none.
+            $posts = in_array($type, ['all', 'posts']) && Config::getBool('posts_enabled', true)
                 ? $visible(Post::query())
                     ->where('body', 'like', $like)
                     ->with(self::AUTHOR)

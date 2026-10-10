@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Oct 08, 2026 at 09:34 AM
+-- Generation Time: Oct 10, 2026 at 05:51 AM
 -- Server version: 8.4.3
 -- PHP Version: 8.5.10
 
@@ -246,12 +246,32 @@ CREATE TABLE `cache` (
 INSERT INTO `cache` (`key`, `value`, `expiration`) VALUES
 ('ilays_cache_4af7f9edc0f545f4de769f2e9e763df919915cab', 'i:1;', 1791367391),
 ('ilays_cache_4af7f9edc0f545f4de769f2e9e763df919915cab:timer', 'i:1791367391;', 1791367391),
-('ilays_cache_6e21fce62b88ee824118ee6f3d791d78a748f9a5', 'i:1;', 1791355251),
-('ilays_cache_6e21fce62b88ee824118ee6f3d791d78a748f9a5:timer', 'i:1791355251;', 1791355251),
-('ilays_cache_config:app_update', 's:175:\"{\r\n  \"minimum_version\": \"110\",\r\n  \"update_title\": \"Update Required\",\r\n  \"update_message\": \"A newer version of Ilays is available. Update to continue studying and quizzing.\"\r\n}\";', 1791367930),
-('ilays_cache_config:maintenance', 's:149:\"{\r\n  \"enabled\": false,\r\n  \"title\": \"Under Maintenance\",\r\n  \"message\": \"We are currently performing scheduled maintenance. Please try again later.\"\r\n}\";', 1791367390),
+('ilays_cache_6e21fce62b88ee824118ee6f3d791d78a748f9a5', 'i:2;', 1791609847),
+('ilays_cache_6e21fce62b88ee824118ee6f3d791d78a748f9a5:timer', 'i:1791609847;', 1791609847),
+('ilays_cache_ad:impression:1:314', 'b:1;', 1791613404),
+('ilays_cache_config:app_update', 's:175:\"{\r\n  \"minimum_version\": \"110\",\r\n  \"update_title\": \"Update Required\",\r\n  \"update_message\": \"A newer version of Ilays is available. Update to continue studying and quizzing.\"\r\n}\";', 1791610386),
+('ilays_cache_config:maintenance', 's:149:\"{\r\n  \"enabled\": false,\r\n  \"title\": \"Under Maintenance\",\r\n  \"message\": \"We are currently performing scheduled maintenance. Please try again later.\"\r\n}\";', 1791610023),
 ('ilays_cache_config:post_max_topics', 's:1:\"3\";', 1791352278),
-('ilays_cache_config:topic_max_length', 's:2:\"30\";', 1791352278);
+('ilays_cache_config:topic_max_length', 's:2:\"30\";', 1791352278),
+('ilays_cache_nova_valid_license_key', 'b:1;', 1791611839),
+('ilays_cache_nova.metric.active-subscriptions.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
+('ilays_cache_nova.metric.active-users.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:1;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610701),
+('ilays_cache_nova.metric.new-flashcards.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
+('ilays_cache_nova.metric.new-posts.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610757),
+('ilays_cache_nova.metric.new-study-sets.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
+('ilays_cache_nova.metric.new-users.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610701),
+('ilays_cache_nova.metric.open-support-reports.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610757),
+('ilays_cache_nova.metric.payments-by-status.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:0:{}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:3:{s:4:\"paid\";s:7:\"#22c55e\";s:7:\"pending\";s:7:\"#f59e0b\";s:6:\"failed\";s:7:\"#ef4444\";}}s:5:\"value\";a:0:{}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610756),
+('ilays_cache_nova.metric.pending-reports.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:10;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610694),
+('ilays_cache_nova.metric.posts-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:7;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";d:1;s:15:\"October 5, 2026\";d:3;s:15:\"October 6, 2026\";d:3;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610757),
+('ilays_cache_nova.metric.premium-users-now.no-range.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";i:0;s:8:\"previous\";N;s:13:\"previousLabel\";N;s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:9:\"(0[.]00a)\";s:10:\"zeroResult\";b:1;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610701),
+('ilays_cache_nova.metric.reports-by-reason.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:5:{s:10:\"wrong_info\";s:10:\"Wrong Info\";s:4:\"spam\";s:4:\"Spam\";s:9:\"copyright\";s:9:\"Copyright\";s:5:\"other\";s:5:\"Other\";s:13:\"inappropriate\";s:13:\"Inappropriate\";}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:5:{s:10:\"wrong_info\";d:3;s:4:\"spam\";d:1;s:9:\"copyright\";d:2;s:5:\"other\";d:2;s:13:\"inappropriate\";d:2;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610694),
+('ilays_cache_nova.metric.revenue-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";i:0;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";i:0;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";i:0;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";s:1:\"$\";s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610756),
+('ilays_cache_nova.metric.revenue.TODAY.UTC.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\ValueResult\":11:{s:5:\"value\";d:0;s:8:\"previous\";d:0;s:13:\"previousLabel\";N;s:6:\"prefix\";s:1:\"$\";s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";s:6:\"0,0.00\";s:10:\"zeroResult\";b:0;s:8:\"copyable\";b:0;s:13:\"tooltipFormat\";s:9:\"(0[.]00a)\";s:17:\"transformCallback\";N;}', 1791610756),
+('ilays_cache_nova.metric.sets-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:1;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";d:1;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";i:0;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610757),
+('ilays_cache_nova.metric.sign-ups-per-day.7.UTC.true.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:32:\"Laravel\\Nova\\Metrics\\TrendResult\":7:{s:5:\"value\";d:1;s:5:\"trend\";a:7:{s:15:\"October 4, 2026\";i:0;s:15:\"October 5, 2026\";i:0;s:15:\"October 6, 2026\";d:1;s:15:\"October 7, 2026\";i:0;s:15:\"October 8, 2026\";i:0;s:15:\"October 9, 2026\";i:0;s:16:\"October 10, 2026\";i:0;}s:6:\"prefix\";N;s:6:\"suffix\";N;s:16:\"suffixInflection\";b:1;s:6:\"format\";N;s:17:\"transformCallback\";N;}', 1791610701),
+('ilays_cache_nova.metric.top-topics-posts-sets.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:0:{}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:8:{s:11:\"Past Papers\";d:15;s:13:\"National Exam\";d:13;s:8:\"Revision\";d:12;s:6:\"Form 4\";d:11;s:9:\"Chemistry\";d:10;s:15:\"Islamic Studies\";d:10;s:7:\"History\";d:10;s:9:\"Exam Tips\";d:10;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610757),
+('ilays_cache_nova.metric.users-by-level.no-range.no-timezone.no-12-hour-time.no-resource-id.24ab2434a75386e4344cacfaab326ebe', 'O:36:\"Laravel\\Nova\\Metrics\\PartitionResult\":5:{s:6:\"labels\";a:7:{s:0:\"\";s:7:\"Not set\";s:5:\"form4\";s:6:\"Form 4\";s:5:\"other\";s:14:\"Something else\";s:10:\"university\";s:10:\"University\";s:5:\"form3\";s:6:\"Form 3\";s:5:\"form1\";s:6:\"Form 1\";s:5:\"form2\";s:6:\"Form 2\";}s:6:\"colors\";O:36:\"Laravel\\Nova\\Metrics\\PartitionColors\":2:{s:45:\"\0Laravel\\Nova\\Metrics\\PartitionColors\0pointer\";i:0;s:6:\"colors\";a:0:{}}s:5:\"value\";a:7:{s:0:\"\";d:2;s:5:\"form4\";d:12;s:5:\"other\";d:4;s:10:\"university\";d:4;s:5:\"form3\";d:4;s:5:\"form1\";d:4;s:5:\"form2\";d:3;}s:17:\"roundingPrecision\";i:0;s:12:\"roundingMode\";i:1;}', 1791610701);
 
 -- --------------------------------------------------------
 
@@ -305,7 +325,9 @@ INSERT INTO `configs` (`id`, `key`, `value`, `description`, `created_at`, `updat
 (4, 'report_auto_hide_threshold', '2', NULL, '2026-09-29 06:59:22', '2026-09-29 07:19:19'),
 (5, 'post_max_images', '4', 'Maximum photos per post.', '2026-09-29 07:25:37', '2026-09-29 07:25:37'),
 (6, 'post_max_topics', '3', 'Maximum topic tags per post.', '2026-09-29 07:53:26', '2026-09-29 07:53:26'),
-(7, 'topic_max_length', '30', 'Maximum characters in a topic name.', '2026-09-29 07:53:26', '2026-09-29 07:53:26');
+(7, 'topic_max_length', '30', 'Maximum characters in a topic name.', '2026-09-29 07:53:26', '2026-09-29 07:53:26'),
+(8, 'posts_enabled', '1', 'Show posts in the app: 1 = on, 0 = off (hides the feed posts, Post button, Posts tabs and search results).', '2026-10-10 02:47:10', '2026-10-10 02:47:10'),
+(9, 'sets_enabled', '1', 'Show flashcard sets in the app: 1 = on, 0 = off (hides sets in the feed, home games and rows, library, profiles, search and the create button).', '2026-10-10 02:51:16', '2026-10-10 02:51:16');
 
 -- --------------------------------------------------------
 
@@ -331,7 +353,9 @@ INSERT INTO `device_tokens` (`id`, `user_id`, `token`, `platform`, `last_seen_at
 (2, 243, 'dNsAiB4uQcK_tjIaRaAd9c:APA91bGm7OqUW7KXquSnJadebeX_8aQdGjacia8WKGWfdWkdSOCsq4MMA3Dve6sdG1eEl_Z2cqOIEbw2tiAlP_c2wplBM7oi3M6kmGywm7PCUpuZ28u_pms', 'android', '2026-10-04 05:06:14', '2026-09-30 02:00:01', '2026-10-04 05:06:14'),
 (4, 314, 'dC1ba04kQZOVHptdavfeXN:APA91bGMYb85NimLKEVGGgWjhzBw8Q0AiQbX_D5sXepuJAE7S3XrZE7dXECDwJ6Nd2HGiIgki8hzchL-8BEVhu8jBLr62EfLTkVumb-FYwTzr6Rp38JBhGs', 'android', '2026-10-07 02:53:28', '2026-10-06 04:36:50', '2026-10-07 02:53:28'),
 (5, 314, 'dKjKyfP7RjaFfu3X5DuuaH:APA91bETxc1E42csSTcHwCoJvpr8M_UJlvUXusy8lt8G_pAqXCEx5kR3ABF-_kZkEQAfTDqfXk-9a-P32_w8_anzJ-WKduyLU26cGLK52X3R53aIzuwtSFc', 'android', '2026-10-07 03:39:53', '2026-10-07 03:39:53', '2026-10-07 03:39:53'),
-(6, 243, 'cwtXkBRHQbu6iRvOfuFHrK:APA91bFoFfQ7NZaUO2Aitiw4RxLkiZIneBU1ikI2SzY-Mp-Ydm_qrv5amZmih8L58MDGcuyQr-f5W61_i320BcokfaqKmfRQUuLyhn5deScm9sWdNpqP46I', 'android', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11');
+(6, 243, 'cwtXkBRHQbu6iRvOfuFHrK:APA91bFoFfQ7NZaUO2Aitiw4RxLkiZIneBU1ikI2SzY-Mp-Ydm_qrv5amZmih8L58MDGcuyQr-f5W61_i320BcokfaqKmfRQUuLyhn5deScm9sWdNpqP46I', 'android', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11'),
+(7, 314, 'dEMNQn1QS9SDNXd0FdZOIt:APA91bEHc1fNOX0fjUI4GuwKSw3ZPd9ED5waG2_OhY05SMgDzMuQVSuXcBB1IvwMUXuQleMR8f5Z2udxwusVnXJAQYAAk5sDEBiLIAAw3OJmM3kwdf4cIbU', 'android', '2026-10-10 01:58:46', '2026-10-10 01:58:46', '2026-10-10 01:58:46'),
+(8, 314, 'eAtou7vSQuOZwoOk-RWBc3:APA91bHSmA1G3d_tPo6Cl5A1OWS7-KEDaVaaK_AFOrhqIa4RxO9s_z27tBtkmbQSYKdB1VmzcoCX05x_Qly4b8zdUGn1KzS9EJsREHNM7rYM6qvr7IQ6VGk', 'android', '2026-10-10 02:23:18', '2026-10-10 02:23:10', '2026-10-10 02:23:18');
 
 -- --------------------------------------------------------
 
@@ -1137,7 +1161,10 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (42, '2026_10_06_110323_add_meta_to_user_devices_table', 31),
 (43, '2026_10_06_111328_create_support_reports_table', 32),
 (44, '2026_10_08_062020_create_match_scores_table', 33),
-(45, '2026_10_08_070518_add_mode_to_study_sessions_table', 34);
+(45, '2026_10_08_070518_add_mode_to_study_sessions_table', 34),
+(46, '2026_10_10_090000_add_performance_indexes', 35),
+(47, '2026_10_10_100000_add_posts_enabled_config', 36),
+(48, '2026_10_10_110000_add_sets_enabled_config', 37);
 
 -- --------------------------------------------------------
 
@@ -1274,7 +1301,11 @@ INSERT INTO `personal_access_tokens` (`id`, `tokenable_type`, `tokenable_id`, `n
 (11, 'App\\Models\\User', 8, 'auth_token', '72b7876d6523ff80802f372cf3b921c39761d4b670b001d444cbce01f217113d', '[\"*\"]', '2026-10-06 04:27:46', NULL, '2026-10-06 04:19:21', '2026-10-06 04:27:46'),
 (12, 'App\\Models\\User', 314, 'auth_token', '435972f0521e4cbdb1408d74e94cad10b556df36e0cffa77e98895da80608f44', '[\"*\"]', '2026-10-07 03:34:14', NULL, '2026-10-06 04:36:35', '2026-10-07 03:34:14'),
 (13, 'App\\Models\\User', 314, 'auth_token', '317c49ede1754f68a3b1680291340a5a0dfa806f192f6479d5cac351d467ccd1', '[\"*\"]', '2026-10-07 04:19:36', NULL, '2026-10-07 03:39:48', '2026-10-07 04:19:36'),
-(14, 'App\\Models\\User', 243, 'auth_token', '93728834be875fd6fff8cee648359930614f79464b6a4175dc1bdae988fe92be', '[\"*\"]', '2026-10-07 07:02:11', NULL, '2026-10-07 07:02:10', '2026-10-07 07:02:11');
+(14, 'App\\Models\\User', 243, 'auth_token', '93728834be875fd6fff8cee648359930614f79464b6a4175dc1bdae988fe92be', '[\"*\"]', '2026-10-07 07:02:11', NULL, '2026-10-07 07:02:10', '2026-10-07 07:02:11'),
+(15, 'App\\Models\\User', 314, 'auth_token', 'ef17bc099d321786b3b5335cf5ceada9ee07e4d2d227daf4c249627f3a35b682', '[\"*\"]', NULL, NULL, '2026-10-10 01:43:20', '2026-10-10 01:43:20'),
+(16, 'App\\Models\\User', 314, 'auth_token', '3123b18fa25d6f7482d93ce329dbebfa6883ae1ee74905fd55219e78b0166d70', '[\"*\"]', NULL, NULL, '2026-10-10 01:44:18', '2026-10-10 01:44:18'),
+(17, 'App\\Models\\User', 314, 'auth_token', 'd5f6bf78659020e7729d6b8cb0a80b967fa70d41a2f820afff41b9b67b116bfb', '[\"*\"]', '2026-10-10 01:58:47', NULL, '2026-10-10 01:58:41', '2026-10-10 01:58:47'),
+(18, 'App\\Models\\User', 314, 'auth_token', '7a76bd385426328bd0b9b450ea539ac6375b17f4c099d7a44c0ce149a6a4ff53', '[\"*\"]', '2026-10-10 02:26:03', NULL, '2026-10-10 02:23:06', '2026-10-10 02:26:03');
 
 -- --------------------------------------------------------
 
@@ -1964,22 +1995,8 @@ CREATE TABLE `sessions` (
 --
 
 INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
-('6nvc4fojKgSthDF9QPgdsxJW9EdG9iiYiuM5APwp', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo1OntzOjY6Il90b2tlbiI7czo0MDoiclVwRkx2czhYNzhsNnFGblNxNDA5RlNxVkpSNkxhWmlGdnhBdXdTayI7czozOiJ1cmwiO2E6MDp7fXM6OToiX3ByZXZpb3VzIjthOjI6e3M6MzoidXJsIjtzOjUzOiJodHRwOi8vMTI3LjAuMC4xOjgwMDAvYWRtaW4vcmVzb3VyY2VzL3N1cHBvcnQtcmVwb3J0cyI7czo1OiJyb3V0ZSI7czoxNjoibm92YS5wYWdlcy5pbmRleCI7fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fXM6NTA6ImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjtpOjE7fQ==', 1791286075),
-('9r103gTAOryIWpNNWDeObwqr3MVxzCSbsAazy4Mq', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiNmFrVGd5RG1YNklrNzJqVWM5U0dDQ3pYWWRoakJZSlJUWEF1RzVHMyI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MzI6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9wcml2YWN5IjtzOjU6InJvdXRlIjtOO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX19', 1791274767),
-('fMgKKXMHuIFgupElERxXA0UTwXKMHJXWIHQdUtJE', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoicnVtVWtRUnhHb0dLSE1MSm9PZHJsTHZBVFd3bnhUSE55ejBkMHp4SiI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MzA6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC90ZXJtcyI7czo1OiJyb3V0ZSI7Tjt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319fQ==', 1791274765),
-('G06aV7bWT8rKkKhSmS258klgte8Mc8wuyqghLuVb', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiYU4wS3ZUenRhSnZhOW92d1JJdVBqRjF2RmUwcmlJR3ZQWEhwUDNRSiI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274399),
-('GCOymRWZrx8jv6Nijo1nDO8ATKEdgb4AUTXQTEqw', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiNHZ4YTJLRHh0dmM5MW54S0VUNTVvcGFjeDNEZ1hlV25PYXY3RURPTCI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274241),
-('hrvXiqnGRLn3lpplQJskfdC7vYoheNIftwebc2Ck', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiT2tpeVNEaTRmN2xwVTYxOTc0SEVKQmc1ZjA3MjdhNVF1b2V1TzRkViI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274770),
-('JEpKQHIMMQUwnzzkNJqKo9jzpmoxsZpu8pVED0wK', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiN2VDWkExVms2MEQxNEo1U285VmVNSHhLZUMyd1VLSmt0TzFsS2FxeiI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274299),
-('JWVVD9Kobfxhzc6mFIcjjBHOuYitGkSH0ki7b3hn', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo1OntzOjY6Il90b2tlbiI7czo0MDoiSDV2SVo1MHMzSm9CR1lmZ3NHY012Z1pZNTNka1QyMlF6RlBkc3hMSyI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjk6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9wcml2YWN5IjtzOjU6InJvdXRlIjtOO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX1zOjM6InVybCI7YTowOnt9czo1MDoibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiO2k6MTt9', 1791275385),
-('lcIkWyN01dbtImQ4Lh0aLg7NuSrjioPpDyN62SaZ', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiQWEzWVdtZmtlZ0RNWW40S0pUZW4yODhmcjlINkdiZTF6OVpTVlpNTSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MzA6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC90ZXJtcyI7czo1OiJyb3V0ZSI7Tjt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319fQ==', 1791274744),
-('nY8xgLNdSzCrOVLAUMn4YmcNIKRgWYCaQRAJh9nA', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiSUpkY3pUZUNYaElYMFNoN3F3MEQ2WGRzWUNOd0Q3WHdGT25lYnc1aSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274260),
-('oJi5IIRPH45X5xxgtotgu8emOtOgq4nRm2dFE9DF', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiclpmQkRoYXRDV1g3UmJTdDFCZVNTdFJmT29QUTZXN3pZcFROSzNnaSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MzA6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC90ZXJtcyI7czo1OiJyb3V0ZSI7Tjt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319fQ==', 1791274596),
-('qji0GE6KUgYbS6vv827VqgV4K68pSj1m93wbJmR2', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoia2k3TXRSM3hvR28xVzlRdTRLeUJHUTFSWlBDbmJRejUzRHh3UmYxQyI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274383),
-('Svsy6q1Cit0RIAdR8BjMKiRpR9UczDE3sAeVcGvL', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiZ0oydGl5RjJ6R2FKbXVUdU95WmUwVkJWYmk1cEJYT2RjOXRBMnliMyI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274373),
-('uyI2uOeDqe86bVoH4vJSqhyC6hTL1guE8qpsti3q', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiVDhoalpFWUpoQk5LdnZXWGdkSkI0QUFmUE11blVmbkwydG85Z1J2ZiI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274577),
-('WWTENiDPPJm4VLKdWYjMxKE92o1p0s94lMPNiTIB', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiSzNQdTNSelhBQ3NMblJ5VElkRUtycVhsNEk2bWNWN1g5UGt2OXJtVSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MzA6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC90ZXJtcyI7czo1OiJyb3V0ZSI7Tjt9czo2OiJfZmxhc2giO2E6Mjp7czozOiJvbGQiO2E6MDp7fXM6MzoibmV3IjthOjA6e319fQ==', 1791274630),
-('WzCeu4cCbk1qmiZryXouJJRIPrvRKNl7lzbqeDF5', NULL, '10.157.6.146', 'Dart/3.13 (dart:io)', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiY3FwaGtPdmZDQ2hiNTNmNGo4U2xONDM0dWRTUEoxbVBJVmJXZjBUYSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mjg6Imh0dHA6Ly8xMC4xNTcuNi4xOTA6ODAwMC9mYXEiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1791274393);
+('wEu13ImA3MNkNScYsln9x0pvOC5AP1RDLLjuic3y', 1, '172.27.79.190', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo0OntzOjY6Il90b2tlbiI7czo0MDoibGVRbjZFUDA4QzJBRlRlUERBbkpFeDc2aHdyUFQ1ZzlIVVloMk9HVSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDc6Imh0dHA6Ly8xNzIuMjcuNzkuMTkwOjgwMDAvYWRtaW4vZGFzaGJvYXJkcy9tYWluIjtzOjU6InJvdXRlIjtzOjI3OiJub3ZhLnBhZ2VzLmRhc2hib2FyZC5jdXN0b20iO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX1zOjUwOiJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI7aToxO30=', 1791608242),
+('YM67ywlE3XjgFDVCmHON9e98bZRuJkjDAcY29kym', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', 'YTo0OntzOjY6Il90b2tlbiI7czo0MDoidTVRWFJQR0lTSzZpYWwyZ21hWm9OS3prSldoSXR6ajNGd3B3MWZ5VSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDE6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hZG1pbi91c2VyLXNlY3VyaXR5IjtzOjU6InJvdXRlIjtzOjI0OiJub3ZhLnBhZ2VzLnVzZXItc2VjdXJpdHkiO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX1zOjUwOiJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI7aToxO30=', 1791610660);
 
 -- --------------------------------------------------------
 
@@ -2011,7 +2028,7 @@ CREATE TABLE `sponsored_ads` (
 --
 
 INSERT INTO `sponsored_ads` (`id`, `advertiser`, `logo`, `title`, `body`, `image`, `cta_label`, `url`, `active`, `priority`, `starts_at`, `ends_at`, `impressions`, `clicks`, `created_at`, `updated_at`) VALUES
-(1, 'Class Project', 'https://api.dicebear.com/9.x/initials/png?seed=class-project&size=96', 'Prepare for the national exam', 'Thousands of past-paper questions for Form 4. Practise anywhere, even offline.', 'https://picsum.photos/seed/ilays-ad0/900/500', 'Get the app', 'https://kulmiss.com', 1, 3, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 0, 0, '2026-10-07 01:56:31', '2026-10-07 01:56:31'),
+(1, 'Class Project', 'https://api.dicebear.com/9.x/initials/png?seed=class-project&size=96', 'Prepare for the national exam', 'Thousands of past-paper questions for Form 4. Practise anywhere, even offline.', 'https://picsum.photos/seed/ilays-ad0/900/500', 'Get the app', 'https://kulmiss.com', 1, 3, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 1, 0, '2026-10-07 01:56:31', '2026-10-10 02:23:24'),
 (2, 'Class Lite', 'https://api.dicebear.com/9.x/initials/png?seed=class-lite&size=96', 'Light on data, big on practice', 'The same exam questions in a smaller app for older phones.', 'https://picsum.photos/seed/ilays-ad1/900/500', 'Try it free', 'https://kulmiss.com', 1, 2, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 0, 0, '2026-10-07 01:56:31', '2026-10-07 01:56:31'),
 (3, 'Kulmiss', 'https://api.dicebear.com/9.x/initials/png?seed=kulmiss&size=96', 'Somali learning apps', 'Faith, general knowledge and school apps — all in Somali.', 'https://picsum.photos/seed/ilays-ad2/900/500', 'See all apps', 'https://kulmiss.com', 1, 1, '2026-10-04 01:56:31', '2026-11-06 01:56:31', 0, 0, '2026-10-07 01:56:31', '2026-10-07 01:56:31');
 
@@ -2983,9 +3000,9 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `uid`, `name`, `email`, `photo`, `description`, `status`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `is_admin`, `remember_token`, `created_at`, `updated_at`, `premium_until`, `phone`, `name_changed_at`, `level`, `goal`, `onboarded_at`, `last_active_at`) VALUES
-(1, NULL, 'Admin', 'admin@admin.com', NULL, NULL, 'active', NULL, '$2y$12$3yai5LG/Hm0GJucVUiKbuOaXglkPw0CCCt.0hcJtd0giCad57zSiq', NULL, NULL, NULL, 1, NULL, '2026-09-24 06:42:36', '2026-09-24 06:42:36', NULL, NULL, NULL, NULL, NULL, '2026-09-24 06:42:36', NULL),
+(1, NULL, 'Admin', 'admin@admin.com', NULL, NULL, 'active', NULL, '$2y$12$sJhzESGrSS2Puh.AszZJd.BrWzAgZnjYNne/JXVXkYAcl7jqfkygq', NULL, NULL, NULL, 1, NULL, '2026-09-24 06:42:36', '2026-10-10 01:57:56', NULL, NULL, NULL, NULL, NULL, '2026-09-24 06:42:36', NULL),
 (243, 'VtkIHO1CMEVYp9d0bsuG3yrgYos2', 'Hashim Abdikadir', 'maxamedcabdiqaadir1998@gmail.com', 'https://lh3.googleusercontent.com/a/ACg8ocIdX9l48vrlJrkohm7XE758AEVjqMG6CcpakKFg-45dvG5VQFTX=s96-c', NULL, 'active', NULL, NULL, NULL, NULL, NULL, 0, NULL, '2026-09-29 09:04:14', '2026-10-07 07:02:11', NULL, NULL, NULL, NULL, NULL, '2026-09-29 09:04:14', '2026-10-07 07:02:11'),
-(314, 'YD6qpkhUQOhTIO6YEOWncHuq58r2', 'Kulmis Apps', 'myapkmanager@gmail.com', 'https://lh3.googleusercontent.com/a/ACg8ocKIuZ8fnSQfo0aPjddjd6B3qfq0o7kURy884tOFJ_lrjbzwHpo=s96-c', NULL, 'active', NULL, NULL, NULL, NULL, NULL, 0, NULL, '2026-10-06 04:36:35', '2026-10-07 03:39:51', NULL, NULL, NULL, 'form4', 'learn', '2026-10-06 04:36:48', '2026-10-07 03:39:51'),
+(314, 'YD6qpkhUQOhTIO6YEOWncHuq58r2', 'Kulmis Apps', 'myapkmanager@gmail.com', 'https://lh3.googleusercontent.com/a/ACg8ocKIuZ8fnSQfo0aPjddjd6B3qfq0o7kURy884tOFJ_lrjbzwHpo=s96-c', NULL, 'active', NULL, NULL, NULL, NULL, NULL, 0, NULL, '2026-10-06 04:36:35', '2026-10-10 02:23:18', NULL, NULL, NULL, 'form4', 'learn', '2026-10-06 04:36:48', '2026-10-10 02:23:18'),
 (345, 'dummy_1', 'Hodan Abdi', 'hodan-abdi@demo.ilays', 'https://api.dicebear.com/9.x/avataaars/png?seed=hodan-abdi&size=128', 'Demo account', '1', NULL, '$2y$12$36VkOFsKNf83XeqgIzAzuexheNn3t2J8d9ozHV5iR3j7G6.wID.bq', NULL, NULL, NULL, 0, NULL, '2026-08-12 01:55:08', '2026-10-07 01:55:17', NULL, NULL, NULL, 'other', 'teach', '2026-08-12 02:00:08', NULL),
 (346, 'dummy_2', 'Mahad Warsame', 'mahad-warsame@demo.ilays', 'https://api.dicebear.com/9.x/adventurer/png?seed=mahad-warsame&size=128', 'Demo account', '1', NULL, '$2y$12$YIxqY182SZlfGiO0IaFuresWYBGfiMpikBhKp25UbdJCkqwDcSnPW', NULL, NULL, NULL, 0, NULL, '2026-07-01 01:55:08', '2026-10-07 01:55:17', NULL, NULL, NULL, 'university', 'exam', '2026-07-01 01:59:08', NULL),
 (347, 'dummy_3', 'Ayaan Hassan', 'ayaan-hassan@demo.ilays', 'https://api.dicebear.com/9.x/big-smile/png?seed=ayaan-hassan&size=128', 'Demo account', '1', NULL, '$2y$12$AIg0G4AdHlFWu14ypIKlDOg1jHsdhkMMMb1XdNepXDtcfX4o46Iiy', NULL, NULL, NULL, 0, NULL, '2026-08-08 01:55:09', '2026-10-07 01:55:17', NULL, NULL, NULL, 'form4', 'revise', '2026-08-08 02:02:09', NULL),
@@ -4036,7 +4053,9 @@ CREATE TABLE `user_devices` (
 INSERT INTO `user_devices` (`id`, `user_id`, `device_uid`, `platform`, `manufacturer`, `model`, `os_version`, `sdk_int`, `is_physical`, `screen`, `app_version`, `build_number`, `locale`, `timezone`, `utc_offset`, `country`, `meta`, `first_seen_at`, `last_seen_at`, `created_at`, `updated_at`) VALUES
 (1, 314, '0d719723e63bcc0e6d1cd4671a5c7ad0', 'android', 'samsung', 'SM-A165F', '16', 36, 1, '384x832', '1.21.0', '121', 'en-GB', 'EAT', 180, NULL, '{\"app\": {\"name\": \"ilays_flutter\", \"theme\": \"system\", \"package\": \"com.kulmis.ilays\", \"installer\": \"com.android.shell\", \"build_mode\": \"debug\", \"cache_entries\": 33, \"push_permission\": \"authorized\", \"push_enabled_in_app\": true}, \"device\": {\"abis\": [\"arm64-v8a\", \"armeabi-v7a\", \"armeabi\"], \"board\": \"a16\", \"brand\": \"samsung\", \"device\": \"a16\", \"abis_64\": [\"arm64-v8a\"], \"low_ram\": false, \"os_base\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXU9DZE7:user/release-keys\", \"product\": \"a16nsxx\", \"build_id\": \"BP4A.251205.006\", \"hardware\": \"mt6789\", \"bootloader\": \"A165FXXSBDZH6\", \"build_tags\": \"release-keys\", \"build_type\": \"user\", \"fingerprint\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXSBDZH6:user/release-keys\", \"os_codename\": \"REL\", \"preview_sdk\": 0, \"build_display\": \"BP4A.251205.006.A165FXXSBDZH6\", \"os_incremental\": \"A165FXXSBDZH6\", \"security_patch\": \"2026-08-05\"}, \"region\": {\"locales\": [\"en-GB\"], \"uses_24h\": true, \"local_time\": \"2026-10-07T08:53:27.301975\", \"system_locale\": \"en_GB\"}, \"display\": {\"safe_top\": 100, \"brightness\": \"dark\", \"text_scale\": 1, \"pixel_ratio\": 2.81, \"safe_bottom\": 135, \"refresh_rate\": 90, \"physical_width\": 1080, \"physical_height\": 2340}, \"runtime\": {\"dart\": \"3.13.2\", \"os_full\": \"BP4A.251205.006.A165FXXSBDZH6\", \"cpu_cores\": 8, \"memory_mb\": 555, \"memory_peak_mb\": 702}, \"accessibility\": {\"bold_text\": false, \"high_contrast\": false, \"invert_colors\": false, \"reduce_motion\": false, \"screen_reader\": false, \"disable_animations\": false}}', '2026-10-06 07:59:50', '2026-10-07 02:53:28', '2026-10-06 07:59:50', '2026-10-07 02:53:28'),
 (2, 314, 'ddab86ae8221d4e55b9ff03e63361e38', 'android', 'samsung', 'SM-A165F', '16', 36, 1, '384x832', '1.21.0', '121', 'en-GB', 'EAT', 180, NULL, '{\"app\": {\"name\": \"ilays_flutter\", \"theme\": \"system\", \"package\": \"com.kulmis.ilays\", \"installer\": \"com.android.shell\", \"build_mode\": \"debug\", \"cache_entries\": 2, \"push_permission\": \"notDetermined\", \"push_enabled_in_app\": true}, \"device\": {\"abis\": [\"arm64-v8a\", \"armeabi-v7a\", \"armeabi\"], \"board\": \"a16\", \"brand\": \"samsung\", \"device\": \"a16\", \"abis_64\": [\"arm64-v8a\"], \"low_ram\": false, \"os_base\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXU9DZE7:user/release-keys\", \"product\": \"a16nsxx\", \"build_id\": \"BP4A.251205.006\", \"hardware\": \"mt6789\", \"bootloader\": \"A165FXXSBDZH6\", \"build_tags\": \"release-keys\", \"build_type\": \"user\", \"fingerprint\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXSBDZH6:user/release-keys\", \"os_codename\": \"REL\", \"preview_sdk\": 0, \"build_display\": \"BP4A.251205.006.A165FXXSBDZH6\", \"os_incremental\": \"A165FXXSBDZH6\", \"security_patch\": \"2026-08-05\"}, \"region\": {\"locales\": [\"en-GB\"], \"uses_24h\": true, \"local_time\": \"2026-10-07T09:39:50.806366\", \"system_locale\": \"en_GB\"}, \"display\": {\"safe_top\": 100, \"brightness\": \"dark\", \"text_scale\": 1, \"pixel_ratio\": 2.81, \"safe_bottom\": 135, \"refresh_rate\": 90, \"physical_width\": 1080, \"physical_height\": 2340}, \"runtime\": {\"dart\": \"3.13.2\", \"os_full\": \"BP4A.251205.006.A165FXXSBDZH6\", \"cpu_cores\": 8, \"memory_mb\": 307, \"memory_peak_mb\": 543}, \"accessibility\": {\"bold_text\": false, \"high_contrast\": false, \"invert_colors\": false, \"reduce_motion\": false, \"screen_reader\": false, \"disable_animations\": false}}', '2026-10-07 03:39:51', '2026-10-07 03:39:51', '2026-10-07 03:39:51', '2026-10-07 03:39:51'),
-(3, 243, '9d3a594c7a4ddcd68137b653a4df73c5', 'android', 'samsung', 'SM-S948B', '17', 37, 1, '384x832', '1.21.0', '121', 'en-GB', 'EAT', 180, NULL, '{\"app\": {\"name\": \"ilays_flutter\", \"theme\": \"system\", \"package\": \"com.kulmis.ilays\", \"installer\": \"com.android.shell\", \"build_mode\": \"debug\", \"cache_entries\": 2, \"push_permission\": \"authorized\", \"push_enabled_in_app\": true}, \"device\": {\"abis\": [\"arm64-v8a\"], \"board\": \"canoe\", \"brand\": \"samsung\", \"device\": \"m3q\", \"abis_64\": [\"arm64-v8a\"], \"low_ram\": false, \"os_base\": \"samsung/m3qxxx/m3q:17/CP2A.260605.016/S948BXXU4BZI6_OXM4BZI6:user/release-keys\", \"product\": \"m3qxxx\", \"build_id\": \"CP2A.260605.016\", \"hardware\": \"qcom\", \"bootloader\": \"S948BXXS4BZIG\", \"build_tags\": \"release-keys\", \"build_type\": \"user\", \"fingerprint\": \"samsung/m3qxxx/m3q:17/CP2A.260605.016/S948BXXS4BZIG_OXM4BZIG:user/release-keys\", \"os_codename\": \"REL\", \"preview_sdk\": 0, \"build_display\": \"CP2A.260605.016.S948BXXS4BZIG\", \"os_incremental\": \"S948BXXS4BZIG\", \"security_patch\": \"2026-10-05\"}, \"region\": {\"locales\": [\"en-GB\", \"en-US\"], \"uses_24h\": false, \"local_time\": \"2026-10-07T13:02:10.895218\", \"system_locale\": \"en_GB\"}, \"display\": {\"safe_top\": 149, \"brightness\": \"dark\", \"text_scale\": 1.08, \"pixel_ratio\": 3.75, \"safe_bottom\": 56, \"refresh_rate\": 120, \"physical_width\": 1440, \"physical_height\": 3120}, \"runtime\": {\"dart\": \"3.13.2\", \"os_full\": \"CP2A.260605.016.S948BXXS4BZIG\", \"cpu_cores\": 8, \"memory_mb\": 429, \"memory_peak_mb\": 486}, \"accessibility\": {\"bold_text\": false, \"high_contrast\": false, \"invert_colors\": false, \"reduce_motion\": false, \"screen_reader\": false, \"disable_animations\": false}}', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11');
+(3, 243, '9d3a594c7a4ddcd68137b653a4df73c5', 'android', 'samsung', 'SM-S948B', '17', 37, 1, '384x832', '1.21.0', '121', 'en-GB', 'EAT', 180, NULL, '{\"app\": {\"name\": \"ilays_flutter\", \"theme\": \"system\", \"package\": \"com.kulmis.ilays\", \"installer\": \"com.android.shell\", \"build_mode\": \"debug\", \"cache_entries\": 2, \"push_permission\": \"authorized\", \"push_enabled_in_app\": true}, \"device\": {\"abis\": [\"arm64-v8a\"], \"board\": \"canoe\", \"brand\": \"samsung\", \"device\": \"m3q\", \"abis_64\": [\"arm64-v8a\"], \"low_ram\": false, \"os_base\": \"samsung/m3qxxx/m3q:17/CP2A.260605.016/S948BXXU4BZI6_OXM4BZI6:user/release-keys\", \"product\": \"m3qxxx\", \"build_id\": \"CP2A.260605.016\", \"hardware\": \"qcom\", \"bootloader\": \"S948BXXS4BZIG\", \"build_tags\": \"release-keys\", \"build_type\": \"user\", \"fingerprint\": \"samsung/m3qxxx/m3q:17/CP2A.260605.016/S948BXXS4BZIG_OXM4BZIG:user/release-keys\", \"os_codename\": \"REL\", \"preview_sdk\": 0, \"build_display\": \"CP2A.260605.016.S948BXXS4BZIG\", \"os_incremental\": \"S948BXXS4BZIG\", \"security_patch\": \"2026-10-05\"}, \"region\": {\"locales\": [\"en-GB\", \"en-US\"], \"uses_24h\": false, \"local_time\": \"2026-10-07T13:02:10.895218\", \"system_locale\": \"en_GB\"}, \"display\": {\"safe_top\": 149, \"brightness\": \"dark\", \"text_scale\": 1.08, \"pixel_ratio\": 3.75, \"safe_bottom\": 56, \"refresh_rate\": 120, \"physical_width\": 1440, \"physical_height\": 3120}, \"runtime\": {\"dart\": \"3.13.2\", \"os_full\": \"CP2A.260605.016.S948BXXS4BZIG\", \"cpu_cores\": 8, \"memory_mb\": 429, \"memory_peak_mb\": 486}, \"accessibility\": {\"bold_text\": false, \"high_contrast\": false, \"invert_colors\": false, \"reduce_motion\": false, \"screen_reader\": false, \"disable_animations\": false}}', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11', '2026-10-07 07:02:11'),
+(4, 314, '7c0c7cd165117e523288b6e6f0a3fea2', 'android', 'samsung', 'SM-A165F', '16', 36, 1, '384x832', '1.72.0', '172', 'en-GB', 'EAT', 180, NULL, '{\"app\": {\"name\": \"QalinUp\", \"theme\": \"system\", \"package\": \"com.kulmis.ilays\", \"installer\": \"com.android.shell\", \"build_mode\": \"debug\", \"cache_entries\": 2, \"push_permission\": \"authorized\", \"push_enabled_in_app\": true}, \"device\": {\"abis\": [\"arm64-v8a\", \"armeabi-v7a\", \"armeabi\"], \"board\": \"a16\", \"brand\": \"samsung\", \"device\": \"a16\", \"abis_64\": [\"arm64-v8a\"], \"low_ram\": false, \"os_base\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXU9DZE7:user/release-keys\", \"product\": \"a16nsxx\", \"build_id\": \"BP4A.251205.006\", \"hardware\": \"mt6789\", \"bootloader\": \"A165FXXSBDZH6\", \"build_tags\": \"release-keys\", \"build_type\": \"user\", \"fingerprint\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXSBDZH6:user/release-keys\", \"os_codename\": \"REL\", \"preview_sdk\": 0, \"build_display\": \"BP4A.251205.006.A165FXXSBDZH6\", \"os_incremental\": \"A165FXXSBDZH6\", \"security_patch\": \"2026-08-05\"}, \"region\": {\"locales\": [\"en-GB\"], \"uses_24h\": true, \"local_time\": \"2026-10-10T07:58:39.284884\", \"system_locale\": \"en_GB\"}, \"display\": {\"safe_top\": 100, \"brightness\": \"dark\", \"text_scale\": 1, \"pixel_ratio\": 2.81, \"safe_bottom\": 135, \"refresh_rate\": 90, \"physical_width\": 1080, \"physical_height\": 2340}, \"runtime\": {\"dart\": \"3.13.2\", \"os_full\": \"BP4A.251205.006.A165FXXSBDZH6\", \"cpu_cores\": 8, \"memory_mb\": 515, \"memory_peak_mb\": 633}, \"accessibility\": {\"bold_text\": false, \"high_contrast\": false, \"invert_colors\": false, \"reduce_motion\": false, \"screen_reader\": false, \"disable_animations\": false}}', '2026-10-10 01:58:44', '2026-10-10 01:58:44', '2026-10-10 01:58:44', '2026-10-10 01:58:44'),
+(5, 314, '675e5a0057824c2ea8f96baa09cd883d', 'android', 'samsung', 'SM-A165F', '16', 36, 1, '384x832', '1.72.0', '172', 'en-GB', 'EAT', 180, NULL, '{\"app\": {\"name\": \"QalinUp\", \"theme\": \"system\", \"package\": \"com.kulmis.ilays\", \"installer\": \"com.android.shell\", \"build_mode\": \"release\", \"cache_entries\": 9, \"push_permission\": \"authorized\", \"push_enabled_in_app\": true}, \"device\": {\"abis\": [\"arm64-v8a\", \"armeabi-v7a\", \"armeabi\"], \"board\": \"a16\", \"brand\": \"samsung\", \"device\": \"a16\", \"abis_64\": [\"arm64-v8a\"], \"low_ram\": false, \"os_base\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXU9DZE7:user/release-keys\", \"product\": \"a16nsxx\", \"build_id\": \"BP4A.251205.006\", \"hardware\": \"mt6789\", \"bootloader\": \"A165FXXSBDZH6\", \"build_tags\": \"release-keys\", \"build_type\": \"user\", \"fingerprint\": \"samsung/a16nsxx/a16:16/BP4A.251205.006/A165FXXSBDZH6:user/release-keys\", \"os_codename\": \"REL\", \"preview_sdk\": 0, \"build_display\": \"BP4A.251205.006.A165FXXSBDZH6\", \"os_incremental\": \"A165FXXSBDZH6\", \"security_patch\": \"2026-08-05\"}, \"region\": {\"locales\": [\"en-GB\"], \"uses_24h\": true, \"local_time\": \"2026-10-10T08:23:14.707833\", \"system_locale\": \"en_GB\"}, \"display\": {\"safe_top\": 100, \"brightness\": \"dark\", \"text_scale\": 1, \"pixel_ratio\": 2.81, \"safe_bottom\": 135, \"refresh_rate\": 90, \"physical_width\": 1080, \"physical_height\": 2340}, \"runtime\": {\"dart\": \"3.13.2\", \"os_full\": \"BP4A.251205.006.A165FXXSBDZH6\", \"cpu_cores\": 8, \"memory_mb\": 251, \"memory_peak_mb\": 253}, \"accessibility\": {\"bold_text\": false, \"high_contrast\": false, \"invert_colors\": false, \"reduce_motion\": false, \"screen_reader\": false, \"disable_animations\": false}}', '2026-10-10 02:23:07', '2026-10-10 02:23:18', '2026-10-10 02:23:07', '2026-10-10 02:23:18');
 
 -- --------------------------------------------------------
 
@@ -4577,7 +4596,8 @@ ALTER TABLE `failed_jobs`
 --
 ALTER TABLE `flashcards`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `flashcards_study_set_id_foreign` (`study_set_id`);
+  ADD KEY `flashcards_study_set_id_position_index` (`study_set_id`,`position`),
+  ADD KEY `flashcards_created_at_index` (`created_at`);
 
 --
 -- Indexes for table `flashcard_bookmarks`
@@ -4666,7 +4686,8 @@ ALTER TABLE `payments`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `payments_transaction_id_unique` (`transaction_id`),
   ADD KEY `payments_user_id_foreign` (`user_id`),
-  ADD KEY `payments_plan_id_foreign` (`plan_id`);
+  ADD KEY `payments_plan_id_foreign` (`plan_id`),
+  ADD KEY `payments_status_created_at_index` (`status`,`created_at`);
 
 --
 -- Indexes for table `personal_access_tokens`
@@ -4688,7 +4709,8 @@ ALTER TABLE `plans`
 --
 ALTER TABLE `posts`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `posts_user_id_created_at_index` (`user_id`,`created_at`);
+  ADD KEY `posts_user_id_created_at_index` (`user_id`,`created_at`),
+  ADD KEY `posts_visible_to_deleted_at_created_at_index` (`visible_to`,`deleted_at`,`created_at`);
 
 --
 -- Indexes for table `post_images`
@@ -4727,7 +4749,8 @@ ALTER TABLE `reports`
   ADD UNIQUE KEY `reports_reporter_id_reportable_type_reportable_id_unique` (`reporter_id`,`reportable_type`,`reportable_id`),
   ADD KEY `reports_reportable_type_reportable_id_index` (`reportable_type`,`reportable_id`),
   ADD KEY `reports_reviewed_by_foreign` (`reviewed_by`),
-  ADD KEY `reports_status_index` (`status`);
+  ADD KEY `reports_status_index` (`status`),
+  ADD KEY `reports_status_created_at_index` (`status`,`created_at`);
 
 --
 -- Indexes for table `sessions`
@@ -4759,7 +4782,9 @@ ALTER TABLE `study_sessions`
 --
 ALTER TABLE `study_sets`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `study_sets_user_id_foreign` (`user_id`);
+  ADD KEY `study_sets_visible_to_deleted_at_created_at_index` (`visible_to`,`deleted_at`,`created_at`),
+  ADD KEY `study_sets_visible_to_deleted_at_updated_at_index` (`visible_to`,`deleted_at`,`updated_at`),
+  ADD KEY `study_sets_user_id_created_at_index` (`user_id`,`created_at`);
 
 --
 -- Indexes for table `study_set_bookmarks`
@@ -4781,9 +4806,10 @@ ALTER TABLE `study_set_topic`
 --
 ALTER TABLE `subscriptions`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `subscriptions_user_id_foreign` (`user_id`),
   ADD KEY `subscriptions_plan_id_foreign` (`plan_id`),
-  ADD KEY `subscriptions_payment_id_foreign` (`payment_id`);
+  ADD KEY `subscriptions_payment_id_foreign` (`payment_id`),
+  ADD KEY `subscriptions_user_id_ends_at_index` (`user_id`,`ends_at`),
+  ADD KEY `subscriptions_ends_at_index` (`ends_at`);
 
 --
 -- Indexes for table `support_reports`
@@ -4810,7 +4836,10 @@ ALTER TABLE `users`
   ADD UNIQUE KEY `users_email_unique` (`email`),
   ADD UNIQUE KEY `users_uid_unique` (`uid`),
   ADD UNIQUE KEY `users_phone_unique` (`phone`),
-  ADD KEY `users_last_active_at_index` (`last_active_at`);
+  ADD KEY `users_last_active_at_index` (`last_active_at`),
+  ADD KEY `users_is_admin_index` (`is_admin`),
+  ADD KEY `users_premium_until_index` (`premium_until`),
+  ADD KEY `users_created_at_index` (`created_at`);
 
 --
 -- Indexes for table `user_achievements`
@@ -4874,13 +4903,13 @@ ALTER TABLE `collections`
 -- AUTO_INCREMENT for table `configs`
 --
 ALTER TABLE `configs`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `device_tokens`
 --
 ALTER TABLE `device_tokens`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `failed_jobs`
@@ -4922,7 +4951,7 @@ ALTER TABLE `match_scores`
 -- AUTO_INCREMENT for table `migrations`
 --
 ALTER TABLE `migrations`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
 
 --
 -- AUTO_INCREMENT for table `nova_field_attachments`
@@ -4952,7 +4981,7 @@ ALTER TABLE `payments`
 -- AUTO_INCREMENT for table `personal_access_tokens`
 --
 ALTER TABLE `personal_access_tokens`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- AUTO_INCREMENT for table `plans`
@@ -5048,7 +5077,7 @@ ALTER TABLE `user_achievements`
 -- AUTO_INCREMENT for table `user_devices`
 --
 ALTER TABLE `user_devices`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `user_notifications`
