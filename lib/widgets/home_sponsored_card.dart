@@ -4,15 +4,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../Utils/app_logger.dart';
 import '../models/sponsored_ad.dart';
 import '../services/api_service.dart';
+import '../services/deep_link_service.dart';
 
 const _accent = Color(0xFF4255FF);
 
 /// Native sponsored card, styled like feed cards.
 class SponsoredCard extends StatefulWidget {
   final SponsoredAd ad;
-  final VoidCallback onHide;
 
-  const SponsoredCard({super.key, required this.ad, required this.onHide});
+  const SponsoredCard({super.key, required this.ad});
 
   @override
   State<SponsoredCard> createState() => _SponsoredCardState();
@@ -42,6 +42,8 @@ class _SponsoredCardState extends State<SponsoredCard> {
     AppLogger.i('Ad click ${widget.ad.id}', _tag);
     _track('click');
     final uri = Uri.tryParse(widget.ad.url);
+    // Our own links (a set, a post, a profile) open right here.
+    if (uri != null && DeepLinkService.openInApp(uri)) return;
     if (uri == null ||
         !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
@@ -120,13 +122,6 @@ class _SponsoredCardState extends State<SponsoredCard> {
                           ),
                         ],
                       ),
-                    ),
-                    PopupMenuButton<String>(
-                      icon: Icon(Icons.more_horiz_rounded, color: sub),
-                      onSelected: (_) => widget.onHide(),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'hide', child: Text('Hide ad')),
-                      ],
                     ),
                   ],
                 ),

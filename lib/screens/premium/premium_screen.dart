@@ -336,88 +336,92 @@ class _PremiumScreenState extends State<PremiumScreen> {
       canPop: !_busy,
       child: Scaffold(
         backgroundColor: bg,
-        body: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _Hero(
-                onClose: _busy ? null : () => Navigator.pop(context),
+        // Bottom gap for the nav bar when there's no sticky button yet.
+        body: SafeArea(
+          top: false,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _Hero(
+                  onClose: _busy ? null : () => Navigator.pop(context),
+                ),
               ),
-            ),
 
-            // ---------- Plans ----------
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 4),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  'Choose your plan',
-                  style: TextStyle(
-                    color: text,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+              // ---------- Plans ----------
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 4),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    'Choose your plan',
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: _plansSliver(sub),
-            ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: _plansSliver(sub),
+              ),
 
-            // ---------- Features ----------
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 30, 20, 8),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  'Everything in Plus',
-                  style: TextStyle(
-                    color: text,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+              // ---------- Features ----------
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 30, 20, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    'Everything in Plus',
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverList.separated(
-                itemCount: _features.length,
-                separatorBuilder: (_, _) => const SizedBox.shrink(),
-                itemBuilder: (_, i) => _FeatureRow(feature: _features[i]),
-              ),
-            ),
-
-            // ---------- Free vs Plus (collapsed) ----------
-            const SliverPadding(
-              padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
-              sliver: SliverToBoxAdapter(child: _CompareTable()),
-            ),
-
-            // ---------- Footer links ----------
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  children: [
-                    Text(
-                      'Pay with EVC Plus, ZAAD or SAHAL through WAAFI. '
-                      'Plus does not renew automatically. Renew anytime and '
-                      'the new time is added to what you have left.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: sub, fontSize: 12.5, height: 1.4),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      children: [
-                        _LinkButton('Terms', widget.onTerms),
-                        _LinkButton('Privacy', widget.onPrivacy),
-                      ],
-                    ),
-                  ],
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverList.separated(
+                  itemCount: _features.length,
+                  separatorBuilder: (_, _) => const SizedBox.shrink(),
+                  itemBuilder: (_, i) => _FeatureRow(feature: _features[i]),
                 ),
               ),
-            ),
-          ],
+
+              // ---------- Free vs Plus (collapsed) ----------
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
+                sliver: SliverToBoxAdapter(child: _CompareTable()),
+              ),
+
+              // ---------- Footer links ----------
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      Text(
+                        'Pay with EVC Plus, ZAAD or SAHAL through WAAFI. '
+                        'Plus does not renew automatically. Renew anytime and '
+                        'the new time is added to what you have left.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: sub, fontSize: 12.5, height: 1.4),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          _LinkButton('Terms', widget.onTerms),
+                          _LinkButton('Privacy', widget.onPrivacy),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
 
         // ---------- Sticky CTA (only once plans are loaded) ----------

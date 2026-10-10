@@ -2,7 +2,7 @@ name: ilays_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 2.30.0+230
+version: 2.40.0+240
 
 environment:
   sdk: ^3.13.2
@@ -43,6 +43,8 @@ dependencies:
   disk_space_plus: ^0.2.6
   battery_plus: ^7.1.2
   google_mobile_ads: ^9.1.0
+  in_app_update: ^5.0.0
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:

@@ -3,15 +3,46 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../Utils/app_logger.dart';
+import '../../Utils/constants.dart';
 import '../../models/study_set.dart';
+import '../../models/user_summary.dart';
+import '../../services/api_service.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/post_card.dart';
+import '../../widgets/study_set_widgets.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
 const _green = Color(0xFF18AE79);
 const _red = Color(0xFFFF4D67);
 const _gold = Color(0xFFFFB300);
+const _silver = Color(0xFF9AA3B5);
+const _bronze = Color(0xFFCD7F32);
+
+/// One leaderboard row.
+class _Entry {
+  final int rank;
+  final int score;
+  final bool isMe;
+  final UserSummary user;
+
+  const _Entry({
+    required this.rank,
+    required this.score,
+    required this.isMe,
+    required this.user,
+  });
+
+  factory _Entry.fromJson(Map<String, dynamic> j) => _Entry(
+    rank: (j['rank'] as num).toInt(),
+    score: (j['score'] as num).toInt(),
+    isMe: j['is_me'] == true,
+    user: UserSummary.fromJson(Map<String, dynamic>.from(j['user'])),
+  );
+}
 
 /// One question: a definition and 4 terms to pick from.
 class _Question {
@@ -45,6 +76,8 @@ class SpeedRoundScreen extends StatefulWidget {
 enum _Phase { ready, playing, done }
 
 class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
+  static const _tag = 'SpeedRound';
+
   /// Round lengths the player can pick, in seconds.
   static const _durations = [30, 60, 90, 120];
   static const _penaltySeconds = 2;
@@ -76,6 +109,14 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
 
   /// The clock ran out at least once (backing out early doesn't count).
   bool _completedOnce = false;
+
+  // ---- Leaderboard (this set + this round length) ----
+  List<_Entry> _board = [];
+  int? _myRank;
+  int _players = 0;
+  bool _boardLoading = false;
+  bool _boardError = false;
+  final _meKey = GlobalKey();
 
   int get _multiplier => min(1 + _streak ~/ 3, 4);
 
@@ -186,6 +227,121 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
     setState(() {
       _phase = _Phase.done;
       _timeLeft = 0;
+      _board = [];
+      _myRank = null;
+    });
+
+    // A full round with points goes on the board; ending early only
+    // shows it.
+    if (!early && _score > 0) {
+      _submitScore();
+    } else {
+      _loadBoard();
+    }
+  }
+
+  // ------------------------------------------------------------ challenge
+
+  /// Opens the set straight into Speed Round for whoever taps it.
+  String get _challengeLink =>
+      '${Constants.baseUrl}/s/${widget.setId}?play=speed';
+
+  Future<void> _challenge() async {
+    final text = [
+      '⚡ I scored $_score points in a ${_label(_seconds)} Speed Round on '
+          '"${widget.title}" on Ilays.',
+      _myRank == null ? 'Can you beat me?' : "I'm #$_myRank. Can you beat me?",
+      _challengeLink,
+    ].join('\n');
+
+    AppLogger.i('Speed Round challenge shared for set ${widget.setId}', _tag);
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: 'Beat my Speed Round score on Ilays'),
+      );
+    } catch (e) {
+      AppLogger.e('Challenge share failed: $e', tag: _tag);
+      await Clipboard.setData(ClipboardData(text: _challengeLink));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Challenge link copied')),
+      );
+    }
+  }
+
+  // ------------------------------------------------------------ leaderboard
+
+  String get _boardPath => 'study-sets/${widget.setId}/speed-round-scores';
+
+  Future<void> _submitScore() => _boardRequest(
+    () => ApiService().post(_boardPath, {
+      'seconds': _seconds,
+      'score': _score,
+      'correct': _correct,
+      'best_streak': _bestStreak,
+    }, requireAuth: true),
+    'submit',
+  );
+
+  Future<void> _loadBoard() => _boardRequest(
+    () => ApiService().get(
+      '$_boardPath?seconds=$_seconds',
+      requireAuth: true,
+      forceRefresh: true,
+    ),
+    'load',
+  );
+
+  Future<void> _boardRequest(Future<dynamic> Function() call, String what) async {
+    setState(() {
+      _boardLoading = true;
+      _boardError = false;
+    });
+    try {
+      final res = await call();
+      _applyBoard(Map<String, dynamic>.from(res as Map));
+    } catch (e) {
+      AppLogger.e('Leaderboard $what failed for set ${widget.setId}: $e', tag: _tag);
+      if (mounted) setState(() => _boardError = true);
+    } finally {
+      if (mounted) setState(() => _boardLoading = false);
+    }
+  }
+
+  void _applyBoard(Map<String, dynamic> data) {
+    if (!mounted || _phase != _Phase.done) return;
+    final rows = (data['scores'] as List? ?? [])
+        .map((e) => _Entry.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final myBest = (data['my_best'] as num?)?.toInt();
+
+    setState(() {
+      _board = rows;
+      _myRank = (data['my_rank'] as num?)?.toInt();
+      _players = (data['total'] as num?)?.toInt() ?? rows.length;
+      // The server knows your real best (across app restarts).
+      if (myBest != null) _best[_bestKey] = myBest;
+      // Server decides (it knows your best from earlier sessions too).
+      _newBest = data['new_best'] == true;
+    });
+
+    AppLogger.i(
+      'Set ${widget.setId}, ${_label(_seconds)}: ${rows.length} rows, '
+      'you #${_myRank ?? '—'} of $_players, score $_score, best $myBest, '
+      'new best ${data['new_best']}',
+      'SpeedBoard',
+    );
+
+    // Bring your row into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _meKey.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeOutCubic,
+      );
     });
   }
 
@@ -467,79 +623,133 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
     final accuracy = answered == 0 ? 0 : (_correct * 100 / answered).round();
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          _newBest ? Icons.emoji_events_rounded : Icons.bolt_rounded,
-          color: _newBest ? _gold : _indigo,
-          size: 64,
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              const SizedBox(height: 8),
+              Icon(
+                _newBest ? Icons.emoji_events_rounded : Icons.bolt_rounded,
+                color: _newBest ? _gold : _indigo,
+                size: 64,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _newBest ? 'New best score! 🎉' : "Time's up!",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: text,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${_label(_seconds)} round',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: _score.toDouble()),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => Text(
+                  '${v.round()}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: text,
+                    fontSize: 56,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                ),
+              ),
+              Text(
+                'points',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: sub, fontSize: 14),
+              ),
+              // Your place on this set's board for this round length.
+              if (_myRank != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  '🏆 #$_myRank of $_players ${_players == 1 ? 'player' : 'players'}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: _gold,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatBox(
+                      label: 'Correct',
+                      value: '$_correct',
+                      color: _green,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatBox(
+                      label: 'Accuracy',
+                      value: '$accuracy%',
+                      color: _indigo,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StatBox(
+                      label: 'Best combo',
+                      value: '$_bestStreak',
+                      color: _gold,
+                    ),
+                  ),
+                ],
+              ),
+              if (!_newBest && _bestScore != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Your best for ${_label(_seconds)}: $_bestScore',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: sub, fontWeight: FontWeight.w700),
+                ),
+              ],
+              const SizedBox(height: 24),
+              _leaderboard(context),
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        Text(
-          _newBest ? 'New best score! 🎉' : "Time's up!",
-          style: TextStyle(
-            color: text,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '${_label(_seconds)} round',
-          style: TextStyle(color: sub, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: _score.toDouble()),
-          duration: const Duration(milliseconds: 900),
-          curve: Curves.easeOutCubic,
-          builder: (_, v, _) => Text(
-            '${v.round()}',
-            style: TextStyle(
-              color: text,
-              fontSize: 56,
-              fontWeight: FontWeight.w900,
-              height: 1,
-            ),
-          ),
-        ),
-        Text('points', style: TextStyle(color: sub, fontSize: 14)),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(
-              child: _StatBox(
-                label: 'Correct',
-                value: '$_correct',
-                color: _green,
+        // Challenge a friend with this score (only when you scored).
+        if (_score > 0) ...[
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: OutlinedButton.icon(
+              onPressed: _challenge,
+              icon: const Icon(Icons.emoji_events_outlined),
+              label: const Text(
+                'Challenge a friend',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _gold,
+                side: const BorderSide(color: _gold, width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _StatBox(
-                label: 'Accuracy',
-                value: '$accuracy%',
-                color: _indigo,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _StatBox(
-                label: 'Best combo',
-                value: '$_bestStreak',
-                color: _gold,
-              ),
-            ),
-          ],
-        ),
-        if (!_newBest && _bestScore != null) ...[
-          const SizedBox(height: 14),
-          Text(
-            'Your best for ${_label(_seconds)}: $_bestScore',
-            style: TextStyle(color: sub, fontWeight: FontWeight.w700),
           ),
+          const SizedBox(height: 10),
         ],
-        const SizedBox(height: 32),
         SizedBox(
           width: double.infinity,
           height: 54,
@@ -565,6 +775,81 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
+      ],
+    );
+  }
+
+  /// Best scores for this set and round length; your row is tinted.
+  Widget _leaderboard(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.colorScheme.onSurface;
+    final sub = subtextOf(theme);
+
+    Widget message(String msg, {VoidCallback? retry}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        children: [
+          Text(msg, textAlign: TextAlign.center, style: TextStyle(color: sub)),
+          if (retry != null)
+            TextButton(onPressed: retry, child: const Text('Try again')),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Leaderboard',
+              style: TextStyle(
+                color: text,
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${_label(_seconds)} rounds',
+              style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+            ),
+            const Spacer(),
+            if (_boardLoading)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else if (_players > 0)
+              Text(
+                '$_players ${_players == 1 ? 'player' : 'players'}',
+                style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_boardError && _board.isEmpty)
+          message("Couldn't load the leaderboard", retry: _loadBoard)
+        else if (!_boardLoading && _board.isEmpty)
+          message('No scores yet. Finish a full round to get on the board!')
+        else
+          for (final (i, e) in _board.indexed) ...[
+            if (i > 0)
+              // "⋯" when your row is far below the top list.
+              e.rank > _board[i - 1].rank + 1
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Icon(Icons.more_horiz_rounded, size: 20, color: sub),
+                    )
+                  : Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 56,
+                      color: borderOf(theme),
+                    ),
+            _EntryRow(key: e.isMe ? _meKey : null, entry: e),
+          ],
       ],
     );
   }
@@ -768,6 +1053,76 @@ class _StatBox extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(label, style: TextStyle(color: sub, fontSize: 12.5)),
+        ],
+      ),
+    );
+  }
+}
+
+// Leaderboard row: rank, avatar, name, points. Yours is softly tinted.
+class _EntryRow extends StatelessWidget {
+  final _Entry entry;
+
+  const _EntryRow({super.key, required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final me = entry.isMe;
+
+    final rankColor = switch (entry.rank) {
+      1 => starGold,
+      2 => _silver,
+      3 => _bronze,
+      _ => subtextOf(theme),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: me ? scheme.primary.withValues(alpha: 0.08) : null,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 36,
+            // 3+ digit ranks shrink to fit instead of wrapping.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${entry.rank}',
+                maxLines: 1,
+                style: TextStyle(
+                  color: rankColor,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          UserAvatar(user: entry.user, radius: 15),
+          const SizedBox(width: 12),
+          Expanded(
+            child: NameWithTick(
+              me ? 'You' : entry.user.name,
+              isPremium: entry.user.isPremium,
+              style: TextStyle(
+                color: me ? scheme.primary : scheme.onSurface,
+                fontWeight: me ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            '${entry.score} pts',
+            style: TextStyle(
+              color: me ? scheme.primary : subtextOf(theme),
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ],
       ),
     );

@@ -16,6 +16,7 @@ import '../../dialogs/appearance_bottom_sheet.dart';
 import '../../dialogs/logout_dialog.dart';
 import '../../main.dart';
 import '../../services/api_service.dart';
+import '../../services/app_review_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/subscription_promo_card.dart';
@@ -220,14 +221,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _rateApp() {
-    _open(
-      Uri.parse('market://details?id=$_packageName'),
-      fallback: Uri.parse(
-        'https://play.google.com/store/apps/details?id=$_packageName',
-      ),
-    );
-  }
+  /// Opens Ilays on the Play Store (always works, unlike the popup).
+  void _rateApp() => AppReviewService.openStore();
 
   void _shareApp() {
     SharePlus.instance.share(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../Utils/app_routes.dart';
 import '../../services/app_open_ad_manager.dart';
+import '../../services/app_update_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/push_service.dart';
@@ -18,9 +19,20 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   int _currentIndex = 0;
   int _previousIndex = 0;
+
+  /// Home's top bar follows the finger: it slides up as you scroll down
+  /// the feed and back down as you scroll up, then snaps fully open or
+  /// closed when the scroll stops. 0 = shown, 1 = hidden.
+  late final AnimationController _bar = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+
+  /// Bar height incl. status bar (set in build).
+  double _barMax = 1;
 
   static const _fadeDuration = Duration(milliseconds: 400);
   static const _fadeCurve = Curves.easeOut;
@@ -46,6 +58,9 @@ class _HomeScreenState extends State<HomeScreen>
       AppOpenAdManager.showIfReady();
     });
 
+    // Play in-app update check, a moment after Home appears.
+    Future.delayed(const Duration(seconds: 3), AppUpdateService.check);
+
     _fade =
         AnimationController(vsync: this, duration: _fadeDuration, value: 1.0)
           ..addStatusListener((status) {
@@ -59,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _fade.dispose();
+    _bar.dispose();
     super.dispose();
   }
 
@@ -70,12 +86,34 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  /// Only the feed's own vertical scroll (not the sideways rows).
+  bool _onFeedScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final pixels = n.metrics.pixels;
+
+    if (n is ScrollUpdateNotification && n.scrollDelta != null) {
+      // Move with the finger: same distance as the feed scrolled.
+      if (pixels <= 0) {
+        _bar.value = 0; // at the top: always open
+      } else {
+        _bar.stop();
+        _bar.value = (_bar.value + n.scrollDelta! / _barMax).clamp(0.0, 1.0);
+      }
+    } else if (n is ScrollEndNotification) {
+      // Stopped half-way: finish the move smoothly (open near the top).
+      final open = pixels <= _barMax || _bar.value < 0.5;
+      _bar.animateTo(open ? 0 : 1, curve: Curves.easeOutCubic);
+    }
+    return false;
+  }
+
   void _onTabSelected(int index) {
     if (index == _currentIndex) return;
     setState(() {
       _previousIndex = _currentIndex;
       _currentIndex = index;
     });
+    _bar.animateTo(0, curve: Curves.easeOutCubic);
     _fade.forward(from: 0);
   }
 
@@ -134,6 +172,7 @@ class _HomeScreenState extends State<HomeScreen>
 
     final barHeight =
         topBar.preferredSize.height + MediaQuery.paddingOf(context).top;
+    _barMax = barHeight;
 
     Widget underBar(Widget child) => Padding(
       padding: EdgeInsets.only(top: barHeight),
@@ -145,8 +184,15 @@ class _HomeScreenState extends State<HomeScreen>
     );
 
     final pages = <Widget>[
-      // Tab 0: Discover feed (other users' public posts + sets)
-      underBar(const DiscoverScreen()),
+      // Tab 0: Discover feed. It scrolls under the floating top bar.
+      NotificationListener<ScrollNotification>(
+        onNotification: _onFeedScroll,
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: DiscoverScreen(topInset: barHeight),
+        ),
+      ),
 
       // Tab 1: Placeholder (handled by bottom sheet intercept)
       underBar(
@@ -162,7 +208,9 @@ class _HomeScreenState extends State<HomeScreen>
       const SafeArea(bottom: false, child: CollectionScreen()),
     ];
 
+    // No bar on the Library tab.
     final showAppBar = _currentIndex != 2;
+
 
     // Back on any other tab goes to Home first; back on Home leaves the app.
     return PopScope(
@@ -180,11 +228,31 @@ class _HomeScreenState extends State<HomeScreen>
               right: 0,
               child: IgnorePointer(
                 ignoring: !showAppBar,
-                child: AnimatedOpacity(
-                  opacity: showAppBar ? 1.0 : 0.0,
-                  duration: _fadeDuration,
-                  curve: _fadeCurve,
-                  child: RepaintBoundary(child: topBar),
+                // Only this rebuilds while scrolling, not the whole screen.
+                child: AnimatedBuilder(
+                  animation: _bar,
+                  builder: (context, child) {
+                    final hidden = _currentIndex == 0 ? _bar.value : 0.0;
+                    return Transform.translate(
+                      offset: Offset(0, -hidden * barHeight),
+                      child: IgnorePointer(
+                        ignoring: hidden > 0.98,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: AnimatedOpacity(
+                    opacity: showAppBar ? 1.0 : 0.0,
+                    duration: _fadeDuration,
+                    curve: _fadeCurve,
+                    // Solid background: the feed scrolls underneath.
+                    child: RepaintBoundary(
+                      child: ColoredBox(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: topBar,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

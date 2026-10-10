@@ -6,6 +6,7 @@ import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
 import 'package:ilays_flutter/Utils/app_routes.dart';
+import 'package:ilays_flutter/services/config_service.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/achievements_section.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
@@ -47,6 +48,13 @@ class ProfileScreen extends StatelessWidget {
         AppToast.info(buttonContext, 'Link copied');
       }
     }
+  }
+
+  /// "Your sets & posts", or just one of them if the other is turned off.
+  static String _contentLabel() {
+    if (!ConfigService.postsEnabled) return 'Your flashcard sets';
+    if (!ConfigService.setsEnabled) return 'Your posts';
+    return 'Your sets & posts';
   }
 
   Future<void> _openNotifications(BuildContext context) async {
@@ -220,6 +228,20 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () => _openNotifications(context),
                 ),
               ),
+
+              // Your sets and posts: opens your full profile page.
+              if (userProvider.id > 0 &&
+                  (ConfigService.setsEnabled || ConfigService.postsEnabled)) ...[
+                const SizedBox(height: 16),
+                _ProfileActionButton(
+                  icon: Icons.collections_bookmark_outlined,
+                  label: _contentLabel(),
+                  onTap: () => AppRoutes.openUserProfile(
+                    context,
+                    userId: userProvider.id,
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 40),
 

@@ -861,7 +861,11 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
         // ---------------------------------------------------------------------
         // BODY
         // ---------------------------------------------------------------------
-        body: _showMessage
+        // Keep content clear of the system bars (top too when there's
+        // no header).
+        body: SafeArea(
+          top: !_shouldShowHeader,
+          child: _showMessage
             ? _buildServerMessage(
                 colorScheme,
                 _serverMessage ?? 'No content is available at the moment.',
@@ -888,6 +892,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
                   if (_hasError) _buildErrorOverlay(colorScheme),
                 ],
               ),
+        ),
       ),
     );
   }

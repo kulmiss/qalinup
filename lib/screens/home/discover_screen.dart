@@ -136,7 +136,11 @@ QuickQuiz? _quizFrom(
 /// by what you study) with shuffled sections, games and sponsored cards
 /// mixed in.
 class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({super.key});
+  /// Room at the top for Home's floating top bar, which slides away
+  /// while scrolling down and comes back when scrolling up.
+  final double topInset;
+
+  const DiscoverScreen({super.key, this.topInset = 0});
 
   @override
   State<DiscoverScreen> createState() => _DiscoverScreenState();
@@ -185,9 +189,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Set<String> _interests = {};
   Set<int> _studiedAuthors = {};
 
-  /// Sponsored cards (from GET /home) and the ones you hid.
+  /// Sponsored cards (from GET /home).
   List<SponsoredAd> _ads = [];
-  final _hiddenAds = <int>{};
 
   // Community feed (from GET /feed), ranked for you.
   List<FeedItem> _items = [];
@@ -323,7 +326,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
     // Blend in sponsored cards and AdMob native ads, never in the
     // first few feed items.
-    final ads = _ads.where((a) => !_hiddenAds.contains(a.id)).toList();
+    final ads = _ads;
     final native = AdService.adsEnabled;
     if (ads.isEmpty && !native) {
       _setBlocks(blocks);
@@ -362,13 +365,6 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     _ => 'other-${identityHashCode(b)}',
   };
 
-  void _hideAd(SponsoredAd ad) {
-    AppLogger.i('Hiding ad ${ad.id}', _tag);
-    setState(() {
-      _hiddenAds.add(ad.id);
-      _rebuildBlocks();
-    });
-  }
 
   // ---------------- Data ----------------
 
@@ -711,12 +707,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         .split(' ')
         .first;
 
-    if (_loading) return ColoredBox(color: c.bg, child: _skeleton());
+    // Space under the floating top bar (in the feed it's in item 0).
+    Widget withBar(Widget child) => Padding(
+      padding: EdgeInsets.only(top: widget.topInset),
+      child: child,
+    );
+
+    if (_loading) {
+      return ColoredBox(color: c.bg, child: withBar(_skeleton()));
+    }
 
     if (_error != null) {
       return ColoredBox(
         color: c.bg,
-        child: Center(
+        child: withBar(Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(
@@ -747,7 +751,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ],
             ),
           ),
-        ),
+        )),
       );
     }
 
@@ -818,7 +822,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return Padding(
       key: ValueKey('ad-${ad.id}'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      child: SponsoredCard(ad: ad, onHide: () => _hideAd(ad)),
+      child: SponsoredCard(ad: ad),
     );
   }
 
@@ -847,6 +851,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(height: widget.topInset),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
           child: Column(

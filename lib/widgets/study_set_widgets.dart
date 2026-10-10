@@ -185,6 +185,9 @@ class StudyMode {
   /// [onTap] should open the Premium screen.
   final bool locked;
 
+  /// Gold "🏆 …" chip next to the title (games with a leaderboard).
+  final String? badge;
+
   const StudyMode({
     required this.icon,
     required this.title,
@@ -192,6 +195,7 @@ class StudyMode {
     required this.onTap,
     this.done = false,
     this.locked = false,
+    this.badge,
   });
 }
 
@@ -396,6 +400,27 @@ class _ModeRow extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (mode.badge != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: starGold.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              mode.badge!,
+                              style: const TextStyle(
+                                color: Color(0xFFB07800),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
                         if (done || locked) ...[
                           const SizedBox(width: 8),
                           Container(

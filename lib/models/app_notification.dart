@@ -78,7 +78,10 @@ class AppNotification {
       achievementIcon: ach is Map ? ach['icon'] as String? : null,
       achievementDescription: ach is Map ? ach['description'] as String? : null,
       read: json['read_at'] != null,
-      createdAt: DateTime.tryParse(json['created_at'] ?? ''),
+      // Latest activity (a repeat like bumps it); the list is sorted by it.
+      createdAt: DateTime.tryParse(
+        json['updated_at'] ?? json['created_at'] ?? '',
+      ),
     );
   }
 }

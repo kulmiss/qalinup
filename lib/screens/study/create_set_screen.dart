@@ -6,9 +6,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../Providers/user_provider.dart';
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_routes.dart';
 import '../../dialogs/set_options_dialog.dart';
 import '../../models/study_set.dart';
 import '../../models/topic.dart';
@@ -439,8 +442,21 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
   // ---------------------------------------------------------- card image
 
+  /// Card images are an Ilays Plus feature: free users go straight to
+  /// the Premium screen (they can still remove an image already there).
+  Future<void> _imagesLocked() async {
+    AppLogger.i('Card image tapped (free user) -> Premium', _tag);
+    await AppRoutes.openPremium(context);
+    if (mounted) setState(() {}); // just upgraded: images work right away
+  }
+
   /// Camera or gallery, then upload right away so saving stays fast.
   Future<void> _pickImage(FlashcardItem card) async {
+    if (!context.read<UserProvider>().isPremium) {
+      await _imagesLocked();
+      return;
+    }
+
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
@@ -803,7 +819,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
           ),
         ],
       ),
-      body: _loadingCards
+      body: SafeArea(
+        top: false,
+        child: _loadingCards
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _formKey,
@@ -1069,6 +1087,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                 ],
               ),
             ),
+      ),
       floatingActionButton: _loadingCards
           ? null
           : FloatingActionButton(

@@ -28,10 +28,20 @@ class NotificationService {
     }
   }
 
-  /// One page of notifications, newest first.
-  static Future<({List<AppNotification> items, bool more})> page(int page) async {
+  /// One page of notifications: newest first (or [oldestFirst]),
+  /// optionally only the unread ones.
+  static Future<({List<AppNotification> items, bool more})> page(
+    int page, {
+    bool oldestFirst = false,
+    bool unreadOnly = false,
+  }) async {
+    final params = [
+      'page=$page',
+      if (oldestFirst) 'sort=oldest',
+      if (unreadOnly) 'unread=1',
+    ];
     final res = await ApiService().get(
-      'notifications?page=$page',
+      'notifications?${params.join('&')}',
       requireAuth: true,
       forceRefresh: true,
     );

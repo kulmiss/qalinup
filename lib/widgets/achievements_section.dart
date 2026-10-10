@@ -1127,6 +1127,22 @@ class AchievementBadge extends StatelessWidget {
 // =====================================================================
 // Detail sheet
 // =====================================================================
+
+/// Loads the badge with [key] (with your progress) and pops up its
+/// sheet over the current screen. Returns false if it wasn't found.
+Future<bool> showAchievementSheetByKey(BuildContext context, String key) async {
+  try {
+    final list = await _fetchAchievements();
+    final match = list.where((a) => a.key == key);
+    if (match.isEmpty || !context.mounted) return false;
+    showAchievementSheet(context, match.first);
+    return true;
+  } catch (e) {
+    AppLogger.w('Achievement $key load failed: $e', 'Achievements');
+    return false;
+  }
+}
+
 void showAchievementSheet(BuildContext context, Achievement a) {
   final cat = _Category.of(a.metric);
 

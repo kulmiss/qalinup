@@ -27,6 +27,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _loadingMore = false;
   String? _error;
 
+  // Sort / filter (top-right button).
+  bool _oldestFirst = false;
+  bool _unreadOnly = false;
+
+  bool get _filtered => _oldestFirst || _unreadOnly;
+
   @override
   void initState() {
     super.initState();
@@ -42,22 +48,50 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     super.dispose();
   }
 
+  /// Applies the chosen sort and filter to what's loaded, so the list is
+  /// right even if the server returned it in a different order.
+  List<AppNotification> _view(List<AppNotification> list) {
+    final out = _unreadOnly ? list.where((n) => !n.read).toList() : [...list];
+    final far = DateTime.fromMillisecondsSinceEpoch(0);
+    out.sort((a, b) {
+      final byDate = (a.createdAt ?? far).compareTo(b.createdAt ?? far);
+      final ordered = byDate != 0 ? byDate : a.id.compareTo(b.id);
+      return _oldestFirst ? ordered : -ordered;
+    });
+    return out;
+  }
+
+  /// Clears every unread dot here and the badge on the bell.
+  void _markAllRead() {
+    AppLogger.i('Mark all as read tapped', _tag);
+    setState(() {
+      // "Unread only": everything just became read, so the list empties.
+      _items = _unreadOnly
+          ? []
+          : [for (final n in _items) n.read ? n : n.copyWith(read: true)];
+      _more = _unreadOnly ? false : _more;
+    });
+    NotificationService.markAllRead();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final r = await NotificationService.page(1);
+      final r = await NotificationService.page(
+        1,
+        oldestFirst: _oldestFirst,
+        unreadOnly: _unreadOnly,
+      );
       if (!mounted) return;
       AppLogger.i('Notifications: ${r.items.length}', _tag);
       setState(() {
-        _items = r.items;
+        _items = _view(r.items);
         _page = 1;
         _more = r.more;
       });
-      // Unread dots stay visible this visit; the badge clears now.
-      if (r.items.any((n) => !n.read)) NotificationService.markAllRead();
     } catch (e) {
       AppLogger.e('Notifications load failed: $e', tag: _tag);
       if (mounted) setState(() => _error = e.toString());
@@ -70,10 +104,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_loadingMore || _loading || !_more) return;
     setState(() => _loadingMore = true);
     try {
-      final r = await NotificationService.page(_page + 1);
+      final r = await NotificationService.page(
+        _page + 1,
+        oldestFirst: _oldestFirst,
+        unreadOnly: _unreadOnly,
+      );
       if (!mounted) return;
       setState(() {
-        _items = [..._items, ...r.items];
+        _items = _view([..._items, ...r.items]);
         _page++;
         _more = r.more;
       });
@@ -84,10 +122,103 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  /// Sort (newest / oldest) and show (all / unread) in a bottom sheet.
+  Future<void> _openSortFilter() async {
+    final theme = Theme.of(context);
+    final picked = await showModalBottomSheet<({bool oldest, bool unread})>(
+      context: context,
+      showDragHandle: true,
+      // Taller than the default half-screen limit on small phones.
+      isScrollControlled: true,
+      backgroundColor: theme.cardTheme.color ?? theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        var oldest = _oldestFirst;
+        var unread = _unreadOnly;
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            Widget option(String label, IconData icon, bool on, VoidCallback tap) =>
+                ListTile(
+                  dense: true,
+                  leading: Icon(icon),
+                  title: Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  trailing: on
+                      ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
+                      : null,
+                  onTap: () => setSheet(tap),
+                );
+            Widget heading(String text) => Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Text(
+                text,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            );
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  heading('Sort by date'),
+                  option('Newest first', Icons.south_rounded, !oldest,
+                      () => oldest = false),
+                  option('Oldest first', Icons.north_rounded, oldest,
+                      () => oldest = true),
+                  const Divider(height: 16),
+                  heading('Show'),
+                  option('All notifications', Icons.notifications_none_rounded,
+                      !unread, () => unread = false),
+                  option('Unread only', Icons.mark_email_unread_outlined,
+                      unread, () => unread = true),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(
+                          ctx,
+                          (oldest: oldest, unread: unread),
+                        ),
+                        child: const Text('Apply'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+    if (picked.oldest == _oldestFirst && picked.unread == _unreadOnly) return;
+    AppLogger.i(
+      'Notifications sort: ${picked.oldest ? "oldest" : "newest"}, '
+      'unread only: ${picked.unread}',
+      _tag,
+    );
+    setState(() {
+      _oldestFirst = picked.oldest;
+      _unreadOnly = picked.unread;
+    });
+    _load();
+  }
+
   void _open(AppNotification n) {
     AppLogger.i('Notification ${n.id} tapped', _tag);
     if (n.isAchievement) {
-      // Achievements screen, with this badge popped up.
+      // All achievements, with this badge's sheet popped up.
       AppRoutes.openAchievements(context, openKey: n.achievementKey);
       return;
     }
@@ -140,7 +271,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SizedBox(height: 12),
             Center(
               child: Text(
-                'No notifications yet',
+                _unreadOnly ? "You're all caught up" : 'No notifications yet',
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -151,7 +282,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SizedBox(height: 6),
             Center(
               child: Text(
-                "When someone likes your post, you'll see it here.",
+                _unreadOnly
+                    ? 'No unread notifications.'
+                    : "When someone likes your post, you'll see it here.",
                 style: TextStyle(color: subtext),
               ),
             ),
@@ -191,6 +324,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         backgroundColor: bg,
         showBackButton: true,
         title: const Text('Notifications'),
+        trailing: [
+          // Sort / filter; filled when not on the default view.
+          AppBarCircularButton(
+            icon: _filtered ? Icons.filter_alt_rounded : Icons.filter_list_rounded,
+            iconSize: 20,
+            tooltip: 'Sort & filter',
+            onPressed: _openSortFilter,
+          ),
+          if (_items.any((n) => !n.read))
+            AppBarCircularButton(
+              icon: Icons.done_all_rounded,
+              iconSize: 20,
+              tooltip: 'Mark all as read',
+              onPressed: _markAllRead,
+            ),
+        ],
       ),
       body: SafeArea(top: false, child: body),
     );

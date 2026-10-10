@@ -71,6 +71,9 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// Modes you've played on this set: 'flashcards', 'match', …
   Set<String> _played = {};
 
+  /// Players on each game's leaderboard: {'match': 34, 'speed_round': 5}.
+  Map<String, int> _boardPlayers = {};
+
   @override
   void initState() {
     super.initState();
@@ -143,6 +146,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           _saved = res['is_saved'] == true;
           _played = {
             for (final m in (res['modes_played'] as List? ?? [])) '$m',
+          };
+          final lb = res['leaderboards'];
+          _boardPlayers = {
+            if (lb is Map)
+              for (final e in lb.entries)
+                '${e.key}': int.tryParse('${e.value}') ?? 0,
           };
         });
         WidgetsBinding.instance.addPostFrameCallback(
@@ -724,6 +733,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     );
   }
 
+  /// "🏆 34" on games with a leaderboard ("🏆 Be #1" while empty).
+  String _boardBadge(String mode) {
+    final n = _boardPlayers[mode] ?? 0;
+    return n == 0 ? '🏆 Be #1' : '🏆 $n';
+  }
+
   List<StudyMode> _modes() => [
     StudyMode(
       icon: Icons.style_rounded,
@@ -747,6 +762,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       onTap: _locked('match') ? () => _openPremium('match') : _match,
       done: _played.contains('match'),
       locked: _locked('match'),
+      badge: _boardBadge('match'),
     ),
     StudyMode(
       icon: Icons.thumbs_up_down_rounded,
@@ -775,6 +791,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           : _speedRound,
       done: _played.contains('speed_round'),
       locked: _locked('speed_round'),
+      badge: _boardBadge('speed_round'),
     ),
   ];
 

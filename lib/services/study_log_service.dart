@@ -1,5 +1,6 @@
 import '../Utils/app_logger.dart';
 import 'api_service.dart';
+import 'app_review_service.dart';
 
 /// Records a finished study session (powers study, streak and
 /// time-of-day achievements). Fire-and-forget: never blocks the UI.
@@ -41,6 +42,8 @@ class StudyLogService {
             '${duration.inSeconds}s',
         _tag,
       );
+      // A good moment to ask for a Play review (it decides if/when).
+      AppReviewService.onStudySessionDone();
     } catch (e) {
       AppLogger.w('Study session log failed: $e', _tag);
     }

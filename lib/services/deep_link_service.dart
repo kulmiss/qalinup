@@ -7,6 +7,7 @@ import '../Providers/user_provider.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
+import '../Utils/constants.dart';
 import '../Utils/nav.dart';
 import '../models/study_set.dart';
 import 'api_service.dart';
@@ -46,6 +47,17 @@ class DeepLinkService {
     if (uri != null) _open(uri);
   }
 
+  /// Opens one of our own links (/s/12, /p/5, /u/3) inside the app,
+  /// e.g. from a sponsored card. Returns false if it isn't ours.
+  static bool openInApp(Uri uri) {
+    final ours = Uri.tryParse(Constants.baseUrl)?.host;
+    if (ours == null || uri.host != ours || uri.pathSegments.length != 2) {
+      return false;
+    }
+    _onLink(uri);
+    return true;
+  }
+
   static void _onLink(Uri uri) {
     AppLogger.i('Link received: $uri (ready: $_ready)', _tag);
     if (_ready) {
@@ -75,9 +87,9 @@ class DeepLinkService {
           AppRoutes.openUserProfile(ctx, userId: id);
           return;
 
-        case 's': // flashcard set (?play=match opens the game)
+        case 's': // flashcard set (?play=match / ?play=speed opens the game)
           if (!ConfigService.setsEnabled) return; // sets turned off
-          _openSet(id, playMatch: uri.queryParameters['play'] == 'match');
+          openSet(id, play: uri.queryParameters['play']);
           return;
       }
     }
@@ -85,9 +97,11 @@ class DeepLinkService {
     AppLogger.w('Unhandled link: $uri', _tag);
   }
 
+  /// Opens a set page, then the game in [play] ('match' or 'speed')
+  /// on top of it. Used by links, challenges and leaderboard pushes.
   /// The set page needs a full StudySet, so load it first.
-  static Future<void> _openSet(int id, {bool playMatch = false}) async {
-    AppLogger.i('Opening set $id from link (match: $playMatch)', _tag);
+  static Future<void> openSet(int id, {String? play}) async {
+    AppLogger.i('Opening set $id (play: ${play ?? "-"})', _tag);
     try {
       final res = await ApiService().get(
         'study-sets/$id',
@@ -102,24 +116,38 @@ class DeepLinkService {
       // Set page first, so "back" from the game lands on the set.
       AppRoutes.openStudySet(ctx, set);
 
-      if (!playMatch || set.flashcards.length < 2) return;
+      final mode = switch (play) {
+        'match' => 'match',
+        'speed' || 'speed_round' => 'speed_round',
+        _ => null,
+      };
+      if (mode == null || set.flashcards.length < 2) return;
 
-      // Free users who already played Match here: it's locked, so the
-      // set page (with its 🔒 → Plus) is where they land instead.
-      final played = (data['modes_played'] as List? ?? []).contains('match');
+      // Free users who already played it here: it's locked, so the set
+      // page (with its 🔒 → Plus) is where they land instead.
+      final played = (data['modes_played'] as List? ?? []).contains(mode);
       final premium = ctx.read<UserProvider>().isPremium;
       if (played && !premium) {
-        AppLogger.i('Match locked on set $id (already played)', _tag);
+        AppLogger.i('$mode locked on set $id (already played)', _tag);
         return;
       }
 
-      AppLogger.i('Starting Match challenge on set $id', _tag);
-      AppRoutes.openMatch(
-        ctx,
-        setId: set.id,
-        title: set.title,
-        cards: set.flashcards,
-      );
+      AppLogger.i('Starting $mode challenge on set $id', _tag);
+      if (mode == 'match') {
+        AppRoutes.openMatch(
+          ctx,
+          setId: set.id,
+          title: set.title,
+          cards: set.flashcards,
+        );
+      } else {
+        AppRoutes.openSpeedRound(
+          ctx,
+          setId: set.id,
+          title: set.title,
+          cards: set.flashcards,
+        );
+      }
     } catch (e) {
       AppLogger.e('Set $id from link failed: $e', tag: _tag);
       final ctx = rootNavigatorKey.currentContext;

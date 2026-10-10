@@ -11,6 +11,7 @@ import '../Utils/nav.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/shared_prefs_manager.dart';
 import 'api_service.dart';
+import 'deep_link_service.dart';
 import 'notification_service.dart';
 
 /// Called by Firebase when a message arrives while the app is closed.
@@ -204,10 +205,26 @@ class PushService {
     AppLogger.i('Push tapped: $data', _tag);
     NotificationService.refreshUnread();
 
-    // Achievement unlocked -> your Profile (where badges live).
+    // Someone beat your score -> that set's game, to take it back.
+    if (data['type'] == 'leaderboard') {
+      final setId = int.tryParse('${data['set_id'] ?? ''}');
+      if (setId != null) {
+        DeepLinkService.openSet(
+          setId,
+          play: data['mode'] == 'speed_round' ? 'speed' : 'match',
+        );
+      }
+      return;
+    }
+
+    // Achievement unlocked -> all achievements, with this badge's
+    // sheet popped up.
     if (data['type'] == 'achievement') {
       final ctx = rootNavigatorKey.currentContext;
-      if (ctx != null) AppRoutes.openProfile(ctx);
+      final key = '${data['key'] ?? ''}';
+      if (ctx != null) {
+        AppRoutes.openAchievements(ctx, openKey: key.isEmpty ? null : key);
+      }
       return;
     }
 

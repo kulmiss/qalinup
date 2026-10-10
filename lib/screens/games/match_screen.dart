@@ -295,10 +295,7 @@ class _MatchScreenState extends State<MatchScreen> {
       _newBest = data['new_best'] == true;
       _players = data['total'] as int? ?? scores.length;
     });
-    AppLogger.i(
-      'Leaderboard: ${scores.length} rows, my rank $_myRank of $_players',
-      _tag,
-    );
+    _logBoard(scores);
     // Bring your row into view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _meKey.currentContext;
@@ -310,6 +307,78 @@ class _MatchScreenState extends State<MatchScreen> {
         curve: Curves.easeOutCubic,
       );
     });
+  }
+
+  /// Writes the leaderboard exactly as it's drawn on screen (rank, name,
+  /// time, you) plus checks for numbering problems, so a log shows what
+  /// the phone shows. Filter Logcat by "MatchBoard".
+  void _logBoard(List<_Score> scores) {
+    const tag = 'MatchBoard';
+    final me = scores.where((s) => s.isMe).toList();
+
+    AppLogger.i(
+      'Set ${widget.setId}: ${scores.length} rows | header "#${_myRank ?? '—'}" '
+      '"of $_players players" | this run ${_fmt(_lastMs)} ($_lastMs ms) | '
+      'best ${_bestMs == null ? '—' : '${_fmt(_bestMs!)} ($_bestMs ms)'} | '
+      'new best $_newBest',
+      tag,
+    );
+
+    // Every row as drawn: "⋯" where ranks jump (your row below the top).
+    final lines = <String>[];
+    for (final (i, s) in scores.indexed) {
+      if (i > 0 && s.rank > scores[i - 1].rank + 1) lines.add('   ⋯');
+      lines.add(
+        '${s.rank.toString().padLeft(4)}  ${s.isMe ? 'You' : s.user.name}'
+        '  ${_fmt(s.timeMs)} (${s.timeMs} ms)'
+        '${s.isMe ? '  <- YOU (user ${s.user.id})' : ''}',
+      );
+    }
+    AppLogger.i('Rows on screen:\n${lines.join('\n')}', tag);
+
+    // Numbering checks.
+    final problems = <String>[];
+    for (var i = 1; i < scores.length; i++) {
+      final a = scores[i - 1], b = scores[i];
+      if (b.rank == a.rank) {
+        problems.add('duplicate rank ${b.rank} (rows ${i - 1} and $i)');
+      } else if (b.rank < a.rank) {
+        problems.add('rank goes down: ${a.rank} -> ${b.rank} (row $i)');
+      }
+      if (b.timeMs < a.timeMs) {
+        problems.add(
+          'faster time below slower: #${a.rank} ${a.timeMs}ms, '
+          '#${b.rank} ${b.timeMs}ms',
+        );
+      }
+    }
+    if (scores.isNotEmpty && scores.first.rank != 1) {
+      problems.add('first row is #${scores.first.rank}, not #1');
+    }
+    if (me.length > 1) problems.add('you appear ${me.length} times');
+    if (me.isEmpty && _myRank != null) {
+      problems.add('header says #$_myRank but your row is missing');
+    }
+    if (me.isNotEmpty && me.first.rank != _myRank) {
+      problems.add('your row is #${me.first.rank}, header says #$_myRank');
+    }
+    if (me.isNotEmpty && _bestMs != null && me.first.timeMs != _bestMs) {
+      problems.add(
+        'your row time ${me.first.timeMs}ms != your best $_bestMs ms',
+      );
+    }
+    if (_players < scores.length) {
+      problems.add('"$_players players" is fewer than the rows shown');
+    }
+    if (scores.any((s) => s.rank > 99)) {
+      problems.add('a rank has 3+ digits (rank column is narrow)');
+    }
+
+    if (problems.isEmpty) {
+      AppLogger.i('Numbering OK', tag);
+    } else {
+      AppLogger.w('Numbering problems:\n- ${problems.join('\n- ')}', tag);
+    }
   }
 
   // ------------------------------------------------------------- challenge
@@ -806,15 +875,20 @@ class _ScoreRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 24,
-            child: Text(
+            width: 36,
+            // 3+ digit ranks shrink to fit instead of wrapping.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
               '${score.rank}',
+              maxLines: 1,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: rankColor,
                 fontWeight: FontWeight.w800,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
+            ),
             ),
           ),
           const SizedBox(width: 12),

@@ -61,7 +61,15 @@ class _BannerAdBoxState extends State<BannerAdBox> {
     // Hides right away if they upgrade while it's on screen.
     final premium = context.watch<UserProvider>().isPremium;
     final ad = _ad;
-    if (premium || ad == null || !_loaded) return const SizedBox.shrink();
+    // No ad: an empty strip the height of the phone's navigation bar.
+    // As the Scaffold's bottomNavigationBar it must keep that gap, or the
+    // page slides under the system buttons.
+    if (premium || ad == null || !_loaded) {
+      return const SafeArea(
+        top: false,
+        child: SizedBox(width: double.infinity),
+      );
+    }
 
     return SafeArea(
       top: false,
