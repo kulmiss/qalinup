@@ -37,8 +37,9 @@ Route::get('/og/{type}/{id}.jpg', [ShareImageController::class, 'show'])
     ->whereNumber('id')
     ->name('og.show');
 
-// In-app pages (Settings → Help, Terms, Privacy)
+// In-app pages (Settings → Help, About, Terms, Privacy)
 Route::view('/faq', 'pages.faq');
+Route::view('/about', 'pages.about');
 Route::view('/terms', 'pages.terms');
 Route::view('/privacy', 'pages.privacy');
 Route::view('/delete-account', 'pages.delete-account');

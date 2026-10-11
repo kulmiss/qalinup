@@ -140,7 +140,9 @@ class GoLiveSeeder extends Seeder
     /** Fresh start: only admins remain. */
     private function deleteNonAdminAccounts(): void
     {
-        $ids = User::where(fn ($q) => $q->where('is_admin', false)->orWhereNull('is_admin'))->pluck('id');
+        $ids = User::where(fn ($q) => $q->where('is_admin', false)->orWhereNull('is_admin'))
+            ->where('uid', 'not like', 'official_%') // official Ilays accounts stay
+            ->pluck('id');
         $this->deleteUsers($ids);
 
         // Test support messages and phones of the admins too.
@@ -206,6 +208,7 @@ class GoLiveSeeder extends Seeder
             'Android: real AdMob app id in AndroidManifest.xml (it is the TEST id now)',
             'assetlinks.json has the Play "App signing key" SHA-256',
             'Nova → Configs: app_name, daily reminders, posts/sets switches',
+            'Then add the official sets: php artisan db:seed --class=OfficialContentSeeder',
         ] as $item) {
             $this->line("   • {$item}");
         }

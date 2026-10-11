@@ -4,6 +4,13 @@
     $imageAlt, $ogType, $path (path + query the app opens), $brand,
     $package (Android app id), $storeUrl, $openLabel
 --}}
+@php
+    // Play Store link that remembers what was shared: after installing,
+    // the app reads "referrer" on first launch and opens this same page.
+    $storeLink = $storeUrl
+        ? $storeUrl . (str_contains($storeUrl, '?') ? '&' : '?') . 'referrer=' . rawurlencode(ltrim($path, '/'))
+        : null;
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 
@@ -87,8 +94,8 @@
         @yield('content')
 
         <a id="open" class="cta" href="{{ url($path) }}">{{ $openLabel ?? 'Open in the app' }}</a>
-        @if ($storeUrl)
-            <a class="cta outline" href="{{ $storeUrl }}">Get {{ $brand }} free</a>
+        @if ($storeLink)
+            <a class="cta outline" href="{{ $storeLink }}">Get {{ $brand }} free</a>
         @endif
         <div class="brand">Study smarter with flashcards and your classmates</div>
     </div>
@@ -98,7 +105,7 @@
         // app, or to the Play Store when the app isn't installed.
         (function () {
             if (!/Android/i.test(navigator.userAgent)) return;
-            var store = @json($storeUrl ?? '');
+            var store = @json($storeLink ?? '');
             var path = @json(ltrim($path, '/'));
             document.getElementById('open').href =
                 'intent://' + location.host + '/' + path +
