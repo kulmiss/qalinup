@@ -224,13 +224,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   // ------------------------------------------------------------ payment
 
-  /// Number typed in this visit but not linked yet (linked once a payment
-  /// goes through). A retry uses it again without asking.
+  /// Number typed in this visit, until the server has saved it.
+  /// A retry uses it again without asking.
   String? _enteredPhone;
 
   /// Same flow with or without a saved number: (first time: type the
-  /// number) -> "Confirm on your phone" -> result. The server links the
-  /// number to the account when the payment succeeds.
+  /// number) -> "Confirm on your phone" -> result. The server saves the
+  /// number as soon as it's valid, so it's only ever asked once.
   Future<void> _subscribe() async {
     final plan = _plan;
     if (plan == null || _busy) return;
@@ -285,6 +285,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
       );
 
       final reference = res is Map ? res['reference']?.toString() : null;
+
+      // The server accepted and saved the number: never ask for it again.
+      if (firstTime && reference != null && reference.isNotEmpty) {
+        await user.setPhone(phone);
+        _enteredPhone = null;
+      }
+
       if (reference == null || reference.isEmpty) {
         // Older server: the answer is already the final result.
         if (res is Map && res['pending'] == true) {
