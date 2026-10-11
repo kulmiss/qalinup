@@ -41,7 +41,7 @@ Route::get('/hello', fn () => response()->json([
 
 // Test: https://ilays.kulmiss.com/api/test
 // Shows the server is up, the database works, and the server time.
-Route::get('/test', function () {
+Route::get('/test2', function () {
     try {
         \Illuminate\Support\Facades\DB::select('select 1');
         $database = 'ok';
@@ -51,7 +51,7 @@ Route::get('/test', function () {
 
     return response()->json([
         'status' => true,
-        'message' => 'Test endpoint works',
+        'message' => 'Test2 endpoint works',
         'database' => $database,
         'time' => now()->toDateTimeString(),
     ]);
