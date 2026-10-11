@@ -175,5 +175,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/subscription/plans', [SubscriptionController::class, 'plans']);
         Route::post('/subscription/subscribe', [SubscriptionController::class, 'subscribe'])
             ->middleware('throttle:5,1');
+        Route::get('/subscription/payments/{reference}', [SubscriptionController::class, 'paymentStatus'])
+            ->middleware('throttle:120,1');
     });
 });

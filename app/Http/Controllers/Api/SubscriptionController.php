@@ -78,7 +78,12 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    // POST /subscription/subscribe  { plan_id, phone?, platform?, app_version? }
+    // POST /subscription/subscribe  { plan_id, phone?, platform?, app_version?, async? }
+    //
+    // async=1 (new apps): answers at once with a reference, charges in the
+    // background; the app asks GET /subscription/payments/{reference}
+    // every few seconds and closes as soon as there's a result.
+    // Without async (old apps): waits for the result like before.
     public function subscribe(Request $request)
     {
         $user = $request->user();
@@ -132,7 +137,77 @@ class SubscriptionController extends Controller
             'reference_id' => 'REF-' . Str::upper(Str::random(16)),
         ]);
 
-        // 2. Charge.
+        // 2a. New apps: answer now, charge after the response is sent.
+        if ($request->boolean('async')) {
+            dispatch(fn () => $this->charge($request, $payment, $phone, $plan))->afterResponse();
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Confirm the payment on your phone.',
+                'data' => ['reference' => $payment->reference_id, 'pending' => true],
+            ]);
+        }
+
+        // 2b. Old apps: wait for the result.
+        $outcome = $this->charge($request, $payment, $phone, $plan);
+
+        return match ($outcome['state']) {
+            'paid' => response()->json([
+                'status' => true,
+                'message' => 'Welcome to ' . Config::appName() . ' Plus!',
+                'data' => $this->subscriptions->status($user),
+            ]),
+            'pending' => response()->json([
+                'status' => false,
+                'pending' => true,
+                'message' => "We haven't got the payment result yet. If you approved it, Plus will turn on automatically in a few minutes.",
+            ]),
+            default => response()->json([
+                'status' => false,
+                'message' => $outcome['message'],
+            ]),
+        };
+    }
+
+    // GET /subscription/payments/{reference} — the app polls this while
+    // the user enters their PIN. state: pending | paid | failed
+    public function paymentStatus(Request $request, string $reference)
+    {
+        $payment = Payment::where('user_id', $request->user()->id)
+            ->where('reference_id', $reference)
+            ->first();
+
+        if (! $payment) {
+            return response()->json(['status' => false, 'message' => 'Payment not found.'], 404);
+        }
+
+        // The note starts with the reason ("Wrong PIN… · code 5205 · android").
+        $note = (string) $payment->note;
+        $message = match (true) {
+            $payment->status !== 'failed' => null,
+            Str::startsWith($note, 'Expired') => 'The payment request expired. Please try again.',
+            Str::startsWith($note, 'Declined') => 'The payment was cancelled or declined. Please try again.',
+            default => Str::before($note, ' · ') ?: 'Payment could not be completed. Please try again.',
+        };
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'state' => $payment->status,
+                'message' => $message,
+                'subscription' => $payment->status === 'paid'
+                    ? $this->subscriptions->status($request->user())
+                    : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Charges the phone and settles the payment.
+     * Returns ['state' => paid|pending|failed, 'message' => string].
+     */
+    private function charge(Request $request, Payment $payment, string $phone, Plan $plan): array
+    {
         $result = $this->waafi->pay(
             $phone,
             (float) $plan->price,
@@ -140,7 +215,7 @@ class SubscriptionController extends Controller
             $payment->reference_id,
         );
 
-        // 3a. Approved: mark paid + give premium (the webhook may have done it already).
+        // Approved: mark paid + give premium (the webhook may have done it already).
         if ($result['success']) {
             try {
                 $this->payments->markPaid($payment, $result['transaction_id'], $this->paymentNote('Approved', null, $request));
@@ -152,38 +227,24 @@ class SubscriptionController extends Controller
                     'error' => $e->getMessage(),
                 ]);
 
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Your payment was received. Plus will turn on in a few minutes.',
-                ]);
+                return ['state' => 'pending', 'message' => 'Your payment was received. Plus will turn on in a few minutes.'];
             }
 
-            return response()->json([
-                'status' => true,
-                'message' => 'Welcome to ' . Config::appName() . ' Plus!',
-                'data' => $this->subscriptions->status($user),
-            ]);
+            return ['state' => 'paid', 'message' => 'Approved'];
         }
 
-        // 3b. No answer (timeout): leave pending. The webhook or the expiry job settles it.
+        // No answer (timeout): leave pending. The webhook or the expiry job settles it.
         if ($result['pending']) {
             Payment::whereKey($payment->id)->where('status', 'pending')
                 ->update(['note' => $this->paymentNote('Waiting: ' . $result['message'], null, $request)]);
 
-            return response()->json([
-                'status' => false,
-                'pending' => true,
-                'message' => "We haven't got the payment result yet. If you approved it, Plus will turn on automatically in a few minutes.",
-            ]);
+            return ['state' => 'pending', 'message' => $result['message']];
         }
 
-        // 3c. Declined.
+        // Declined.
         $this->payments->markFailed($payment, $this->paymentNote($result['message'], $result['code'] ?? null, $request));
 
-        return response()->json([
-            'status' => false,
-            'message' => $result['message'],
-        ]);
+        return ['state' => 'failed', 'message' => $result['message']];
     }
 
     /** "Wrong PIN… · code 5205 · android · v1.4.2" */
