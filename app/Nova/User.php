@@ -5,14 +5,15 @@ namespace App\Nova;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Nova\Actions\ResetOnboarding;
 use Laravel\Nova\Auth\PasswordValidationRules;
+use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\DateTime;
-use Laravel\Nova\Fields\Gravatar;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Password;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Panel;
 
@@ -43,6 +44,8 @@ class User extends Resource
         'id',
         'name',
         'email',
+        'phone',
+        'uid',
     ];
 
     /** Labels for the onboarding answers. */
@@ -72,7 +75,18 @@ class User extends Resource
         return [
             ID::make()->sortable(),
 
-            Gravatar::make()->maxWidth(50),
+            // Picture: shown as an image, edited as a URL.
+            Text::make('Photo', fn () => $this->photo
+                ? '<img src="' . e($this->photo) . '" style="width:36px;height:36px;border-radius:50%;object-fit:cover">'
+                : '—')
+                ->asHtml()
+                ->exceptOnForms(),
+
+            Text::make('Photo URL', 'photo')
+                ->onlyOnForms()
+                ->nullable()
+                ->rules('nullable', 'url', 'max:2048')
+                ->help('Full image link (https://…). Leave empty for no picture.'),
 
             Text::make('Name')
                 ->sortable()
@@ -84,18 +98,56 @@ class User extends Resource
                 ->creationRules('unique:users,email')
                 ->updateRules('unique:users,email,{{resourceId}}'),
 
+            Text::make('Phone')
+                ->sortable()
+                ->nullable()
+                ->rules('nullable', 'regex:/^[679]\d{8}$/')
+                ->creationRules('unique:users,phone')
+                ->updateRules('unique:users,phone,{{resourceId}}')
+                ->help('Payment number, 9 digits without +252 (e.g. 615123456). Clear it to let the user enter a new one.'),
+
+            Textarea::make('Bio', 'description')
+                ->nullable()
+                ->rules('nullable', 'max:500')
+                ->alwaysShow(),
+
+            Text::make('Status')
+                ->sortable()
+                ->nullable()
+                ->rules('nullable', 'max:32')
+                ->hideFromIndex(),
+
+            Boolean::make('Admin', 'is_admin')
+                ->sortable()
+                ->help('Admins can log in to this panel and are hidden from the app (feed, search, profiles).'),
+
             Password::make('Password')
                 ->onlyOnForms()
                 ->creationRules($this->passwordRules())
-                ->updateRules($this->optionalPasswordRules()),
+                ->updateRules($this->optionalPasswordRules())
+                ->help('Only needed for admins (Nova login). App users sign in with Google.'),
+
+            Text::make('Google UID', 'uid')
+                ->hideFromIndex()
+                ->nullable()
+                ->rules('nullable', 'max:128')
+                ->creationRules('unique:users,uid')
+                ->updateRules('unique:users,uid,{{resourceId}}')
+                ->help('Firebase account id. Changing it breaks this person\'s Google sign-in.'),
 
             // Premium
             Boolean::make('Premium', 'is_premium')
                 ->exceptOnForms(),
 
             DateTime::make('Premium until')
-                ->exceptOnForms()
-                ->sortable(),
+                ->nullable()
+                ->sortable()
+                ->help('Plus ends at this time. Empty = no Plus. Adding a subscription recalculates it.'),
+
+            DateTime::make('Name changed at', 'name_changed_at')
+                ->nullable()
+                ->hideFromIndex()
+                ->help('Empty = the user can change their name once more in the app.'),
 
             DateTime::make('Last active', 'last_active_at')
                 ->exceptOnForms()
@@ -111,6 +163,9 @@ class User extends Resource
 
             new Panel('Onboarding', $this->onboardingFields()),
 
+            // Topics picked in the walkthrough (attach / detach here).
+            BelongsToMany::make('Interests', 'interests', Topic::class),
+
             HasMany::make('Posts', 'posts', Post::class),
             HasMany::make('Study Sets', 'studySets', StudySet::class),
             HasMany::make('Subscriptions', 'subscriptions', Subscription::class),
@@ -118,31 +173,26 @@ class User extends Resource
         ];
     }
 
-    /** Answers from the first-time walkthrough (read-only). */
+    /** Answers from the first-time walkthrough (editable). */
     protected function onboardingFields(): array
     {
         return [
             Select::make('Level')
                 ->options(self::LEVEL_LABELS)
                 ->displayUsingLabels()
-                ->exceptOnForms()
+                ->nullable()
                 ->sortable(),
 
             Select::make('Goal')
                 ->options(self::GOAL_LABELS)
                 ->displayUsingLabels()
-                ->exceptOnForms()
+                ->nullable()
                 ->sortable(),
-
-            Text::make('Interests', function () {
-                $names = $this->interests()->pluck('name');
-
-                return $names->isEmpty() ? '—' : $names->join(', ');
-            })->onlyOnDetail(),
 
             DateTime::make('Onboarded at', 'onboarded_at')
-                ->exceptOnForms()
-                ->sortable(),
+                ->nullable()
+                ->sortable()
+                ->help('Empty = the user sees the welcome walkthrough again.'),
         ];
     }
 
