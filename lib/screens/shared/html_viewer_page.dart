@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/constants.dart';
 import '../../Utils/shared_prefs_keys.dart';
 import '../../widgets/custom_app_bar.dart';
 
@@ -363,11 +364,16 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
 
     AppLogger.i('Sending authenticated HTTP request.', 'HTML_VIEWER_AUTH');
 
+    // The login token only ever goes to our own server, never to
+    // another site opened in this viewer.
+    final ownHost = Uri.tryParse(Constants.baseUrl)?.host ?? '';
+    final sameServer = uri.scheme == 'https' && uri.host == ownHost;
+
     final response = await http.get(
       uri,
       headers: {
         'Accept': 'text/html,application/xhtml+xml,application/json',
-        'Authorization': 'Bearer $cleanToken',
+        if (sameServer) 'Authorization': 'Bearer $cleanToken',
       },
     );
 

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/config_service.dart';
 import 'package:flutter/services.dart';
-import 'package:ilays_flutter/Providers/user_provider.dart';
+import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../Utils/app_logger.dart';
@@ -194,7 +194,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// Your favourite topics as chips under the greeting, best first.
   List<Topic> _myTopics = [];
 
-  /// "Because you like <topic>" row.
+  /// "Because you like `topic`" row.
   Topic? _topTopic;
   List<StudySet> _topTopicSets = [];
 

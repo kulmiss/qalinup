@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../Providers/user_provider.dart';
+import '../../providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../services/app_review_service.dart';

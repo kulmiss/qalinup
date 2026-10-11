@@ -8,7 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../Providers/user_provider.dart';
+import '../../providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../dialogs/appearance_bottom_sheet.dart';

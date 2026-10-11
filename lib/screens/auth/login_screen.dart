@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../Services/api_service.dart';
+import '../../services/api_service.dart';
 import '../../Utils/shared_prefs_keys.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_toast.dart';
@@ -105,15 +105,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
       AppLogger.i("Firebase login success: ${firebaseUser.email}", tag);
 
-      // 3. Send to Laravel
+      // 3. Send to Laravel (the server verifies the ID token)
+      final String? firebaseIdToken = await firebaseUser.getIdToken();
+      if (firebaseIdToken == null || firebaseIdToken.isEmpty) {
+        throw Exception("Firebase ID token is missing");
+      }
+
       final data = await ApiService().post("auth/login", {
+        'id_token': firebaseIdToken,
         'name': firebaseUser.displayName,
         'email': firebaseUser.email,
         'uid': firebaseUser.uid,
         'photo': firebaseUser.photoURL,
       });
 
-      AppLogger.i("Laravel Response: $data", tag);
+      // Never log the response itself: it holds the login token.
+      AppLogger.i("Laravel login response received", tag);
 
       if (data is! Map) {
         throw Exception("Invalid backend response");

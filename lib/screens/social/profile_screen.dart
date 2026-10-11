@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:ilays_flutter/Utils/app_toast.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:ilays_flutter/Providers/user_provider.dart'; // Adjust path if needed
+import 'package:ilays_flutter/providers/user_provider.dart'; // Adjust path if needed
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/services/config_service.dart';
 import 'package:ilays_flutter/services/notification_service.dart';

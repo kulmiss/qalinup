@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ilays_flutter/Providers/user_provider.dart';
+import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../Utils/app_routes.dart';

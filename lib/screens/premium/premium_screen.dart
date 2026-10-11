@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
-import '../../Providers/user_provider.dart';
+import '../../providers/user_provider.dart';
 import '../../Utils/app_toast.dart';
 import '../../services/api_service.dart';
 import '../../Utils/constants.dart';
+import '../../Utils/nav.dart';
+import 'premium_welcome_screen.dart';
 
 // =====================================================================
 // Ilays Plus — Quizlet Plus–style paywall, paid with WAAFI
@@ -222,65 +224,130 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   // ------------------------------------------------------------ payment
 
-  /// Saved phone: pay straight away. No phone yet: ask once, save, then pay.
+  /// Number typed in this visit but not linked yet (linked once a payment
+  /// goes through). A retry uses it again without asking.
+  String? _enteredPhone;
+
+  /// Same flow with or without a saved number: (first time: type the
+  /// number) -> "Confirm on your phone" -> result. The server links the
+  /// number to the account when the payment succeeds.
   Future<void> _subscribe() async {
     final plan = _plan;
     if (plan == null || _busy) return;
 
     final user = context.read<UserProvider>();
-    var phone = user.phone;
+    final firstTime = user.phone.isEmpty;
+    var phone = firstTime ? (_enteredPhone ?? '') : user.phone;
 
-    // First time only: ask for the number and save it (server + local).
+    // First time only: ask for the number, then pay right away.
     if (phone.isEmpty) {
       final entered = await _PhoneSheet.show(context, plan: plan);
       if (entered == null || !mounted) return;
-
-      setState(() => _busy = true);
-      final saveError = await _savePhone(entered);
-      if (!mounted) return;
-      if (saveError != null) {
-        setState(() => _busy = false);
-        final retry = await _PaymentErrorDialog.show(context, saveError);
-        if (retry == true && mounted) _subscribe();
-        return;
-      }
-      await user.setPhone(entered);
       phone = entered;
+      _enteredPhone = entered;
     }
 
     if (!mounted) return;
     setState(() => _busy = true);
-    _PayingDialog.show(context, phone: phone, price: plan.price);
+    _stopWaiting = false;
+    _payDialogOpen = true;
+    _PayingDialog.show(
+      context,
+      phone: phone,
+      price: plan.price,
+      // "Close": stop waiting here; Plus still turns on when they approve.
+      onClose: () {
+        _payDialogOpen = false;
+        _stopWaiting = true;
+      },
+    );
 
-    // Charge with WAAFI.
     String? error;
+    // No final answer yet (still waiting for the PIN, or our connection
+    // dropped). Never offer "Try again" then: it could charge twice.
+    bool pending = false;
     try {
       final info = await PackageInfo.fromPlatform();
 
-      // Waits until the user enters their PIN on the phone (up to ~60s).
-      final res = await ApiService().post('subscription/subscribe', {
-        'plan_id': plan.id,
-        'phone': phone,
-        'platform': Platform.operatingSystem, // android / ios
-        'app_version': info.version, // 1.4.2
-      }, requireAuth: true);
+      // Starts the charge. The server answers at once with a reference
+      // and sends the PIN prompt to the phone in the background.
+      final res = await ApiService().post(
+        'subscription/subscribe',
+        {
+          'plan_id': plan.id,
+          'phone': phone,
+          'platform': Platform.operatingSystem, // android / ios
+          'app_version': info.version, // 1.4.2
+          'async': true,
+        },
+        requireAuth: true,
+        timeout: const Duration(seconds: 30),
+      );
 
-      final status = _unwrap(res);
-      await user.setSubscription(status);
+      final reference = res is Map ? res['reference']?.toString() : null;
+      if (reference == null || reference.isEmpty) {
+        // Older server: the answer is already the final result.
+        if (res is Map && res['pending'] == true) {
+          pending = true;
+        } else {
+          await _activate(user, _unwrap(res), phone, firstTime);
+        }
+      } else {
+        // Ask every 2 seconds; closes the moment they approve or decline.
+        final outcome = await _pollPayment(reference);
+        if (outcome.state == 'paid') {
+          await _activate(user, outcome.subscription, phone, firstTime);
+        } else if (outcome.state == 'failed') {
+          error = outcome.message ?? 'Payment could not be completed. Please try again.';
+        } else {
+          pending = true;
+        }
+      }
+    } on ApiException catch (e) {
+      debugPrint('Subscribe failed: $e');
+      final m = e.message.toLowerCase();
+      if (m.contains('timed out') || m.contains('connection lost')) {
+        pending = true;
+      } else {
+        error = _messageOf(e);
+      }
     } catch (e) {
       debugPrint('Subscribe failed: $e');
       error = _messageOf(e);
     }
 
     if (!mounted) return;
-    Navigator.of(context, rootNavigator: true).pop(); // close loading dialog
+    if (_payDialogOpen) {
+      Navigator.of(context, rootNavigator: true).pop(); // close loading dialog
+      _payDialogOpen = false;
+    }
     setState(() => _busy = false);
 
-    // Success: celebrate and leave.
-    if (error == null) {
-      AppToast.premium(context, until: user.premiumUntil);
-      Navigator.pop(context, true);
+    // No result yet: a short note, keep checking in the background.
+    if (pending) {
+      _waitForPremium(user, plan.title);
+      AppToast.info(
+        context,
+        'Waiting for your payment',
+        description: 'Approve it on your phone. Plus turns on automatically, no need to pay again.',
+      );
       return;
+    }
+
+    // Success: the big thank-you screen (replaces this paywall).
+    if (error == null) {
+      Navigator.of(context).pushReplacement(
+        PremiumWelcomeScreen.route(planName: plan.title),
+        result: true,
+      );
+      return;
+    }
+
+    // A problem with the number itself: ask for it again next time.
+    final m = error.toLowerCase();
+    if (firstTime &&
+        (m.contains('number') || m.contains('phone') || m.contains('account'))) {
+      _enteredPhone = null;
     }
 
     // Failure: explain, offer to try again.
@@ -288,17 +355,86 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (retry == true && mounted) _subscribe();
   }
 
-  /// Saves the phone on the server. Returns an error message, or null if saved.
-  Future<String?> _savePhone(String phone) async {
-    try {
-      final res = await ApiService().post('user/phone', {
-        'phone': phone,
-      }, requireAuth: true);
-      _unwrap(res); // throws on {status: false, message}
-      return null;
-    } catch (e) {
-      debugPrint('Save phone failed: $e');
-      return _messageOf(e);
+  /// True once the user taps "Close" on the paying dialog.
+  bool _stopWaiting = false;
+
+  /// Whether the paying dialog is still on screen (so we close it once).
+  bool _payDialogOpen = false;
+
+  /// Plus is on: save it in the app (and the number, on a first payment).
+  Future<void> _activate(
+    UserProvider user,
+    Map<String, dynamic>? subscription,
+    String phone,
+    bool firstTime,
+  ) async {
+    if (subscription != null) await user.setSubscription(subscription);
+    if (firstTime) {
+      await user.setPhone(phone); // now linked on the server too
+      _enteredPhone = null;
+    }
+  }
+
+  /// Checks the payment every 2 seconds for up to 90 seconds (the PIN
+  /// prompt lasts about a minute). Stops early if the user closes the dialog.
+  Future<({String state, String? message, Map<String, dynamic>? subscription})>
+  _pollPayment(String reference) async {
+    final until = DateTime.now().add(const Duration(seconds: 90));
+
+    while (mounted && !_stopWaiting && DateTime.now().isBefore(until)) {
+      await Future.delayed(const Duration(seconds: 2));
+      if (!mounted || _stopWaiting) break;
+
+      try {
+        final r = await ApiService().get(
+          'subscription/payments/$reference',
+          forceRefresh: true,
+          requireAuth: true,
+          timeout: const Duration(seconds: 10),
+        );
+        if (r is! Map) continue;
+
+        final state = r['state']?.toString() ?? 'pending';
+        if (state == 'paid' || state == 'failed') {
+          final sub = r['subscription'];
+          return (
+            state: state,
+            message: r['message']?.toString(),
+            subscription: sub is Map ? Map<String, dynamic>.from(sub) : null,
+          );
+        }
+      } catch (_) {
+        // A dropped check: just ask again.
+      }
+    }
+
+    return (state: 'pending', message: null, subscription: null);
+  }
+
+  /// After an unknown result: checks the account every 10 seconds for
+  /// 3 minutes and turns Plus on in the app as soon as the server has it.
+  static Future<void> _waitForPremium(UserProvider user, String planName) async {
+    for (var i = 0; i < 18; i++) {
+      await Future.delayed(const Duration(seconds: 10));
+      try {
+        final res = await ApiService().get(
+          'user/me',
+          forceRefresh: true,
+          requireAuth: true,
+        );
+        if (res is! Map) continue;
+        final data = res['data'] is Map ? res['data'] : res;
+        await user.setUserData(Map<String, dynamic>.from(data));
+        if (user.isPremium) {
+          // Approved later: still give them the celebration.
+          rootNavigatorKey.currentState?.push(
+            PremiumWelcomeScreen.route(planName: planName),
+          );
+          return;
+        }
+      } catch (_) {
+        // Offline for a moment: try again on the next tick.
+      }
     }
   }
 
@@ -908,19 +1044,26 @@ class _PhoneSheetState extends State<_PhoneSheet> {
 class _PayingDialog extends StatefulWidget {
   final String phone;
   final String price;
+  final VoidCallback? onClose;
 
-  const _PayingDialog({required this.phone, required this.price});
+  const _PayingDialog({
+    required this.phone,
+    required this.price,
+    this.onClose,
+  });
 
   static void show(
     BuildContext context, {
     required String phone,
     required String price,
+    VoidCallback? onClose,
   }) {
     showDialog(
       context: context,
       barrierDismissible: false,
       useRootNavigator: true,
-      builder: (_) => _PayingDialog(phone: phone, price: price),
+      builder: (_) =>
+          _PayingDialog(phone: phone, price: price, onClose: onClose),
     );
   }
 
@@ -935,10 +1078,26 @@ class _PayingDialogState extends State<_PayingDialog>
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
 
+  /// "Close" shows after a few seconds, for people who don't want to wait.
+  bool _canClose = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 15), () {
+      if (mounted) setState(() => _canClose = true);
+    });
+  }
+
   @override
   void dispose() {
     _pulse.dispose();
     super.dispose();
+  }
+
+  void _close() {
+    widget.onClose?.call();
+    Navigator.of(context).pop();
   }
 
   @override
@@ -1002,13 +1161,23 @@ class _PayingDialogState extends State<_PayingDialog>
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                "Please don't close the app",
-                style: TextStyle(
-                  color: sub,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: _canClose
+                    ? TextButton(
+                        key: const ValueKey('close'),
+                        onPressed: _close,
+                        child: const Text('Close, Plus turns on when I approve'),
+                      )
+                    : Text(
+                        'Waiting for your PIN…',
+                        key: const ValueKey('wait'),
+                        style: TextStyle(
+                          color: sub,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
             ],
           ),

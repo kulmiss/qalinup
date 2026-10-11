@@ -10,7 +10,7 @@ import '../../Utils/app_logger.dart';
 import '../../Utils/constants.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
-import '../../Providers/user_provider.dart';
+import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/study_log_service.dart';

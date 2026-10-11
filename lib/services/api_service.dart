@@ -11,10 +11,11 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 // import 'package:sentry_flutter/sentry_flutter.dart';
 
-import '../Providers/user_provider.dart';
+import '../providers/user_provider.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
+import '../Utils/nav.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/utils.dart';
 import '../dialogs/maintenance_dialog.dart';
@@ -433,13 +434,13 @@ class ApiService {
     AppLogger.w("Session expired (401) -- asking user to log in again", _tag);
 
     // 2. Blocking dialog on whatever screen is open.
-    final dialogContext = Constants.navigatorKey.currentContext;
+    final dialogContext = rootNavigatorKey.currentContext;
     if (dialogContext != null && dialogContext.mounted) {
       await SessionExpiredDialog.show(dialogContext);
     }
 
     // 3. Clear user data, cache and sign-ins.
-    final ctx = Constants.navigatorKey.currentContext;
+    final ctx = rootNavigatorKey.currentContext;
     if (ctx != null && ctx.mounted) {
       await ctx.read<UserProvider>().clearUserData();
     }
@@ -452,7 +453,7 @@ class ApiService {
     } catch (_) {}
 
     // 4. Login, with nothing behind it.
-    Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+    rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
       AppRoutes.login,
       (_) => false,
     );

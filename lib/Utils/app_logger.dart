@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
 import 'log_buffer.dart';
 
 class AppLogger {
-  static bool _enabled = true;
+  // Console output only in debug/profile builds. Release builds still
+  // keep lines in LogBuffer (masked) for problem reports.
+  static bool _enabled = !kReleaseMode;
 
   static final Logger _logger = Logger(
     printer: PrettyPrinter(

@@ -4,7 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../Providers/user_provider.dart';
+import '../providers/user_provider.dart';
 
 class LogoutDialog extends StatelessWidget {
   const LogoutDialog({super.key});

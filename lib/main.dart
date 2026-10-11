@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart'; // PUSH
 import 'package:provider/provider.dart';
 
@@ -19,7 +21,7 @@ import 'services/ad_service.dart';
 import 'services/app_open_ad_manager.dart';
 import 'services/deep_link_service.dart';
 import 'services/push_service.dart'; // PUSH
-import 'Providers/user_provider.dart';
+import 'providers/user_provider.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -63,6 +65,18 @@ Future<void> _initFirebase() async {
     );
     // PUSH: handles messages that arrive while the app is closed.
     FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
+
+    // Every uncaught error and crash goes to Crashlytics, so problems in
+    // the field show up in the Firebase console.
+    // (Release only: in debug you still see errors in the console.)
+    if (kReleaseMode) {
+      FlutterError.onError =
+          FirebaseCrashlytics.instance.recordFlutterFatalError;
+      PlatformDispatcher.instance.onError = (error, stack) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        return true;
+      };
+    }
     AppLogger.i("Firebase initialized successfully", "MAIN");
   } catch (e) {
     AppLogger.e("Firebase initialization failed: $e");

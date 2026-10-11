@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:ilays_flutter/Providers/user_provider.dart';
+import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
 import 'package:ilays_flutter/widgets/free_trial_button.dart';

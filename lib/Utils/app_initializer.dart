@@ -4,9 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:provider/provider.dart';
 
-import '../Providers/user_provider.dart';
-import '../Services/api_service.dart';
-import '../Services/device_info_service.dart';
+import '../providers/user_provider.dart';
+import '../services/api_service.dart';
+import '../services/device_info_service.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import 'app_logger.dart';
 import 'app_routes.dart';
