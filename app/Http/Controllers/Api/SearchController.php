@@ -53,9 +53,10 @@ class SearchController extends Controller
             // Escape LIKE wildcards so "%" or "_" in a search are literal.
             $like = '%' . addcslashes($q, '%_\\') . '%';
 
-            // Public from anyone, or anything of your own.
+            // Public from visible (non-admin) authors, or anything of your own.
             $visible = fn ($query) => $query->where(
-                fn ($w) => $w->where('visible_to', 'everyone')->orWhere('user_id', $me)
+                fn ($w) => $w->where(fn ($p) => $p->where('visible_to', 'everyone')->fromVisibleAuthors())
+                    ->orWhere('user_id', $me)
             );
 
             // Sets turned off in configs (sets_enabled = 0): none.
@@ -82,6 +83,7 @@ class SearchController extends Controller
 
             $users = in_array($type, ['all', 'users'])
                 ? User::select('id', 'name', 'photo', 'premium_until')
+                    ->visibleToPublic()
                     ->where('name', 'like', $like)
                     ->orderBy('name')
                     ->limit($limit)

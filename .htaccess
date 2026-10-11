@@ -1,6 +1,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Block hidden files and folders (.env, .git, .vscode, ...),
+    # except .well-known (app links and SSL checks).
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
@@ -14,3 +18,8 @@
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
+
+# Safety net if rewriting is ever off: never serve secrets or code.
+<FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|artisan|package\.json|phpunit\.xml|.*\.(sql|sqlite|log|zip))$">
+    Require all denied
+</FilesMatch>

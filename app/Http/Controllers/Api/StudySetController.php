@@ -28,12 +28,12 @@ class StudySetController extends Controller
 
     private const SET_RULES = [
         'title'                   => 'required|string|max:255',
-        'description'             => 'nullable|string',
+        'description'             => 'nullable|string|max:2000',
         'visible_to'              => 'required|in:everyone,just_me,people_with_link',
         'editable_by'             => 'required|in:just_me,people_with_permission',
-        'flashcards'              => 'required|array|min:2',
+        'flashcards'              => 'required|array|min:2|max:1000',
         'flashcards.*.term'       => 'required|string|max:255',
-        'flashcards.*.definition' => 'required|string',
+        'flashcards.*.definition' => 'required|string|max:5000',
         'flashcards.*.image_path' => 'nullable|string|max:255',
     ];
 
@@ -107,7 +107,7 @@ class StudySetController extends Controller
     {
         try {
             $me = $request->user()->id;
-            $perPage = min((int) $request->query('per_page', 20), 50);
+            $perPage = max(1, min((int) $request->query('per_page', 20), 50));
 
             $sets = StudySet::query()
                 ->where('user_id', $me)
@@ -145,7 +145,7 @@ class StudySetController extends Controller
     {
         try {
             $me = $request->user()->id;
-            $perPage = min((int) $request->query('per_page', 20), 50);
+            $perPage = max(1, min((int) $request->query('per_page', 20), 50));
 
             // Last flashcards session per set.
             $sessions = DB::table('study_sessions')

@@ -10,11 +10,22 @@ class VerifyApiKey
 {
     public function handle(Request $request, Closure $next)
     {
-        $apiKey = $request->header('X-API-KEY');
-        $expectedApiKey = config('api.key');
+        $expectedApiKey = (string) config('api.key');
+
+        // 0. Server not configured: fail closed, loudly.
+        if ($expectedApiKey === '') {
+            Log::critical('APP_API_KEY is not set in .env — API is blocked');
+
+            return response()->json([
+                'status' => false,
+                'message' => 'Service unavailable',
+            ], 503);
+        }
+
+        $apiKey = (string) $request->header('X-API-KEY', '');
 
         // 1. Missing API key
-        if (!$apiKey) {
+        if ($apiKey === '') {
             return response()->json([
                 'status' => false,
                 'message' => 'API key is missing'
@@ -23,7 +34,6 @@ class VerifyApiKey
 
         // 2. Invalid API key (secure compare)
         if (!hash_equals($expectedApiKey, $apiKey)) {
-
             Log::warning('Invalid API Key attempt', [
                 'ip' => $request->ip(),
                 'path' => $request->path(),

@@ -145,13 +145,20 @@ class ShareImageController extends Controller
             return ShareCards::localFile($photo);
         }
 
+        // Only download from known avatar hosts over https (never internal URLs).
+        $host = strtolower((string) parse_url($photo, PHP_URL_HOST));
+        $allowed = str_ends_with($host, '.googleusercontent.com') || $host === 'api.dicebear.com';
+        if (!str_starts_with($photo, 'https://') || !$allowed) {
+            return null;
+        }
+
         $file = storage_path('app/og/avatars/' . md5($photo) . '.img');
         if (is_file($file)) {
             return $file;
         }
 
         try {
-            $res = Http::timeout(4)->get($photo);
+            $res = Http::timeout(4)->withOptions(['allow_redirects' => false])->get($photo);
             if ($res->successful() && strlen($res->body()) < 5 * 1024 * 1024) {
                 File::ensureDirectoryExists(dirname($file));
                 file_put_contents($file, $res->body());

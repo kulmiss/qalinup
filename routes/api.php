@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceInfoController;
@@ -31,7 +30,8 @@ use App\Http\Controllers\WaafiWebhookController;
 
 // Waafi payment webhook (server-to-server, checked by signature, no API key).
 // URL: https://ilays.kulmiss.com/api/waafi/webhook
-Route::post('/waafi/webhook', WaafiWebhookController::class);
+Route::post('/waafi/webhook', WaafiWebhookController::class)
+    ->middleware('throttle:120,1');
 
 // Test: https://ilays.kulmiss.com/api/hello
 Route::get('/hello', fn () => response()->json([
@@ -64,7 +64,8 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware(['verifyApiKey', 'checkVersion', 'maintenance'])->group(function () {
-        Route::post('/auth/login', [AuthController::class, 'registerOrLogin']);
+        Route::post('/auth/login', [AuthController::class, 'registerOrLogin'])
+            ->middleware('throttle:30,1');
     });
 
     Route::middleware(['verifyApiKey', 'checkVersion', 'maintenance', 'auth:sanctum'])->group(function () {
@@ -96,12 +97,6 @@ Route::prefix('v1')->group(function () {
         // Search
         Route::get('/search', [SearchController::class, 'index']);
 
-        // Collections
-        Route::get('/collections', [CollectionController::class, 'index']);
-        Route::post('/collections', [CollectionController::class, 'store']);
-        Route::get('/collections/{id}', [CollectionController::class, 'show']);
-        Route::get('/questions/{id}/quiz', [CollectionController::class, 'getQuizQuestion']);
-
         // Study sets
         // 'saved' and 'recent' must come before '{id}'.
         Route::get('/study-sets/recent', [StudySetController::class, 'recent']);
@@ -110,8 +105,10 @@ Route::prefix('v1')->group(function () {
         Route::delete('/study-sets/{id}/bookmark', [StudySetBookmarkController::class, 'destroy']);
         Route::get('/study-sets', [StudySetController::class, 'index']);
         Route::get('/study-sets/{id}', [StudySetController::class, 'show']);
-        Route::post('/study-sets', [StudySetController::class, 'store']);
-        Route::put('/study-sets/{id}', [StudySetController::class, 'update']);
+        Route::post('/study-sets', [StudySetController::class, 'store'])
+            ->middleware('throttle:20,1');
+        Route::put('/study-sets/{id}', [StudySetController::class, 'update'])
+            ->middleware('throttle:30,1');
         Route::delete('/study-sets/{id}', [StudySetController::class, 'destroy']);
 
         Route::get('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'index']);
@@ -123,9 +120,11 @@ Route::prefix('v1')->group(function () {
 
         // Posts
         Route::get('/posts', [PostController::class, 'index']);
-        Route::post('/posts', [PostController::class, 'store']);
+        Route::post('/posts', [PostController::class, 'store'])
+            ->middleware('throttle:10,1');
         Route::get('/posts/{id}', [PostController::class, 'show']);
-        Route::post('/posts/{id}', [PostController::class, 'update']);
+        Route::post('/posts/{id}', [PostController::class, 'update'])
+            ->middleware('throttle:20,1');
         Route::delete('/posts/{id}', [PostController::class, 'destroy']);
         Route::post('/posts/{id}/like', [PostController::class, 'like']);
         Route::delete('/posts/{id}/like', [PostController::class, 'unlike']);
@@ -141,7 +140,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/users/{id}/posts', [FeedController::class, 'posts']);
 
         // Moderation
-        Route::post('/reports', [ReportController::class, 'store']);
+        Route::post('/reports', [ReportController::class, 'store'])
+            ->middleware('throttle:10,1');
 
         // Devices: push tokens + launch check-in (model, OS, app version...)
         Route::post('/devices', [DeviceController::class, 'store']);
@@ -161,7 +161,8 @@ Route::prefix('v1')->group(function () {
         // Flashcards
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);
         Route::delete('/study-sets/{id}/progress', [FlashcardProgressController::class, 'reset']);
-        Route::post('/flashcards/images', [FlashcardImageController::class, 'store']);
+        Route::post('/flashcards/images', [FlashcardImageController::class, 'store'])
+            ->middleware('throttle:60,1');
         Route::post('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'store']);
         Route::delete('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'destroy']);
 

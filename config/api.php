@@ -1,5 +1,7 @@
 <?php
 
 return [
-    'key' => env('APP_API_KEY', '0000000-0000-0000-0000-000000000000'), // Default API key for development
+    // Must be set in .env (APP_API_KEY). No default: a missing key
+    // blocks the API instead of accepting a well-known one.
+    'key' => env('APP_API_KEY'),
 ];

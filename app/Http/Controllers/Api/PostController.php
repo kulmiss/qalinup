@@ -319,7 +319,7 @@ class PostController extends Controller
     {
         try {
             $me      = $request->user()->id;
-            $perPage = min((int) $request->query('per_page', 20), 50);
+            $perPage = max(1, min((int) $request->query('per_page', 20), 50));
 
             // Optional filter; ignored if it isn't one of the allowed values.
             $visibleTo   = $request->query('visible_to');

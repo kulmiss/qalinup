@@ -23,7 +23,7 @@ class StudySetBookmarkController extends Controller
     {
         try {
             $me = $request->user()->id;
-            $perPage = min((int) $request->query('per_page', 20), 50);
+            $perPage = max(1, min((int) $request->query('per_page', 20), 50));
 
             $sets = StudySet::query()
                 ->join('study_set_bookmarks as b', 'b.study_set_id', '=', 'study_sets.id')

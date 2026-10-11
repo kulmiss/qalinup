@@ -390,7 +390,7 @@ class FeedController extends Controller
                 ->with(self::AUTHOR)
                 ->withCount('flashcards')
                 ->latest()
-                ->paginate(min((int) $request->query('per_page', 20), 50));
+                ->paginate(max(1, min((int) $request->query('per_page', 20), 50)));
 
             return response()->json(['success' => true, 'data' => $sets->items()]);
         } catch (\Throwable $e) {
@@ -416,7 +416,7 @@ class FeedController extends Controller
                 ->withLikeInfo($me)
                 ->with(self::AUTHOR)
                 ->latest()
-                ->paginate(min((int) $request->query('per_page', 20), 50));
+                ->paginate(max(1, min((int) $request->query('per_page', 20), 50)));
 
             return response()->json(['success' => true, 'data' => $posts->items()]);
         } catch (\Throwable $e) {
