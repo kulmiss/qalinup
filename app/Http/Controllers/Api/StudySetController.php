@@ -12,7 +12,9 @@ use App\Services\AchievementService;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -83,6 +85,40 @@ class StudySetController extends Controller
             return null;
         }
         return Storage::disk('public')->exists($path) ? $path : null;
+    }
+
+    /**
+     * Your own set with the same title (ignoring case and spaces) and the
+     * same cards (same terms and definitions, in any order), if any.
+     */
+    private function findDuplicate(int $me, ?string $title, array $cards): ?StudySet
+    {
+        $title = $this->normalize($title);
+        $fingerprint = $this->cardsFingerprint($cards);
+
+        return StudySet::where('user_id', $me)
+            ->whereRaw('LOWER(TRIM(title)) = ?', [mb_strtolower(trim((string) $title))])
+            ->with('flashcards:id,study_set_id,term,definition,position')
+            ->get()
+            ->first(fn (StudySet $set) => $this->normalize($set->title) === $title
+                && $this->cardsFingerprint($set->flashcards->toArray()) === $fingerprint);
+    }
+
+    /** Same cards = same fingerprint, whatever the order or spacing. */
+    private function cardsFingerprint(array $cards): string
+    {
+        $pairs = array_map(
+            fn ($c) => $this->normalize($c['term'] ?? '') . "\x1F" . $this->normalize($c['definition'] ?? ''),
+            array_values($cards),
+        );
+        sort($pairs);
+
+        return md5(implode("\x1E", $pairs));
+    }
+
+    private function normalize(?string $text): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $text)));
     }
 
     /** Delete image files that are no longer used by any card. */
@@ -295,6 +331,32 @@ class StudySetController extends Controller
         $topicIds = $this->resolveTopics($request->input('topics', []), $me);
         if (is_string($topicIds)) {
             return response()->json(['success' => false, 'message' => $topicIds], 422);
+        }
+
+        // One save at a time per user: a double tap waits for the first
+        // save, then finds it as a duplicate below instead of making two.
+        try {
+            return Cache::lock("study-set-store:{$me}", 30)
+                ->block(15, fn () => $this->createSet($request, $me, $topicIds));
+        } catch (LockTimeoutException) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your set is still being saved. Please wait a moment.',
+            ], 429);
+        }
+    }
+
+    /** Creates the set (called inside the per-user lock). */
+    private function createSet(Request $request, int $me, array $topicIds)
+    {
+        // Same title and same cards as a set you already have: don't copy it.
+        if ($existing = $this->findDuplicate($me, $request->title, $request->flashcards)) {
+            return response()->json([
+                'success'  => false,
+                'message'  => 'You already have this set.',
+                'duplicate' => true,
+                'data'     => ['existing_id' => $existing->id],
+            ], 422);
         }
 
         try {
