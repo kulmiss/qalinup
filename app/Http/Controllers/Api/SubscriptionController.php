@@ -120,6 +120,20 @@ class SubscriptionController extends Controller
         $phone = $user->phone ?? $request->phone;
         $plan = Plan::where('is_active', true)->findOrFail($request->plan_id);
 
+        // First payment: the number passed validation, so link it to the
+        // account now (even if this payment fails, it's never asked again).
+        if (! $user->phone) {
+            try {
+                $user->forceFill(['phone' => $phone])->save();
+            } catch (Throwable $e) {
+                // Another account took it a moment ago (unique index).
+                return response()->json([
+                    'status' => false,
+                    'message' => 'This phone number is already used by another account.',
+                ]);
+            }
+        }
+
         // The charge waits up to 60s for the user's PIN. Keep running past the
         // host's 30s limit, and even if the app closes, so the result is saved.
         if (function_exists('set_time_limit')) {
