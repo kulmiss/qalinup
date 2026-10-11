@@ -2,22 +2,26 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Everything a brand-new database needs to run the app:
+ *
+ *   php artisan migrate:fresh --seed --force
+ *
+ * (or, to keep your current admin, configs, plans and ads:
+ *  php artisan app:fresh-start)
+ */
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            AdminSeeder::class,           // Nova login
+            ConfigSeeder::class,          // app settings (before official content: app_name)
+            PlanSeeder::class,            // Plus plans
+            AchievementSeeder::class,     // all badges
+            OfficialContentSeeder::class, // official accounts, starter sets and posts
         ]);
     }
 }
