@@ -17,7 +17,9 @@ import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/utils.dart';
+import '../dialogs/maintenance_dialog.dart';
 import '../dialogs/session_expired_dialog.dart';
+import '../dialogs/update_required_dialog.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -510,15 +512,13 @@ class ApiService {
       try {
         _inflightRequests.clear();
 
-        AppLogger.w(
-          "Navigating to AppInitializer: System under maintenance (503)",
-          _tag,
-        );
+        AppLogger.w("Maintenance (503): showing dialog", _tag);
 
-        // Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        //   AppRoutes.initializer,
-        //       (route) => false,
-        // );
+        MaintenanceDialog.show(
+          title: maintenancePayload!['title'] as String,
+          message: message,
+          until: maintenancePayload!['until'] as String?,
+        );
       } catch (e) {
         AppLogger.e("Maintenance handling failed: $e", tag: _tag);
       }
@@ -554,15 +554,12 @@ class ApiService {
       try {
         _inflightRequests.clear();
 
-        AppLogger.w(
-          "Navigating to AppInitializer: Force update required (426)",
-          _tag,
-        );
+        AppLogger.w("Force update required (426): showing dialog", _tag);
 
-        // Constants.navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        //   AppRoutes.initializer,
-        //       (route) => false,
-        // );
+        UpdateRequiredDialog.show(
+          title: updatePayload!['title'] as String,
+          message: message,
+        );
       } catch (e) {
         AppLogger.e("Update-required handling failed: $e", tag: _tag);
       }

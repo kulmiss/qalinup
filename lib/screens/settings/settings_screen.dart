@@ -6,9 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../Providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
@@ -17,12 +15,8 @@ import '../../dialogs/appearance_bottom_sheet.dart';
 import '../../dialogs/logout_dialog.dart';
 import '../../main.dart';
 import '../../services/api_service.dart';
-import '../../services/app_review_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
-import '../../widgets/subscription_promo_card.dart';
-
-const _supportEmail = 'info@kulmiss.com';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -39,7 +33,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // App info
   String _version = '';
   String _buildNumber = '';
-  String _packageName = 'com.kulmis.ilays';
   bool _isLoadingVersion = true;
 
   // Cache
@@ -61,7 +54,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         _version = info.version;
         _buildNumber = info.buildNumber;
-        _packageName = info.packageName;
         _isLoadingVersion = false;
       });
     } catch (_) {
@@ -81,8 +73,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _cachedResponses = 0;
     }
   }
-
-  String get _versionLabel => 'v$_version (Build $_buildNumber)';
 
   String _getThemeModeSubtitle(ThemeMode mode) {
     switch (mode) {
@@ -183,64 +173,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // =====================================================================
-  // Support & links
-  // =====================================================================
-  void _openPage(String path, String title) {
-    AppRoutes.openHtmlViewer(
-      context,
-      url: '${Constants.baseUrl}/$path',
-      title: title,
-    );
-  }
-
-  Future<void> _open(Uri uri, {Uri? fallback}) async {
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {}
-    if (fallback != null) {
-      try {
-        if (await launchUrl(fallback, mode: LaunchMode.externalApplication)) {
-          return;
-        }
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    AppToast.info(context, "Couldn't open the link");
-  }
-
-  void _contactUs() {
-    final user = context.read<UserProvider>();
-    _open(
-      Uri(
-        scheme: 'mailto',
-        path: _supportEmail,
-        queryParameters: {
-          'subject': '${Constants.appNameStill} support',
-          'body': '\n\n---\nApp: $_versionLabel\nAccount: ${user.email}',
-        },
-      ),
-    );
-  }
-
-  /// Opens Ilays on the Play Store (always works, unlike the popup).
-  void _rateApp() => AppReviewService.openStore();
-
-  void _shareApp() {
-    SharePlus.instance.share(
-      ShareParams(
-        text:
-            'I study with ${Constants.appNameStill}: flashcards, quizzes and games for exams. '
-            'Get it free: https://play.google.com/store/apps/details?id=$_packageName',
-      ),
-    );
-  }
-
-  void _copyVersion() {
-    Clipboard.setData(ClipboardData(text: '${Constants.appNameStill} $_versionLabel'));
-    AppToast.info(context, 'Version copied', description: _versionLabel);
-  }
-
-  // =====================================================================
   // Session
   // =====================================================================
 
@@ -321,12 +253,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // =====================================================================
   // UI
   // =====================================================================
+  static const _blue = Color(0xFF3B82F6);
+  static const _green = Color(0xFF22C55E);
+  static const _orange = Color(0xFFF97316);
+  static const _gold = Color(0xFFE0A800);
+  static const _purple = Color(0xFF8B5CF6);
+  static const _pink = Color(0xFFEC4899);
+  static const _teal = Color(0xFF14B8A6);
+  static const _indigo = Color(0xFF6366F1);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
     final user = context.watch<UserProvider>();
     final hasPhone = user.phone.isNotEmpty;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.4);
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -337,22 +279,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            // --- SUBSCRIPTION PROMO (free users only) ---
-            if (!user.isPremium) ...[
-              SubscriptionPromoCard(appName: Constants.appNameStill),
-              const SizedBox(height: 32),
-            ],
-
             // --- ACCOUNT ---
             _buildSectionHeader(context, 'Account'),
-            const SizedBox(height: 12),
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
                 _SettingsTile(
-                  icon: Icons.person_outline_rounded,
+                  icon: Icons.person_rounded,
+                  iconColor: _blue,
                   title: 'Name',
                   subtitle: user.name.isEmpty ? 'Add your name' : user.name,
                   showArrow: user.canChangeName,
@@ -370,11 +306,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
-                  icon: Icons.phone_outlined,
+                  icon: Icons.phone_rounded,
+                  iconColor: _green,
                   title: 'Phone Number',
                   subtitle: hasPhone
                       ? '+252 ${user.phone}'
-                      : 'Add your WAAFI number',
+                      : 'Add your mobile money number',
                   showArrow: !hasPhone,
                   onTap: () {
                     if (!hasPhone) {
@@ -390,7 +327,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
-                  icon: Icons.email_outlined,
+                  icon: Icons.alternate_email_rounded,
+                  iconColor: _orange,
                   title: 'Email Address',
                   subtitle: user.email.isEmpty ? '—' : user.email,
                   showArrow: false,
@@ -402,8 +340,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
-                  icon: Icons.workspace_premium_outlined,
-                  iconColor: const Color(0xFFE0A800),
+                  icon: Icons.workspace_premium_rounded,
+                  iconColor: _gold,
                   title: '${Constants.appNameStill} Plus',
                   subtitle: user.isPremium && user.premiumUntil != null
                       ? 'Active until ${_formatDate(user.premiumUntil!)}'
@@ -413,16 +351,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
 
-            const SizedBox(height: 32),
-
             // --- PREFERENCES ---
             _buildSectionHeader(context, 'Preferences'),
-            const SizedBox(height: 12),
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
                 _SettingsTile(
-                  icon: Icons.palette_outlined,
+                  icon: Icons.palette_rounded,
+                  iconColor: _purple,
                   title: 'Appearance',
                   subtitle: _getThemeModeSubtitle(
                     MyApp.of(context)?.themeMode ?? ThemeMode.system,
@@ -441,26 +377,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsSwitchTile(
-                  icon: Icons.notifications_outlined,
+                  icon: Icons.notifications_rounded,
+                  iconColor: _pink,
                   title: 'Push Notifications',
                   subtitle: 'Likes, reminders and updates',
                   value: _pushNotifications,
                   busy: _pushBusy,
                   onChanged: _togglePush,
                 ),
-              ],
-            ),
-
-            const SizedBox(height: 32),
-
-            // --- STORAGE ---
-            _buildSectionHeader(context, 'Storage'),
-            const SizedBox(height: 12),
-            _buildSettingsCard(
-              isDarkMode: isDarkMode,
-              children: [
+                _buildDivider(isDarkMode),
                 _SettingsTile(
-                  icon: Icons.cleaning_services_outlined,
+                  icon: Icons.cleaning_services_rounded,
+                  iconColor: _teal,
                   title: 'Clear cache',
                   subtitle: _cachedResponses == 0
                       ? 'Nothing saved right now'
@@ -471,204 +399,81 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
 
-            const SizedBox(height: 32),
-
-            // --- SUPPORT ---
-            _buildSectionHeader(context, 'Support'),
-            const SizedBox(height: 12),
+            // --- SUPPORT & ABOUT ---
+            _buildSectionHeader(context, 'Help & Info'),
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
                 _SettingsTile(
-                  icon: Icons.help_outline_rounded,
-                  title: 'Help & FAQ',
-                  subtitle: 'Answers to common questions',
-                  onTap: () => _openPage('faq', 'Help & FAQ'),
-                ),
-                _buildDivider(isDarkMode),
-                _SettingsTile(
-                  icon: Icons.mail_outline_rounded,
-                  title: 'Contact us',
-                  subtitle: _supportEmail,
-                  onTap: _contactUs,
-                ),
-                _buildDivider(isDarkMode),
-                _SettingsTile(
-                  icon: Icons.bug_report_outlined,
-                  title: 'Report a problem',
-                  subtitle: 'Something broken? Send us the details',
-                  onTap: () => AppRoutes.openReportProblem(context),
-                ),
-                _buildDivider(isDarkMode),
-                _SettingsTile(
-                  icon: Icons.star_outline_rounded,
-                  title: 'Rate ${Constants.appNameStill}',
-                  subtitle: 'Enjoying the app? Leave a review',
-                  onTap: _rateApp,
-                ),
-                _buildDivider(isDarkMode),
-                _SettingsTile(
-                  icon: Icons.share_outlined,
-                  title: 'Share ${Constants.appNameStill}',
-                  subtitle: 'Invite your classmates',
-                  onTap: _shareApp,
+                  icon: Icons.support_agent_rounded,
+                  iconColor: _indigo,
+                  title: 'Support & About',
+                  subtitle: 'Help, contact us, legal and app info',
+                  onTap: () => AppRoutes.openSupportAbout(context),
                 ),
               ],
             ),
 
-            const SizedBox(height: 32),
-
-            // --- LEGAL ---
-            _buildSectionHeader(context, 'Legal'),
-            const SizedBox(height: 12),
-            _buildSettingsCard(
-              isDarkMode: isDarkMode,
-              children: [
-                _SettingsTile(
-                  icon: Icons.description_outlined,
-                  title: 'Terms of Service',
-                  subtitle: 'The rules for using ${Constants.appNameStill}',
-                  onTap: () => _openPage('terms', 'Terms of Service'),
-                ),
-                _buildDivider(isDarkMode),
-                _SettingsTile(
-                  icon: Icons.privacy_tip_outlined,
-                  title: 'Privacy Policy',
-                  subtitle: 'What we collect and why',
-                  onTap: () => _openPage('privacy', 'Privacy Policy'),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 32),
-
-            // --- ABOUT ---
-            _buildSectionHeader(context, 'About'),
-            const SizedBox(height: 12),
-            _buildSettingsCard(
-              isDarkMode: isDarkMode,
-              children: [
-                _SettingsTile(
-                  icon: Icons.info_outline_rounded,
-                  title: 'App Version',
-                  subtitle: _isLoadingVersion ? 'Loading...' : _versionLabel,
-                  showArrow: false,
-                  onTap: _copyVersion,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 40),
+            const SizedBox(height: 8),
 
             // --- LOGOUT ---
             SizedBox(
               width: double.infinity,
-              height: 60.0,
-              child: ElevatedButton(
+              height: 56.0,
+              child: TextButton.icon(
                 onPressed: _loggingOut ? null : _logout,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.redAccent,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.redAccent.withValues(
-                    alpha: 0.6,
-                  ),
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.redAccent.withValues(alpha: 0.1),
+                  foregroundColor: Colors.redAccent,
+                  disabledForegroundColor:
+                      Colors.redAccent.withValues(alpha: 0.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  elevation: 0,
                 ),
-                child: _loggingOut
+                icon: _loggingOut
                     ? const SizedBox(
-                        width: 22,
-                        height: 22,
+                        width: 20,
+                        height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Colors.redAccent,
                         ),
                       )
-                    : const Text(
-                        'Log Out',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
+                    : const Icon(Icons.logout_rounded, size: 20),
+                label: const Text(
+                  'Log Out',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
             // --- DELETE ACCOUNT ---
             Center(
               child: TextButton(
                 onPressed: _loggingOut ? null : _deleteAccount,
-                style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                style: TextButton.styleFrom(foregroundColor: muted),
                 child: const Text(
                   'Delete account',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
               ),
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
 
-            // --- APP ICON & VERSION FOOTER ---
+            // --- FOOTER ---
             Center(
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: isDarkMode
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : Colors.black.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isDarkMode
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : Colors.black.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      child: Image.asset(
-                        'assets/icon/app_icon.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Icon(
-                          Icons.flutter_dash,
-                          size: 30,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _isLoadingVersion
-                        ? 'v1.0.0 (1)'
-                        : 'v$_version ($_buildNumber)',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Made by Kulmiss',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-                    ),
-                  ),
-                ],
+              child: Text(
+                '${Constants.appNameStill} '
+                '${_isLoadingVersion ? '' : 'v$_version ($_buildNumber)'}'
+                '  ·  Made by Kulmiss',
+                style: TextStyle(fontSize: 12, color: muted),
               ),
             ),
-
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -677,11 +482,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildSectionHeader(BuildContext context, String title) {
     final theme = Theme.of(context);
-    return Text(
-      title,
-      style: theme.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: theme.colorScheme.primary,
+    return Padding(
+      padding: const EdgeInsets.only(left: 6, bottom: 10),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+        ),
       ),
     );
   }
@@ -691,18 +501,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required List<Widget> children,
   }) {
     return Container(
+      margin: const EdgeInsets.only(bottom: 28),
       decoration: BoxDecoration(
         color: isDarkMode
-            ? Colors.white.withValues(alpha: 0.03)
-            : Colors.black.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(20),
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isDarkMode
               ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.06),
-          width: 1.0,
+              : Colors.black.withValues(alpha: 0.05),
         ),
+        boxShadow: isDarkMode
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(children: children),
     );
   }
@@ -714,7 +534,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       color: isDarkMode
           ? Colors.white.withValues(alpha: 0.05)
           : Colors.black.withValues(alpha: 0.04),
-      indent: 64,
+      indent: 68,
     );
   }
 }
@@ -797,6 +617,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final text = Theme.of(context).colorScheme.onSurface;
 
     return AlertDialog(
+      // Scrolls instead of overflowing when the keyboard opens.
+      scrollable: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       icon: const Icon(
         Icons.warning_amber_rounded,
@@ -1099,7 +921,7 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
       title: 'Link this number?',
       message:
           '+252 $phone will be linked to your account and used for '
-          "WAAFI payments.\n\nIt can't be changed later.",
+          "payments.\n\nIt can't be changed later.",
     );
     if (!ok || !mounted) return;
 
@@ -1135,7 +957,7 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
     return _OnceSheetLayout(
       title: 'Phone number',
       description:
-          'Your EVC Plus, ZAAD or SAHAL number for WAAFI payments. '
+          'Your EVC Plus, ZAAD or SAHAL number for payments. '
           'You can set it only once.',
       saving: _saving,
       buttonLabel: 'Save number',
@@ -1199,7 +1021,6 @@ class _SettingsTile extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -1264,6 +1085,7 @@ class _SettingsTile extends StatelessWidget {
 
 class _SettingsSwitchTile extends StatelessWidget {
   final IconData icon;
+  final Color? iconColor;
   final String title;
   final String subtitle;
   final bool value;
@@ -1276,6 +1098,7 @@ class _SettingsSwitchTile extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
+    this.iconColor,
     this.busy = false,
   });
 
@@ -1292,14 +1115,16 @@ class _SettingsSwitchTile extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: isDarkMode
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.black.withValues(alpha: 0.04),
+              color: iconColor?.withValues(alpha: 0.12) ??
+                  (isDarkMode
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.black.withValues(alpha: 0.04)),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               icon,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              color: iconColor ??
+                  theme.colorScheme.onSurface.withValues(alpha: 0.7),
               size: 20,
             ),
           ),

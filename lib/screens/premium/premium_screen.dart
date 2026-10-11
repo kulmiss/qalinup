@@ -146,6 +146,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   PremiumPlan? get _plan => _plans.isEmpty ? null : _plans[_selected];
 
+  void _selectPlan(int i) {
+    if (_busy || i == _selected) return;
+    HapticFeedback.selectionClick();
+    setState(() => _selected = i);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -164,7 +170,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       final res = await ApiService().get(
         'subscription/plans',
         requireAuth: true,
-        forceRefresh: true,
+        // forceRefresh: true,
       );
 
       // Works whether ApiService returns the whole body or just "data".
@@ -403,7 +409,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'Pay with EVC Plus, ZAAD or SAHAL through WAAFI. '
+                        'Pay with EVC Plus, ZAAD or SAHAL. '
                         'Plus does not renew automatically. Renew anytime and '
                         'the new time is added to what you have left.',
                         textAlign: TextAlign.center,
@@ -446,12 +452,16 @@ class _PremiumScreenState extends State<PremiumScreen> {
                           onTap: _subscribe,
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          '${plan.price} ${plan.period}. No auto-renew.',
-                          style: TextStyle(
-                            color: sub,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: Text(
+                            '${plan.price} ${plan.period}. No auto-renew.',
+                            key: ValueKey(plan),
+                            style: TextStyle(
+                              color: sub,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -509,7 +519,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   child: _PlanCard(
                     plan: _plans[i],
                     selected: i == _selected,
-                    onTap: _busy ? () {} : () => setState(() => _selected = i),
+                    onTap: () => _selectPlan(i),
                   ),
                 ),
               ],
@@ -539,186 +549,222 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final card = theme.cardTheme.color ?? theme.colorScheme.surface;
-    final text = selected ? Colors.white : theme.colorScheme.onSurface;
-    final sub = selected ? Colors.white.withValues(alpha: 0.8) : _sub(context);
+    final onSurface = theme.colorScheme.onSurface;
+    final subIdle = _sub(context);
+    final border = _border(context);
 
     // 15.0 -> "$15" + ".00"
     final whole = '\$${plan.amount.truncate()}';
     final cents = '.${plan.amount.toStringAsFixed(2).split('.').last}';
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AnimatedScale(
-        scale: selected ? 1 : 0.96,
-        duration: const Duration(milliseconds: 200),
+      // One value (0 = idle, 1 = selected) drives every change, so the
+      // scale, colours, glow and check all move together smoothly.
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: selected ? 1 : 0),
+        duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 24, 14, 16),
-              decoration: BoxDecoration(
-                color: selected ? null : card,
-                gradient: selected
-                    ? const LinearGradient(
-                        colors: [_indigo, _purple],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: selected ? Colors.transparent : _border(context),
-                  width: 2,
-                ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: _indigo.withValues(alpha: 0.35),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
+        builder: (context, t, _) {
+          final text = Color.lerp(onSurface, Colors.white, t)!;
+          final sub = Color.lerp(
+            subIdle,
+            Colors.white.withValues(alpha: 0.8),
+            t,
+          )!;
+
+          return Transform.scale(
+            scale: 0.96 + 0.04 * t,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: card,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Color.lerp(border, Colors.transparent, t)!,
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _indigo.withValues(alpha: 0.35 * t),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      // Gradient fades in over the plain card.
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: t,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [_indigo, _purple],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
                         ),
-                      ]
-                    : null,
-              ),
-              child: Column(
-                children: [
-                  // Plan name
-                  Text(
-                    plan.title.toUpperCase(),
-                    style: TextStyle(
-                      color: sub,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 24, 14, 16),
+                        child: Column(
+                          children: [
+                            // Plan name
+                            Text(
+                              plan.title.toUpperCase(),
+                              style: TextStyle(
+                                color: sub,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+
+                            // Big price
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: whole,
+                                    style: TextStyle(
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1,
+                                      color: text,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: cents,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: text,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              plan.period,
+                              style: TextStyle(
+                                color: sub,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+
+                            const Spacer(),
+                            const SizedBox(height: 14),
+
+                            // Monthly equivalent / access length
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              decoration: BoxDecoration(
+                                color: Color.lerp(
+                                  _indigo.withValues(alpha: 0.07),
+                                  Colors.white.withValues(alpha: 0.16),
+                                  t,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                plan.note ?? '${plan.days} days access',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Color.lerp(_indigo, Colors.white, t),
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Check when selected
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Opacity(
+                    opacity: t,
+                    child: Transform.scale(
+                      scale: 0.6 + 0.4 * t,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: _indigo,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                ),
 
-                  // Big price
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: whole,
-                          style: TextStyle(
-                            fontSize: 34,
+                // "Save %" ribbon on top
+                if (plan.badge != null)
+                  Positioned(
+                    top: -12,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFFFE082),
+                              _yellow,
+                              Color(0xFFFFB300),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _yellow.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          plan.badge!,
+                          style: const TextStyle(
+                            color: _navy,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w900,
-                            height: 1,
-                            color: text,
                           ),
                         ),
-                        TextSpan(
-                          text: cents,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: text,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    plan.period,
-                    style: TextStyle(
-                      color: sub,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-
-                  const Spacer(),
-                  const SizedBox(height: 14),
-
-                  // Monthly equivalent / access length
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? Colors.white.withValues(alpha: 0.16)
-                          : _indigo.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      plan.note ?? '${plan.days} days access',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: selected ? Colors.white : _indigo,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-
-            // Check when selected
-            Positioned(
-              top: 10,
-              right: 10,
-              child: AnimatedOpacity(
-                opacity: selected ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    size: 15,
-                    color: _indigo,
-                  ),
-                ),
-              ),
-            ),
-
-            // "Save %" ribbon on top
-            if (plan.badge != null)
-              Positioned(
-                top: -12,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFE082), _yellow, Color(0xFFFFB300)],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _yellow.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      plan.badge!,
-                      style: const TextStyle(
-                        color: _navy,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -798,7 +844,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Pay with WAAFI',
+              'Pay with mobile money',
               style: TextStyle(
                 color: text,
                 fontSize: 22,

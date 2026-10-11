@@ -19,6 +19,7 @@ import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/premium/premium_screen.dart';
 import '../screens/settings/report_problem_screen.dart';
 import '../screens/settings/settings_screen.dart';
+import '../screens/settings/support_about_screen.dart';
 import '../screens/shared/html_viewer_page.dart';
 import '../screens/shared/notifications_screen.dart';
 import '../screens/shared/search_screen.dart';
@@ -60,6 +61,7 @@ class AppRoutes {
   static const String notifications = '/notifications';
   static const String premium = '/premium';
   static const String reportProblem = '/report_problem';
+  static const String supportAbout = '/support_about';
 
   // Routes that take arguments
   static const String postsFeed = '/posts_feed';
@@ -95,6 +97,7 @@ class AppRoutes {
     notifications: (_) => const NotificationsScreen(),
     premium: (_) => const PremiumScreen(),
     reportProblem: (_) => const ReportProblemScreen(),
+    supportAbout: (_) => const SupportAboutScreen(),
   };
 
   /// Routes that carry arguments. Registered on
@@ -370,6 +373,9 @@ class AppRoutes {
 
   static Future<T?> openReportProblem<T>(BuildContext context) =>
       _push<T>(context, reportProblem);
+
+  static Future<T?> openSupportAbout<T>(BuildContext context) =>
+      _push<T>(context, supportAbout);
 
   // ---------------- Social / shared ----------------
 

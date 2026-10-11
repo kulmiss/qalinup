@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
+import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../Providers/user_provider.dart';
 import '../Utils/app_logger.dart';
@@ -36,6 +39,45 @@ class DeepLinkService {
       _onLink,
       onError: (e) => AppLogger.e('Link stream error: $e', tag: _tag),
     );
+    _checkInstallReferrer();
+  }
+
+  static const _referrerKey = 'install_referrer_checked';
+
+  /// First launch after installing from a shared link: the Play Store
+  /// passes what was shared ("s/12?play=match") as the install referrer,
+  /// so we open it just like the link itself. Runs once per install.
+  static Future<void> _checkInstallReferrer() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_referrerKey) ?? false) return;
+      await prefs.setBool(_referrerKey, true);
+
+      final details = await PlayInstallReferrer.installReferrer;
+
+      // Only a fresh install: someone updating an old install shouldn't
+      // be sent to a link they shared weeks ago.
+      final installedAt = DateTime.fromMillisecondsSinceEpoch(
+        details.installBeginTimestampSeconds * 1000,
+      );
+      if (DateTime.now().difference(installedAt).inHours > 24) return;
+      final raw = Uri.decodeComponent(details.installReferrer ?? '').trim();
+
+      // Normal installs say "utm_source=google-play&utm_medium=organic".
+      if (!RegExp(r'^/?[spu]/\d+(\?.*)?$').hasMatch(raw)) {
+        AppLogger.i('Install referrer: none ($raw)', _tag);
+        return;
+      }
+
+      final path = raw.startsWith('/') ? raw : '/$raw';
+      final uri = Uri.parse('${Constants.baseUrl}$path');
+      AppLogger.i('Install referrer link: $uri', _tag);
+      _onLink(uri); // waits for Home (and login) like any link
+    } catch (e) {
+      // Not installed from Play, emulator, etc.
+      AppLogger.w('Install referrer failed: $e', _tag);
+    }
   }
 
   /// Call from HomeScreen once it's shown: opens a link that arrived
