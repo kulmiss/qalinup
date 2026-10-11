@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Config;
 use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -22,15 +21,19 @@ use Illuminate\Support\Facades\Storage;
  *
  * Always kept: admin accounts (Nova), configs, plans, topics, achievement
  * definitions, and real sponsored cards. Achievement definitions are
- * refreshed so they're complete.
+ * refreshed, and every config the app needs is added if it's missing
+ * (existing values are never changed, except the minimum app version).
  */
 class GoLiveSeeder extends Seeder
 {
     private const DEMO_UID = 'dummy_%';
 
     private const ONLY_DEMO = 'Only the demo users and everything they made';
-    private const RESET     = 'Demo users + clear ALL content (keep every account)';
-    private const FRESH     = 'Demo users + clear ALL content + delete every non-admin account';
+    private const RESET     = 'Demo users + clear ALL content and test payments (keep every account)';
+    private const FRESH     = 'Demo users + clear ALL content and test payments + delete every non-admin account';
+
+    /** First build with the secure login (pubspec build number). Older apps must update. */
+    private const MIN_BUILD = 261;
 
     /** Everything people make or do in the app. */
     private const CONTENT_TABLES = [
@@ -64,6 +67,7 @@ class GoLiveSeeder extends Seeder
 
         if ($mode === self::RESET || $mode === self::FRESH) {
             $this->clearAllContent();
+            $this->clearTestPayments();
         }
         if ($mode === self::FRESH) {
             $this->deleteNonAdminAccounts();
@@ -137,6 +141,22 @@ class GoLiveSeeder extends Seeder
         $this->command?->info('Cleared all posts, sets, cards, likes, progress, scores, badges, notifications and searches.');
     }
 
+    /** Test payments and the Plus they gave. Plans stay. */
+    private function clearTestPayments(): void
+    {
+        Schema::disableForeignKeyConstraints();
+        foreach (['subscriptions', 'payments'] as $table) {
+            if (Schema::hasTable($table)) {
+                DB::table($table)->truncate();
+            }
+        }
+        Schema::enableForeignKeyConstraints();
+
+        $users = DB::table('users')->whereNotNull('premium_until')->update(['premium_until' => null]);
+
+        $this->command?->info("Cleared test payments and subscriptions; removed Plus from {$users} accounts.");
+    }
+
     /** Fresh start: only admins remain. */
     private function deleteNonAdminAccounts(): void
     {
@@ -181,12 +201,94 @@ class GoLiveSeeder extends Seeder
         // All achievements, up to date (keeps everyone's earned badges).
         $this->call(AchievementSeeder::class);
 
+        $this->ensureConfigs();
+        $this->ensureMinimumVersion();
+
         if (!Schema::hasTable('plans') || !DB::table('plans')->where('is_active', true)->exists()) {
             $this->command?->warn('No active Plus plans! Add them in Nova → Plans before people try to pay.');
         }
-        if (!Config::get('app_name')) {
-            $this->command?->warn('No app_name in configs. Run php artisan migrate.');
+    }
+
+    /**
+     * Every config the backend and the app read. Added only when missing,
+     * so values you set in Nova are kept.
+     */
+    private function ensureConfigs(): void
+    {
+        $json = fn (array $v) => json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        $defaults = [
+            ['app_name', (string) config('app.name'), "The app's name, shown on web pages, share previews, notifications and in the app."],
+            ['posts_enabled', '1', 'Show posts in the app: 1 = on, 0 = off.'],
+            ['sets_enabled', '1', 'Show flashcard sets in the app: 1 = on, 0 = off.'],
+            ['show_ads', '1', 'AdMob ads for free users: 1 = on, 0 = off. Plus users never see ads.'],
+            ['daily_reminders_enabled', '1', 'Daily study reminder push: 1 = on, 0 = off.'],
+            ['daily_reminder_time', '19:00', 'When the daily reminder goes out, Somalia time (HH:MM, 24h).'],
+            ['report_auto_hide_threshold', '3', 'Reports from different people that hide a post or set automatically. 0 = never.'],
+            ['post_max_images', '4', 'Most photos in one post.'],
+            ['post_max_topics', '3', 'Most topics on one post or set.'],
+            ['topic_max_length', '30', 'Longest topic name (characters).'],
+            ['auth_allow_legacy_login', '0', 'Let old app versions log in without the secure token: keep 0. Only 1 for a short transition.'],
+            ['maintenance', $json([
+                'enabled' => false,
+                'title'   => 'Under Maintenance',
+                'message' => "We're improving the app. Please try again soon.",
+                'until'   => '',
+            ]), 'Maintenance mode. Set "enabled": true to block the app. "until" e.g. 2026-10-11 15:00 (Somalia time).'],
+            ['app_update', $json([
+                'minimum_version' => (string) self::MIN_BUILD,
+                'update_title'    => 'Update required',
+                'update_message'  => 'A new version is available. Please update to continue.',
+            ]), 'Force update: app builds below "minimum_version" (build number, e.g. 261) must update.'],
+            ['support', $json([
+                'email'    => 'info@kulmiss.com',
+                'whatsapp' => '',
+                'website'  => 'https://ilays.kulmiss.com',
+            ]), 'Support contacts shown in the app (email, whatsapp with country code, website).'],
+        ];
+
+        $added = [];
+        foreach ($defaults as [$key, $value, $description]) {
+            if (DB::table('configs')->where('key', $key)->exists()) {
+                continue;
+            }
+            DB::table('configs')->insert([
+                'key'         => $key,
+                'value'       => $value,
+                'description' => $description,
+                'created_at'  => now(),
+                'updated_at'  => now(),
+            ]);
+            $added[] = $key;
         }
+
+        $this->command?->info($added
+            ? 'Added missing configs: ' . implode(', ', $added)
+            : 'All configs present.');
+    }
+
+    /** Old builds (before the secure login) can't sign in: make them update. */
+    private function ensureMinimumVersion(): void
+    {
+        $row = DB::table('configs')->where('key', 'app_update')->first();
+        $payload = json_decode((string) $row?->value, true);
+        if (!is_array($payload)) {
+            $this->command?->warn('configs.app_update is not JSON — check it in Nova.');
+
+            return;
+        }
+
+        $current = (int) ($payload['minimum_version'] ?? 0);
+        if ($current >= self::MIN_BUILD) {
+            return;
+        }
+
+        $payload['minimum_version'] = (string) self::MIN_BUILD;
+        DB::table('configs')->where('key', 'app_update')->update([
+            'value'      => json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'updated_at' => now(),
+        ]);
+        $this->command?->info('Minimum app build raised to ' . self::MIN_BUILD . ' (old versions must update).');
     }
 
     private function clearCaches(): void
@@ -202,13 +304,13 @@ class GoLiveSeeder extends Seeder
         $this->line('');
         $this->command?->info('✅ Database is ready for real users. Before launch, check:');
         foreach ([
-            '.env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://ilays.kulmiss.com',
-            'Cron: * * * * * php artisan schedule:run (daily reminders, image cleanup)',
-            'php artisan config:cache && php artisan route:cache',
-            'Android: real AdMob app id in AndroidManifest.xml (it is the TEST id now)',
+            '.env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://ilays.kulmiss.com, APP_API_KEY set',
+            'Nova → Plans: active Plus plans with the right prices',
+            'Nova → Configs: app_name, show_ads, support whatsapp, daily reminders',
+            'Waafi webhook: php artisan waafi:register-webhook (needs WAAFI_STORE_ID + WAAFI_HPP_KEY)',
             'assetlinks.json has the Play "App signing key" SHA-256',
-            'Nova → Configs: app_name, daily reminders, posts/sets switches',
-            'Then add the official sets: php artisan db:seed --class=OfficialContentSeeder',
+            'Publish app build ' . self::MIN_BUILD . ' or newer (older builds are told to update)',
+            'Then add the official sets: php artisan db:seed --class=OfficialContentSeeder --force',
         ] as $item) {
             $this->line("   • {$item}");
         }
