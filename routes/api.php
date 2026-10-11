@@ -39,6 +39,24 @@ Route::get('/hello', fn () => response()->json([
     'message' => 'Hello World',
 ]));
 
+// Test: https://ilays.kulmiss.com/api/test
+// Shows the server is up, the database works, and the server time.
+Route::get('/test', function () {
+    try {
+        \Illuminate\Support\Facades\DB::select('select 1');
+        $database = 'ok';
+    } catch (\Throwable $e) {
+        $database = 'error';
+    }
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Test endpoint works',
+        'database' => $database,
+        'time' => now()->toDateTimeString(),
+    ]);
+});
+
 Route::prefix('v1')->group(function () {
 
     Route::middleware(['verifyApiKey'])->group(function () {
