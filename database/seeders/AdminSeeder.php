@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
 /**
  * The Nova admin account (log in at /admin).
  *
- * Reads ADMIN_EMAIL, ADMIN_PASSWORD and ADMIN_NAME from .env; asks for
- * them when they're missing. Skips if an admin already exists.
+ * Default: admin@admin.com / admin. Override with ADMIN_EMAIL,
+ * ADMIN_PASSWORD and ADMIN_NAME in .env. Skips if an admin already exists.
  *
  *   php artisan db:seed --class=AdminSeeder --force
  */
@@ -25,17 +25,11 @@ class AdminSeeder extends Seeder
             return;
         }
 
-        $email    = env('ADMIN_EMAIL') ?: $this->command?->ask('Admin email');
-        $password = env('ADMIN_PASSWORD') ?: $this->command?->secret('Admin password (8+ characters)');
-        $name     = env('ADMIN_NAME') ?: 'Admin';
+        $email    = strtolower(trim((string) (env('ADMIN_EMAIL') ?: 'admin@admin.com')));
+        $password = (string) (env('ADMIN_PASSWORD') ?: 'admin');
+        $name     = (string) (env('ADMIN_NAME') ?: 'Admin');
 
-        if (!$email || !$password || strlen($password) < 8) {
-            $this->command?->error('Admin not created: set ADMIN_EMAIL and ADMIN_PASSWORD (8+ characters) in .env and run AdminSeeder.');
-
-            return;
-        }
-
-        $user = User::firstOrNew(['email' => strtolower(trim($email))]);
+        $user = User::firstOrNew(['email' => $email]);
         $user->forceFill([
             'name'     => $name,
             'password' => Hash::make($password),
@@ -45,5 +39,9 @@ class AdminSeeder extends Seeder
         ])->save();
 
         $this->command?->info("Admin: {$user->email} (id {$user->id}).");
+
+        if ($password === 'admin') {
+            $this->command?->warn('⚠️  Default password "admin" — change it in Nova (top right → Update Password) right after you log in.');
+        }
     }
 }
