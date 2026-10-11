@@ -6,9 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\Payment;
 use App\Models\Plan;
-use App\Models\User;
-use App\Models\UserNotification;
-use App\Services\PushService;
+use App\Services\PaymentService;
 use App\Services\SubscriptionService;
 use App\Services\WaafiService;
 use Illuminate\Http\Request;
@@ -22,7 +20,7 @@ class SubscriptionController extends Controller
     public function __construct(
         private SubscriptionService $subscriptions,
         private WaafiService $waafi,
-        private PushService $push,
+        private PaymentService $payments,
     ) {}
 
     // GET /subscription
@@ -117,45 +115,74 @@ class SubscriptionController extends Controller
         $phone = $user->phone ?? $request->phone;
         $plan = Plan::where('is_active', true)->findOrFail($request->plan_id);
 
+        // The charge waits up to 60s for the user's PIN. Keep running past the
+        // host's 30s limit, and even if the app closes, so the result is saved.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(120);
+        }
+        ignore_user_abort(true);
+
+        // 1. Save as pending with our reference. The webhook uses it to find this row.
         $payment = Payment::create([
             'user_id' => $user->id,
             'plan_id' => $plan->id,
             'phone' => $phone,
             'amount' => $plan->price, // price from the server, never the app
+            'status' => 'pending',
+            'reference_id' => 'REF-' . Str::upper(Str::random(16)),
         ]);
 
-        $result = $this->waafi->pay($phone, (float) $plan->price, Config::appName() . ' Plus - ' . $plan->name);
+        // 2. Charge.
+        $result = $this->waafi->pay(
+            $phone,
+            (float) $plan->price,
+            Config::appName() . ' Plus - ' . $plan->name,
+            $payment->reference_id,
+        );
 
-        if (! $result['success']) {
-            $payment->update([
-                'status' => 'failed',
-                'note' => $this->paymentNote($result['message'], $result['code'] ?? null, $request),
+        // 3a. Approved: mark paid + give premium (the webhook may have done it already).
+        if ($result['success']) {
+            try {
+                $this->payments->markPaid($payment, $result['transaction_id'], $this->paymentNote('Approved', null, $request));
+            } catch (Throwable $e) {
+                // Stays pending: the webhook retries for hours and will settle it.
+                Log::critical('[SUBSCRIPTION] Approved but saving failed', [
+                    'payment_id' => $payment->id,
+                    'reference_id' => $payment->reference_id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Your payment was received. Plus will turn on in a few minutes.',
+                ]);
+            }
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Welcome to ' . Config::appName() . ' Plus!',
+                'data' => $this->subscriptions->status($user),
             ]);
+        }
+
+        // 3b. No answer (timeout): leave pending. The webhook or the expiry job settles it.
+        if ($result['pending']) {
+            Payment::whereKey($payment->id)->where('status', 'pending')
+                ->update(['note' => $this->paymentNote('Waiting: ' . $result['message'], null, $request)]);
 
             return response()->json([
                 'status' => false,
-                'message' => $result['message'],
+                'pending' => true,
+                'message' => "We haven't got the payment result yet. If you approved it, Plus will turn on automatically in a few minutes.",
             ]);
         }
 
-        $payment->update([
-            'status' => 'paid',
-            'transaction_id' => $result['transaction_id'],
-            'note' => $this->paymentNote('Approved', null, $request),
-        ]);
-
-        if (! $user->phone) {
-            $user->forceFill(['phone' => $phone])->save();
-        }
-
-        $this->subscriptions->activate($user, $plan, $plan->days, paymentId: $payment->id);
-
-        $this->notifyActivated($user->fresh(), $plan);
+        // 3c. Declined.
+        $this->payments->markFailed($payment, $this->paymentNote($result['message'], $result['code'] ?? null, $request));
 
         return response()->json([
-            'status' => true,
-            'message' => 'Welcome to ' . Config::appName() . ' Plus!',
-            'data' => $this->subscriptions->status($user),
+            'status' => false,
+            'message' => $result['message'],
         ]);
     }
 
@@ -175,36 +202,5 @@ class SubscriptionController extends Controller
         }
 
         return Str::limit(implode(' · ', $parts), 250);
-    }
-
-    /**
-     * In-app notification + push. Never breaks the payment response:
-     * the money is already taken and premium is already active.
-     */
-    private function notifyActivated(User $user, Plan $plan): void
-    {
-        try {
-            UserNotification::create([
-                'user_id' => $user->id,
-                'type' => 'premium_activated',
-            ]);
-        } catch (Throwable $e) {
-            Log::warning('[SUBSCRIPTION] Notification create failed', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        $until = $user->premium_until?->format('j M Y');
-
-        $this->push->toUser(
-            $user->id,
-            'Welcome to ' . Config::appName() . ' Plus! 🎉',
-            "Your {$plan->name} plan is active" . ($until ? " until {$until}." : '.'),
-            [
-                'type' => 'premium_activated',
-                'premium_until' => $user->premium_until?->toIso8601String() ?? '',
-            ],
-        );
     }
 }

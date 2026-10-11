@@ -18,7 +18,7 @@ class Payment extends Resource
 
     public static $title = 'transaction_id';
 
-    public static $search = ['id', 'phone', 'transaction_id', 'note'];
+    public static $search = ['id', 'phone', 'transaction_id', 'reference_id', 'note'];
 
     /** Newest first (unless a column is sorted); user and plan in one query. */
     public static function indexQuery(NovaRequest $request, Builder $query): Builder
@@ -63,6 +63,8 @@ class Payment extends Resource
             Text::make('Note')->onlyOnDetail(),
 
             Text::make('Transaction ID')->onlyOnDetail(),
+
+            Text::make('Reference ID')->onlyOnDetail(),
 
             DateTime::make('Date', 'created_at')->sortable(),
         ];

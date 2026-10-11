@@ -12,6 +12,9 @@ Artisan::command('inspire', function () {
 
 Schedule::command('flashcards:prune-images')->dailyAt('03:00');
 
+// Payments still pending after 15 min were never approved: mark them failed.
+Schedule::command('payments:expire-pending')->everyFiveMinutes()->withoutOverlapping();
+
 // Daily study reminder for people who haven't opened the app today.
 // Time is set in Nova (configs: daily_reminder_time), Somalia time.
 Schedule::command('reminders:daily')

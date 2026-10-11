@@ -21,11 +21,12 @@ class WaafiService
 
     /**
      * Charge a phone number (e.g. 615123456).
-     * Returns ['success' => bool, 'transaction_id' => ?string, 'message' => string, 'code' => ?string]
+     *
+     * Returns ['success' => bool, 'pending' => bool, 'transaction_id' => ?string, 'message' => string, 'code' => ?string]
+     * pending = we don't know the result (timeout / gateway down). The webhook settles it later.
      */
-    public function pay(string $phone, float $amount, string $description): array
+    public function pay(string $phone, float $amount, string $description, string $referenceId): array
     {
-        $referenceId = 'REF-' . Str::upper(Str::random(16));
         $log = ['reference_id' => $referenceId, 'phone' => '***' . substr($phone, -3), 'amount' => $amount];
 
         // Local testing without real money.
@@ -48,7 +49,7 @@ class WaafiService
                     'payerInfo' => ['accountNo' => $phone],
                     'transactionInfo' => [
                         'referenceId' => $referenceId,
-                        'invoiceId' => 'INV-' . Str::upper(Str::random(16)),
+                        'invoiceId' => $referenceId,
                         'amount' => number_format($amount, 2, '.', ''),
                         'currency' => 'USD',
                         'description' => $description,
@@ -56,9 +57,16 @@ class WaafiService
                 ],
             ]);
         } catch (Throwable $e) {
-            Log::error('[WAAFI] Connection failed', $log + ['error' => $e->getMessage()]);
+            // Timed out or lost connection: the user may still approve on the phone.
+            Log::warning('[WAAFI] No answer, left pending', $log + ['error' => $e->getMessage()]);
 
-            return $this->declined('Could not reach the payment service. Please try again.');
+            return $this->unknown('No answer from the payment service.');
+        }
+
+        if ($response->serverError()) {
+            Log::warning('[WAAFI] Gateway error, left pending', $log + ['status' => $response->status()]);
+
+            return $this->unknown('http ' . $response->status());
         }
 
         if (! $response->successful()) {
@@ -87,13 +95,46 @@ class WaafiService
         );
     }
 
+    /**
+     * Register our webhook URL with Waafi (one time). Uses the HPP credentials.
+     * params.secret in the result is the signing secret.
+     */
+    public function registerWebhook(string $url): array
+    {
+        $response = Http::timeout(30)->post(config('services.waafi.base_url'), [
+            'schemaVersion' => '1.0',
+            'requestId' => (string) Str::uuid(),
+            'timestamp' => (string) time(),
+            'channelName' => 'WEB',
+            'serviceName' => 'WEBHOOK_REGISTER',
+            'serviceParams' => [
+                'merchantUid' => config('services.waafi.merchant_uid'),
+                'storeId' => config('services.waafi.store_id'),
+                'hppKey' => config('services.waafi.hpp_key'),
+                'url' => $url,
+                'description' => config('app.name') . ' payments',
+            ],
+        ]);
+
+        return [
+            'ok' => (string) $response->json('responseCode') === '2001',
+            'message' => (string) $response->json('responseMsg'),
+            'params' => (array) $response->json('params'),
+        ];
+    }
+
     private function approved(string $transactionId): array
     {
-        return ['success' => true, 'transaction_id' => $transactionId, 'message' => 'Approved', 'code' => '2001'];
+        return ['success' => true, 'pending' => false, 'transaction_id' => $transactionId, 'message' => 'Approved', 'code' => '2001'];
     }
 
     private function declined(string $message, ?string $code = null): array
     {
-        return ['success' => false, 'transaction_id' => null, 'message' => $message, 'code' => $code];
+        return ['success' => false, 'pending' => false, 'transaction_id' => null, 'message' => $message, 'code' => $code];
+    }
+
+    private function unknown(string $message): array
+    {
+        return ['success' => false, 'pending' => true, 'transaction_id' => null, 'message' => $message, 'code' => null];
     }
 }

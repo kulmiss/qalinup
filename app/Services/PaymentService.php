@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Config;
+use App\Models\Payment;
+use App\Models\UserNotification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * The one place a payment changes status. Used by the app's subscribe
+ * request AND the Waafi webhook, so whichever arrives first wins and the
+ * other does nothing (no double premium).
+ */
+class PaymentService
+{
+    public function __construct(
+        private SubscriptionService $subscriptions,
+        private PushService $push,
+    ) {}
+
+    /**
+     * Mark paid and give premium. Works from "pending" or "failed"
+     * (a webhook can confirm money we thought had failed).
+     * Returns true only the first time, so the caller notifies once.
+     */
+    public function markPaid(Payment $payment, ?string $transactionId, string $note): bool
+    {
+        $activated = DB::transaction(function () use ($payment, $transactionId, $note) {
+            $payment = Payment::lockForUpdate()->find($payment->id);
+
+            if ($payment->status === 'paid') {
+                return false;
+            }
+
+            $payment->update([
+                'status' => 'paid',
+                'transaction_id' => $transactionId ?: $payment->transaction_id,
+                'note' => $note,
+            ]);
+
+            $user = $payment->user;
+            if (! $user->phone) {
+                $user->forceFill(['phone' => $payment->phone])->save();
+            }
+
+            $this->subscriptions->activate($user, $payment->plan, $payment->plan->days, paymentId: $payment->id);
+
+            return true;
+        }, 3);
+
+        if ($activated) {
+            $this->notifyActivated($payment->fresh(['user', 'plan']));
+        }
+
+        return $activated;
+    }
+
+    /** Mark failed, but only if still pending (never undo a paid one). */
+    public function markFailed(Payment $payment, string $note): bool
+    {
+        return Payment::whereKey($payment->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'failed', 'note' => $note]) > 0;
+    }
+
+    /** In-app notification + push. Never throws: premium is already active. */
+    private function notifyActivated(Payment $payment): void
+    {
+        $user = $payment->user;
+
+        try {
+            UserNotification::create([
+                'user_id' => $user->id,
+                'type' => 'premium_activated',
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('[PAYMENT] Notification create failed', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        $until = $user->premium_until?->format('j M Y');
+
+        try {
+            $this->push->toUser(
+                $user->id,
+                'Welcome to ' . Config::appName() . ' Plus! 🎉',
+                "Your {$payment->plan->name} plan is active" . ($until ? " until {$until}." : '.'),
+                [
+                    'type' => 'premium_activated',
+                    'premium_until' => $user->premium_until?->toIso8601String() ?? '',
+                ],
+            );
+        } catch (Throwable $e) {
+            Log::warning('[PAYMENT] Push failed', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+}

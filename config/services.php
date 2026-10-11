@@ -41,6 +41,11 @@ return [
         'api_key' => env('WAAFI_API_KEY'),
         'base_url' => env('WAAFI_BASE_URL', 'https://api.waafipay.net/asm'),
         'fake' => env('WAAFI_FAKE', false), // approve everything (local testing only)
+
+        // Webhook: HPP credentials are only used to register it (waafi:register-webhook).
+        'store_id' => env('WAAFI_STORE_ID'),
+        'hpp_key' => env('WAAFI_HPP_KEY'),
+        'webhook_secret' => env('WAAFI_WEBHOOK_SECRET'),
     ],
 
 ];

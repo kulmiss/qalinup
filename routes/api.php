@@ -26,7 +26,12 @@ use App\Http\Controllers\Api\StudySetController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\WaafiWebhookController;
 
+
+// Waafi payment webhook (server-to-server, checked by signature, no API key).
+// URL: https://ilays.kulmiss.com/api/waafi/webhook
+Route::post('/waafi/webhook', WaafiWebhookController::class);
 
 Route::prefix('v1')->group(function () {
 
