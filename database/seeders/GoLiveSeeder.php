@@ -73,6 +73,7 @@ class GoLiveSeeder extends Seeder
             $this->deleteNonAdminAccounts();
         }
 
+        $this->resetIdCounters();
         $this->refreshEssentials();
         $this->clearCaches();
         $this->checklist();
@@ -193,6 +194,40 @@ class GoLiveSeeder extends Seeder
                 User::whereIn('id', $chunk)->delete();
             });
         }
+    }
+
+    /**
+     * New rows start from the lowest free number again: 1 for an empty
+     * table, otherwise right after the highest id still there (e.g. after
+     * your admin account). MySQL never goes below the highest existing id,
+     * so this can't clash with a row that's kept.
+     */
+    private function resetIdCounters(): void
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
+
+        $tables = array_merge(self::CONTENT_TABLES, [
+            'users', 'personal_access_tokens', 'device_tokens', 'user_devices',
+            'support_reports', 'subscriptions', 'payments', 'sponsored_ads', 'topics',
+        ]);
+
+        $reset = 0;
+        foreach (array_unique($tables) as $table) {
+            if (!Schema::hasTable($table) || !Schema::hasColumn($table, 'id')) {
+                continue;
+            }
+            try {
+                DB::statement("ALTER TABLE `{$table}` AUTO_INCREMENT = 1");
+                $reset++;
+            } catch (\Throwable $e) {
+                $this->command?->warn("Could not reset ids of {$table}: {$e->getMessage()}");
+            }
+        }
+
+        $nextUser = (int) DB::table('users')->max('id') + 1;
+        $this->command?->info("Reset id counters on {$reset} tables. Next new user gets id {$nextUser}.");
     }
 
     /** Make sure the things the app needs are complete. */
