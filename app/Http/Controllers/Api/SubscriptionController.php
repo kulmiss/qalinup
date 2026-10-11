@@ -151,9 +151,10 @@ class SubscriptionController extends Controller
             'reference_id' => 'REF-' . Str::upper(Str::random(16)),
         ]);
 
+        
         // 2a. New apps: answer now, charge after the response is sent.
         if ($request->boolean('async')) {
-            dispatch(fn () => $this->charge($request, $payment, $phone, $plan))->afterResponse();
+            app()->terminating(fn() => $this->charge($request, $payment, $phone, $plan));
 
             return response()->json([
                 'status' => true,
