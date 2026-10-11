@@ -33,6 +33,12 @@ use App\Http\Controllers\WaafiWebhookController;
 // URL: https://ilays.kulmiss.com/api/waafi/webhook
 Route::post('/waafi/webhook', WaafiWebhookController::class);
 
+// Test: https://ilays.kulmiss.com/api/hello
+Route::get('/hello', fn () => response()->json([
+    'status' => true,
+    'message' => 'Hello World',
+]));
+
 Route::prefix('v1')->group(function () {
 
     Route::middleware(['verifyApiKey'])->group(function () {
