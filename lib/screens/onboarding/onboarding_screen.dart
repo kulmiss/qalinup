@@ -6,6 +6,7 @@ import '../../providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../services/api_service.dart';
+import '../../services/config_service.dart';
 import '../../Utils/constants.dart';
 
 const _accent = Color(0xFF4255FF);
@@ -32,8 +33,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _index = 0;
 
-  static const _pageCount = 5; // welcome, level, goal, topics, done
+  static const _pageCount = 6; // welcome, country, level, goal, topics, done
 
+  String? _country;
   String? _level;
   String? _goal;
   final Set<int> _topicIds = {};
@@ -42,11 +44,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _topicsLoading = true;
   bool _saving = false;
 
+  /// Countries from the "countries" config row (edit it in Nova).
+  /// The built-in list is used only if that row is missing or empty.
+  static List<_Option> get _countries {
+    final rows = ConfigService.getMapList('countries')
+        .where((r) => '${r['code'] ?? ''}'.isNotEmpty)
+        .map(
+          (r) => _Option(
+            '${r['code']}',
+            '${r['name'] ?? r['code']}',
+            '${r['local'] ?? ''}',
+            '${r['flag'] ?? '🌍'}',
+          ),
+        )
+        .toList();
+    return rows.isNotEmpty ? rows : _defaultCountries;
+  }
+
+  static const _defaultCountries = [
+    _Option('SO', 'Somalia', 'Soomaaliya', '🇸🇴'),
+    _Option('DJ', 'Djibouti', 'Jabuuti', '🇩🇯'),
+    _Option('ET', 'Ethiopia', 'Itoobiya', '🇪🇹'),
+    _Option('KE', 'Kenya', 'Kiiniya', '🇰🇪'),
+    _Option('UG', 'Uganda', 'Ugaandha', '🇺🇬'),
+    _Option('TZ', 'Tanzania', 'Tansaaniya', '🇹🇿'),
+    _Option('RW', 'Rwanda', 'Ruwaanda', '🇷🇼'),
+    _Option('BI', 'Burundi', 'Burundi', '🇧🇮'),
+    _Option('SS', 'South Sudan', 'Koonfur Suudaan', '🇸🇸'),
+    _Option('SD', 'Sudan', 'Suudaan', '🇸🇩'),
+    _Option('other', 'Another country', 'Outside East Africa', '🌍'),
+  ];
+
   static const _levels = [
-    _Option('form1', 'Form 1', 'Starting secondary school', '📗'),
-    _Option('form2', 'Form 2', 'Building strong basics', '📘'),
-    _Option('form3', 'Form 3', 'Getting serious', '📙'),
-    _Option('form4', 'Form 4', 'Preparing for national exams', '🎯'),
+    _Option('grade8', 'Grade 8', 'Last year of primary school', '📗'),
+    _Option('grade9_10', 'Grade 9-10', 'Building strong basics', '📘'),
+    _Option('grade11_12', 'Grade 11-12', 'Preparing for national exams', '🎯'),
     _Option('university', 'University', 'Higher education', '🎓'),
     _Option('other', 'Something else', 'Just here to learn', '✨'),
   ];
@@ -94,15 +126,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   bool get _canContinue => switch (_index) {
-    1 => _level != null,
-    2 => _goal != null,
+    1 => _country != null,
+    2 => _level != null,
+    3 => _goal != null,
     _ => true,
   };
 
   String get _ctaLabel => switch (_index) {
     0 => 'Get started',
-    3 => _topicIds.isEmpty ? 'Skip for now' : 'Continue (${_topicIds.length})',
-    4 => "Let's go",
+    4 => _topicIds.isEmpty ? 'Skip for now' : 'Continue (${_topicIds.length})',
+    5 => "Let's go",
     _ => 'Continue',
   };
 
@@ -117,8 +150,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _next() async {
     if (_saving || !_canContinue) return;
-    if (_index == 3) return _submit();
-    if (_index == 4) return _finish();
+    if (_index == 4) return _submit();
+    if (_index == 5) return _finish();
     _go(_index + 1);
   }
 
@@ -127,6 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     try {
       final data = await ApiService().post('onboarding', {
+        'country': _country,
         'level': _level,
         'goal': _goal,
         'topic_ids': _topicIds.toList(),
@@ -136,12 +170,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await context.read<UserProvider>().setOnboarding(
         data is Map
             ? Map<String, dynamic>.from(data)
-            : {'done': true, 'level': _level, 'goal': _goal},
+            : {
+                'done': true,
+                'country': _country,
+                'level': _level,
+                'goal': _goal,
+              },
       );
 
       if (!mounted) return;
       setState(() => _saving = false);
-      _go(4);
+      _go(5);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -163,7 +202,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.colorScheme.onSurface;
-    final canGoBack = _index > 0 && _index < 4;
+    final canGoBack = _index > 0 && _index < 5;
 
     return PopScope(
       canPop: false,
@@ -206,6 +245,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     const _WelcomePage(),
                     _ChoicePage(
+                      title: 'Where are you from?',
+                      subtitle: 'This helps us show you the right content.',
+                      options: _countries,
+                      selected: _country,
+                      onSelect: (v) => setState(() => _country = v),
+                    ),
+                    _ChoicePage(
                       title: 'Which level are you at?',
                       subtitle: "We'll suggest sets that match your class.",
                       options: _levels,
@@ -230,11 +276,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       }),
                     ),
                     _DonePage(
+                      country: _countries
+                          .where((o) => o.value == _country)
+                          .firstOrNull,
                       level: _levels
                           .where((o) => o.value == _level)
                           .firstOrNull,
                       goal: _goals.where((o) => o.value == _goal).firstOrNull,
-                      active: _index == 4,
+                      active: _index == 5,
                     ),
                   ],
                 ),
@@ -580,7 +629,7 @@ class _FeatureRow extends StatelessWidget {
 }
 
 // =====================================================================
-// Pages 2 & 3: single choice
+// Pages 2-4: single choice
 // =====================================================================
 
 class _ChoicePage extends StatelessWidget {
@@ -883,11 +932,13 @@ class _TopicsPage extends StatelessWidget {
 // =====================================================================
 
 class _DonePage extends StatelessWidget {
+  final _Option? country;
   final _Option? level;
   final _Option? goal;
   final bool active;
 
   const _DonePage({
+    required this.country,
     required this.level,
     required this.goal,
     required this.active,
@@ -958,6 +1009,8 @@ class _DonePage extends StatelessWidget {
             runSpacing: 10,
             alignment: WrapAlignment.center,
             children: [
+              if (country != null)
+                _SummaryChip('${country!.emoji}  ${country!.title}'),
               if (level != null)
                 _SummaryChip('${level!.emoji}  ${level!.title}'),
               if (goal != null) _SummaryChip('${goal!.emoji}  ${goal!.title}'),

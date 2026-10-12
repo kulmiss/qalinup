@@ -28,6 +28,7 @@ class UserProvider extends ChangeNotifier {
   bool _onboardingDone = false;
   String _level = '';
   String _goal = '';
+  String _country = '';
 
   // Getters
   /// Database id (used for the /u/{id} profile link). 0 = unknown.
@@ -58,6 +59,9 @@ class UserProvider extends ChangeNotifier {
   String get level => _level;
 
   String get goal => _goal;
+
+  /// ISO code (SO, KE…) or 'other'. Empty if not chosen yet.
+  String get country => _country;
 
   /// First word of the name, for greetings.
   String get firstName => _name.trim().split(' ').first;
@@ -161,6 +165,7 @@ class UserProvider extends ChangeNotifier {
     _onboardingDone = onboarding['done'] == true;
     _level = _clean(onboarding['level']);
     _goal = _clean(onboarding['goal']);
+    _country = _clean(onboarding['country']);
 
     await SharedPrefsManager.saveBool(
       SharedPrefsKeys.onboardingDone,
@@ -226,6 +231,7 @@ class UserProvider extends ChangeNotifier {
     _onboardingDone = false;
     _level = '';
     _goal = '';
+    _country = '';
 
     // Auth token (secure storage)
     await _secureStorage.delete(key: SharedPrefsKeys.authToken);
