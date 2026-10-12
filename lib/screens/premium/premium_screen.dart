@@ -283,8 +283,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
     // Not confirmed after the full wait: let them check again or get help.
     // Never "Try again" here: it could charge twice.
-    while (outcome.state == 'pending' && mounted) {
+    while (outcome.state == 'pending') {
       _closePaying();
+      if (!mounted) return;
       final again = await _PaymentResultDialog.show(
         context,
         message:
