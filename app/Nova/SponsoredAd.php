@@ -78,4 +78,13 @@ class SponsoredAd extends Resource
             new Filters\ActiveStatus,
         ];
     }
+
+    public function actions(NovaRequest $request): array
+    {
+        return [
+            Actions\ToggleAdActive::make()
+                ->showInline()
+                ->withoutConfirmation(),
+        ];
+    }
 }
