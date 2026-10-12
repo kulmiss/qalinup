@@ -35,7 +35,7 @@ class WaafiService
         }
 
         try {
-            $response = Http::timeout(60)->connectTimeout(15)->post(config('services.waafi.base_url'), [
+            $response = Http::timeout(90)->connectTimeout(15)->post(config('services.waafi.base_url'), [
                 'schemaVersion' => '1.0',
                 'requestId' => 'req_' . now()->format('YmdHis') . '_' . Str::random(12),
                 'timestamp' => (string) time(),

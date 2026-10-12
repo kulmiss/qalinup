@@ -10,6 +10,7 @@ use App\Services\PaymentService;
 use App\Services\SubscriptionService;
 use App\Services\WaafiService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -17,6 +18,12 @@ use Throwable;
 
 class SubscriptionController extends Controller
 {
+    /** A pending payment younger than this blocks a new charge (no double pay). */
+    private const PENDING_WINDOW_MINUTES = 3;
+
+    /** GET /subscription/payments/latest looks this far back. */
+    private const LATEST_WINDOW_MINUTES = 5;
+
     public function __construct(
         private SubscriptionService $subscriptions,
         private WaafiService $waafi,
@@ -80,10 +87,9 @@ class SubscriptionController extends Controller
 
     // POST /subscription/subscribe  { plan_id, phone?, platform?, app_version?, async? }
     //
-    // async=1 (new apps): answers at once with a reference, charges in the
-    // background; the app asks GET /subscription/payments/{reference}
-    // every few seconds and closes as soon as there's a result.
-    // Without async (old apps): waits for the result like before.
+    // async=1 (current app): answers at once with a reference and charges
+    // after the response is sent. The app polls GET /subscription/payments/{reference}.
+    // Without async (old apps): waits for the result.
     public function subscribe(Request $request)
     {
         $user = $request->user();
@@ -120,39 +126,60 @@ class SubscriptionController extends Controller
         $phone = $user->phone ?? $request->phone;
         $plan = Plan::where('is_active', true)->findOrFail($request->plan_id);
 
-        // First payment: the number passed validation, so link it to the
-        // account now (even if this payment fails, it's never asked again).
-        if (! $user->phone) {
-            try {
-                $user->forceFill(['phone' => $phone])->save();
-            } catch (Throwable $e) {
-                // Another account took it a moment ago (unique index).
-                return response()->json([
-                    'status' => false,
-                    'message' => 'This phone number is already used by another account.',
-                ]);
-            }
+        // One subscribe at a time per user (double taps, retries after a timeout).
+        $lock = Cache::lock("subscribe:{$user->id}", 15);
+        if (! $lock->block(5)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'A payment is already being started. Please wait a moment.',
+            ]);
         }
 
-        // The charge waits up to 60s for the user's PIN. Keep running past the
-        // host's 30s limit, and even if the app closes, so the result is saved.
+        try {
+            // A payment still waiting for the PIN: follow it instead of charging again.
+            $open = $this->openPayment($user->id);
+            if ($open) {
+                return response()->json([
+                    'status' => true,
+                    'message' => 'Confirm the payment on your phone.',
+                    'data' => ['reference' => $open->reference_id, 'pending' => true, 'resumed' => true],
+                ]);
+            }
+
+            // First payment: link the number now (it's never asked again).
+            if (! $user->phone) {
+                try {
+                    $user->forceFill(['phone' => $phone])->save();
+                } catch (Throwable $e) {
+                    // Another account took it a moment ago (unique index).
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'This phone number is already used by another account.',
+                    ]);
+                }
+            }
+
+            // Saved as pending first. The webhook finds it by reference_id.
+            $payment = Payment::create([
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'phone' => $phone,
+                'amount' => $plan->price, // price from the server, never the app
+                'status' => 'pending',
+                'reference_id' => 'REF-' . Str::upper(Str::random(16)),
+            ]);
+        } finally {
+            $lock->release();
+        }
+
+        // The charge waits for the user's PIN. Keep running past the host's
+        // 30s limit, and even if the app disconnects, so the result is saved.
         if (function_exists('set_time_limit')) {
-            @set_time_limit(120);
+            @set_time_limit(150);
         }
         ignore_user_abort(true);
 
-        // 1. Save as pending with our reference. The webhook uses it to find this row.
-        $payment = Payment::create([
-            'user_id' => $user->id,
-            'plan_id' => $plan->id,
-            'phone' => $phone,
-            'amount' => $plan->price, // price from the server, never the app
-            'status' => 'pending',
-            'reference_id' => 'REF-' . Str::upper(Str::random(16)),
-        ]);
-
-        
-        // 2a. New apps: answer now, charge after the response is sent.
+        // Current app: answer now, charge after the response is sent.
         if ($request->boolean('async')) {
             app()->terminating(fn() => $this->charge($request, $payment, $phone, $plan));
 
@@ -163,7 +190,7 @@ class SubscriptionController extends Controller
             ]);
         }
 
-        // 2b. Old apps: wait for the result.
+        // Old apps: wait for the result.
         $outcome = $this->charge($request, $payment, $phone, $plan);
 
         return match ($outcome['state']) {
@@ -175,7 +202,7 @@ class SubscriptionController extends Controller
             'pending' => response()->json([
                 'status' => false,
                 'pending' => true,
-                'message' => "We haven't got the payment result yet. If you approved it, Plus will turn on automatically in a few minutes.",
+                'message' => "We couldn't confirm your payment yet. If money was taken, contact support. Don't pay again.",
             ]),
             default => response()->json([
                 'status' => false,
@@ -184,37 +211,65 @@ class SubscriptionController extends Controller
         };
     }
 
-    // GET /subscription/payments/{reference} — the app polls this while
-    // the user enters their PIN. state: pending | paid | failed
+    // GET /subscription/payments/{reference}
+    // {reference} can be "latest": the user's newest payment from the last
+    // few minutes (used when the subscribe request timed out on the app).
+    // state: pending | paid | failed
     public function paymentStatus(Request $request, string $reference)
     {
-        $payment = Payment::where('user_id', $request->user()->id)
-            ->where('reference_id', $reference)
-            ->first();
+        $user = $request->user();
+
+        $payment = $reference === 'latest'
+            ? Payment::where('user_id', $user->id)
+                ->where('created_at', '>=', now()->subMinutes(self::LATEST_WINDOW_MINUTES))
+                ->latest('id')
+                ->first()
+            : Payment::where('user_id', $user->id)
+                ->where('reference_id', $reference)
+                ->first();
 
         if (! $payment) {
             return response()->json(['status' => false, 'message' => 'Payment not found.'], 404);
         }
 
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'reference' => $payment->reference_id,
+                'state' => $payment->status,
+                'message' => $this->failMessage($payment),
+                'subscription' => $payment->status === 'paid'
+                    ? $this->subscriptions->status($user)
+                    : null,
+            ],
+        ]);
+    }
+
+    /** The user's payment still waiting for an answer, if any. */
+    private function openPayment(int $userId): ?Payment
+    {
+        return Payment::where('user_id', $userId)
+            ->where('status', 'pending')
+            ->where('created_at', '>=', now()->subMinutes(self::PENDING_WINDOW_MINUTES))
+            ->latest('id')
+            ->first();
+    }
+
+    /** User-facing reason for a failed payment (null otherwise). */
+    private function failMessage(Payment $payment): ?string
+    {
+        if ($payment->status !== 'failed') {
+            return null;
+        }
+
         // The note starts with the reason ("Wrong PIN… · code 5205 · android").
         $note = (string) $payment->note;
-        $message = match (true) {
-            $payment->status !== 'failed' => null,
+
+        return match (true) {
             Str::startsWith($note, 'Expired') => 'The payment request expired. Please try again.',
             Str::startsWith($note, 'Declined') => 'The payment was cancelled or declined. Please try again.',
             default => Str::before($note, ' · ') ?: 'Payment could not be completed. Please try again.',
         };
-
-        return response()->json([
-            'status' => true,
-            'data' => [
-                'state' => $payment->status,
-                'message' => $message,
-                'subscription' => $payment->status === 'paid'
-                    ? $this->subscriptions->status($request->user())
-                    : null,
-            ],
-        ]);
     }
 
     /**
@@ -223,26 +278,36 @@ class SubscriptionController extends Controller
      */
     private function charge(Request $request, Payment $payment, string $phone, Plan $plan): array
     {
-        $result = $this->waafi->pay(
-            $phone,
-            (float) $plan->price,
-            Config::appName() . ' Plus - ' . $plan->name,
-            $payment->reference_id,
-        );
+        try {
+            $result = $this->waafi->pay(
+                $phone,
+                (float) $plan->price,
+                Config::appName() . ' Plus - ' . $plan->name,
+                $payment->reference_id,
+            );
+        } catch (Throwable $e) {
+            // Unknown: leave pending. The webhook or the expiry job settles it.
+            Log::error('[SUBSCRIPTION] Charge crashed', [
+                'payment_id' => $payment->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return ['state' => 'pending', 'message' => 'No answer from the payment service.'];
+        }
 
         // Approved: mark paid + give premium (the webhook may have done it already).
         if ($result['success']) {
             try {
                 $this->payments->markPaid($payment, $result['transaction_id'], $this->paymentNote('Approved', null, $request));
             } catch (Throwable $e) {
-                // Stays pending: the webhook retries for hours and will settle it.
+                // Stays pending: the webhook retries and will settle it.
                 Log::critical('[SUBSCRIPTION] Approved but saving failed', [
                     'payment_id' => $payment->id,
                     'reference_id' => $payment->reference_id,
                     'error' => $e->getMessage(),
                 ]);
 
-                return ['state' => 'pending', 'message' => 'Your payment was received. Plus will turn on in a few minutes.'];
+                return ['state' => 'pending', 'message' => 'Payment received, still saving.'];
             }
 
             return ['state' => 'paid', 'message' => 'Approved'];
