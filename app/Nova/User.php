@@ -50,13 +50,18 @@ class User extends Resource
 
     /** Labels for the onboarding answers. */
     public const LEVEL_LABELS = [
-        'form1'      => 'Form 1',
-        'form2'      => 'Form 2',
-        'form3'      => 'Form 3',
-        'form4'      => 'Form 4',
+        'grade8'     => 'Grade 8',
+        'grade9_10'  => 'Grade 9-10',
+        'grade11_12' => 'Grade 11-12',
         'university' => 'University',
         'other'      => 'Something else',
     ];
+
+    /** Countries from the "countries" config row. */
+    public static function countryLabels(): array
+    {
+        return \App\Http\Controllers\Api\OnboardingController::countries();
+    }
 
     public const GOAL_LABELS = [
         'exam'   => 'Pass my exams',
@@ -183,6 +188,12 @@ class User extends Resource
                 ->nullable()
                 ->sortable(),
 
+            Select::make('Country')
+                ->options(self::countryLabels())
+                ->displayUsingLabels()
+                ->nullable()
+                ->sortable(),
+
             Select::make('Goal')
                 ->options(self::GOAL_LABELS)
                 ->displayUsingLabels()
@@ -239,6 +250,7 @@ class User extends Resource
             new Filters\PremiumStatus,
             new Filters\OnboardingStatus,
             new Filters\UserLevel,
+            new Filters\UserCountry,
             new Filters\LastActive,
             new Filters\UserRole,
             new Filters\CreatedFrom,

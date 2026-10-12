@@ -24,6 +24,7 @@ class ResetOnboarding extends Action
                 $user->forceFill([
                     'level'        => null,
                     'goal'         => null,
+                    'country'      => null,
                     'onboarded_at' => null,
                 ])->save();
 
