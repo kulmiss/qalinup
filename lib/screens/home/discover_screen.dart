@@ -153,16 +153,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   static const _tag = 'DiscoverScreen';
 
   /// Feed pages load as you scroll, up to this many items.
-  static const _maxFeedItems = 60;
+  static const _maxFeedItems = 80;
 
   /// Items per horizontal row.
   static const _maxRowItems = 10;
 
   /// One sponsored card after every this many feed items.
-  static const _adEvery = 6;
+  static const _adEvery = 12;
 
   /// AdMob native ads in the feed, at most.
-  static const _maxNativeAds = 3;
+  static const _maxNativeAds = 2;
 
   final _scroll = ScrollController();
 
