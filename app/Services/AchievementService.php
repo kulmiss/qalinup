@@ -9,6 +9,7 @@ use App\Models\PostImage;
 use App\Models\PostLike;
 use App\Models\StudySession;
 use App\Models\StudySet;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserNotification;
@@ -52,6 +53,7 @@ class AchievementService
         'friday_sessions',
         'account_age_days',
         'largest_set',
+        'plus_subscriptions',
     ];
 
     /** Current count for one metric. */
@@ -108,6 +110,10 @@ class AchievementService
             // ---- Membership ----
             'account_age_days' => (int) optional(User::find($userId)?->created_at)
                 ?->diffInDays(now()),
+            // Paid Plus subscriptions (free trials don't count).
+            'plus_subscriptions' => Subscription::where('user_id', $userId)
+                ->where('is_trial', false)
+                ->count(),
 
             default => 0,
         };

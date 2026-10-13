@@ -149,6 +149,7 @@ class AchievementSeeder extends Seeder
             ['member_30',        'One Month In', 'Happy one-month birthday with us! Be a member for 30 days.', '🎂', 'account_age_days', 30],
             ['member_100',       'Hundred Days In', '100 days together, and counting. Be a member for 100 days.', '🎈', 'account_age_days', 100],
             ['member_365',       'Anniversary', 'One whole year of learning together. Happy anniversary! Be a member for 365 days.', '🎉', 'account_age_days', 365],
+            ['became_pro',       'Became Pro', 'You went all in on your studies! Join {app} Plus.', '💎', 'plus_subscriptions', 1],
             ['big_set',          'Heavyweight', 'Go big or go home! Make a single set with 50 or more cards.', '🐘', 'largest_set', 50],
         ];
 

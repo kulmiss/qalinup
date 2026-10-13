@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\AchievementService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Subscription extends Model
 {
@@ -32,6 +34,18 @@ class Subscription extends Model
         // Keep the user's premium_until in sync on create, edit and delete.
         static::saved(fn (Subscription $sub) => $sub->syncUser());
         static::deleted(fn (Subscription $sub) => $sub->syncUser());
+
+        // Paid Plus unlocks the "Became Pro" achievement (after the
+        // payment's transaction is saved, so the push never comes early).
+        static::created(function (Subscription $sub) {
+            if ($sub->is_trial) {
+                return;
+            }
+            $userId = (int) $sub->user_id;
+            DB::afterCommit(
+                fn () => app(AchievementService::class)->check($userId, ['plus_subscriptions'])
+            );
+        });
     }
 
     public function syncUser(): void
