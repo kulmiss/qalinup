@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
@@ -183,8 +184,8 @@ class _LoginScreenState extends State<LoginScreen> {
       // 4. Check backend status
       final bool backendStatus = _parseBool(response['status']);
       if (!backendStatus) {
-        throw Exception(
-          response['message']?.toString() ?? "Backend authentication failed",
+        throw ApiException(
+          response['message']?.toString() ?? "Couldn't sign you in.",
         );
       }
 
@@ -222,10 +223,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
+      // User closed the Google account picker: not an error.
+      if (e is GoogleSignInException &&
+          e.code == GoogleSignInExceptionCode.canceled) {
+        return;
+      }
+
       AppToast.error(
         context,
-        "Sign-in Unsuccessful",
-        description: e.toString(),
+        "Couldn't sign in",
+        description: e is ApiException
+            ? AppErrors.friendly(e)
+            : 'Please check your connection and try again.',
       );
     }
   }
@@ -261,6 +270,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    // Apple Sign-In is only offered on iPhone.
+    final showApple = theme.platform == TargetPlatform.iOS;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -335,7 +346,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 300),
                   child: Text(
-                    'Join millions of students using ${Constants.appNameStill} to learn faster and remember longer.',
+                    'Make flashcards, play study games and learn faster with ${Constants.appNameStill}.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontSize: 15,
@@ -398,6 +409,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
+                if (showApple) ...[
                 const SizedBox(height: 16),
 
                 // Apple Button (Coming Soon)
@@ -440,6 +452,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
+                ],
 
                 const SizedBox(height: 24),
 

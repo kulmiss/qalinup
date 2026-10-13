@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../Utils/constants.dart';
 
 class AppearanceBottomSheet extends StatefulWidget {
@@ -51,7 +52,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: Column(

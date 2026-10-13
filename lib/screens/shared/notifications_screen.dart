@@ -9,6 +9,7 @@ import '../../services/notification_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../Utils/app_errors.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -95,7 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
     } catch (e) {
       AppLogger.e('Notifications load failed: $e', tag: _tag);
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -133,7 +134,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       isScrollControlled: true,
       backgroundColor: theme.cardTheme.color ?? theme.colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) {
         var oldest = _oldestFirst;
@@ -378,7 +379,7 @@ class _NotificationTile extends StatelessWidget {
     if (n.isSystem) {
       final description = n.subtitle;
       // Gold for badges, brand blue for reminders.
-      final ring = n.isReminder ? scheme.primary : const Color(0xFFFFC83D);
+      final ring = n.isReminder ? scheme.primary : const Color(0xFFFFCD1F);
 
       return Material(
         color: n.read

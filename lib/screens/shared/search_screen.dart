@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../services/config_service.dart';
-
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../models/post.dart';
@@ -11,12 +10,13 @@ import '../../models/study_set.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/config_service.dart';
 import '../../services/topic_service.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/live_course_banner.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
-import '../../widgets/ad_widgets.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -186,7 +186,7 @@ class _SearchScreenState extends State<SearchScreen> {
     } catch (e) {
       AppLogger.e('Search "$q" failed: $e', tag: _tag);
       if (!mounted || id != _requestId) return;
-      setState(() => _error = e.toString());
+      setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted && id == _requestId) setState(() => _loading = false);
     }
@@ -237,6 +237,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   // Back button
                   IconButton(
+  tooltip: 'Back',
                     icon: const Icon(Icons.arrow_back_ios_new_rounded),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -281,6 +282,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                           if (_searchController.text.isNotEmpty)
                             IconButton(
+  tooltip: 'Clear search',
                               icon: const Icon(Icons.clear_rounded, size: 20),
                               onPressed: () {
                                 _searchController.clear();
@@ -483,7 +485,11 @@ class _SearchScreenState extends State<SearchScreen> {
 
     final showAll = _type == 'all';
 
-    return ListView(
+    // Pull down to search again (fresh results).
+    return RefreshIndicator(
+      onRefresh: _search,
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
@@ -523,7 +529,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             height: 40,
                             decoration: BoxDecoration(
                               color: accent.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(Icons.tag_rounded, color: accent),
                           ),
@@ -628,6 +634,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
         ],
       ],
+      ),
     );
   }
 

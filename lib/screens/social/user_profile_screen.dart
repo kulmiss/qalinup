@@ -14,6 +14,8 @@ import '../../services/api_service.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../Utils/app_toast.dart';
+import '../../Utils/app_errors.dart';
 
 /// Quizlet-style public profile: flat header, underline tabs,
 /// name fades into the app bar, share + menu actions.
@@ -130,25 +132,18 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       setState(() {
         if (_postsCount != null && _postsCount! > 0) _postsCount = _postsCount! - 1;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Post deleted')));
+      AppToast.success(context, 'Post deleted');
     } catch (e) {
       AppLogger.e('Delete post ${post.id} failed: $e', tag: 'UserProfileScreen');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Couldn't delete: $e")));
+      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
     }
   }
 
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _profileLink));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profile link copied'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppToast.success(context, 'Profile link copied');
   }
 
   /// Share sheet with a short message + the profile link.
@@ -237,7 +232,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
             ),
             onSelected: (v) {
               if (v == 'copy') _copyLink();
@@ -393,7 +388,7 @@ class _Header extends StatelessWidget {
                             height: 22,
                             decoration: BoxDecoration(
                               color: border,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           )
                         : NameWithTick(
@@ -501,7 +496,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: card,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border, width: 2),
       ),
       child: Column(
@@ -663,7 +658,7 @@ class _UserListState<T> extends State<_UserList<T>>
         'Loading ${widget.endpoint} failed: $e',
         tag: 'UserProfileScreen',
       );
-      if (mounted && _items.isEmpty) setState(() => _error = e.toString());
+      if (mounted && _items.isEmpty) setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../Utils/app_errors.dart';
 import '../Utils/app_toast.dart';
 import '../services/api_service.dart';
 
@@ -35,7 +36,7 @@ class AvatarPickerSheet extends StatefulWidget {
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (_) => AvatarPickerSheet(
       bottomInset: MediaQuery.viewPaddingOf(context).bottom,
@@ -115,10 +116,10 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      AppToast.info(
+      AppToast.error(
         context,
         "Couldn't update your picture",
-        description: e.toString().replaceFirst('Exception: ', ''),
+        description: AppErrors.friendly(e),
       );
     }
   }
@@ -216,7 +217,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                 onPressed: _picked == null || _saving ? null : _save,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 child: _saving

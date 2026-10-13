@@ -19,6 +19,9 @@ import '../../widgets/flip_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../Utils/app_toast.dart';
+import '../../Utils/app_errors.dart';
+import '../../widgets/one_time_hint.dart';
 
 export '../../widgets/study_set_widgets.dart' show showCardPreview;
 
@@ -160,7 +163,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       }
     } catch (e) {
       AppLogger.e('Cards load failed for set ${widget.set.id}: $e', tag: _tag);
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -183,19 +186,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     if (!mounted) return;
     if (!ok) setState(() => _saved = !next);
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            !ok
-                ? "Couldn't update. Try again."
-                : next
-                ? 'Saved to your library'
-                : 'Removed from saved',
-          ),
-        ),
-      );
+    if (!ok) {
+      AppToast.error(context, "Couldn't update. Try again.");
+    } else {
+      AppToast.success(context, next ? 'Saved to your library' : 'Removed from saved');
+    }
   }
 
   void _report() {
@@ -228,8 +223,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       AppLogger.e('Share failed for set ${set.id}: $e', tag: _tag);
       await Clipboard.setData(ClipboardData(text: _shareUrl));
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Link copied')));
+      AppToast.success(context, 'Link copied');
     }
   }
 
@@ -252,9 +246,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final ok = await BookmarkService.set(cardId, star);
     if (!ok && mounted) {
       setState(() => star ? _starred.remove(cardId) : _starred.add(cardId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't save. Try again.")),
-      );
+      AppToast.error(context, "Couldn't save. Try again.");
     }
   }
 
@@ -342,9 +334,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _memory() {
     if (_cards.length < 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Memory needs at least 3 cards')),
-      );
+      AppToast.warning(context, 'Memory needs at least 3 cards');
       return;
     }
     AppLogger.i('Memory for set ${widget.set.id}', _tag);
@@ -415,6 +405,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             ),
             const SizedBox(height: 10),
             IconButton.filledTonal(
+  tooltip: 'Close',
               onPressed: () => Navigator.pop(ctx),
               icon: const Icon(Icons.close_rounded),
             ),
@@ -424,8 +415,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     );
   }
 
-  void _needMore(String mode) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text('$mode needs at least 2 cards')));
+  void _needMore(String mode) => AppToast.warning(context, '$mode needs at least 2 cards');
 
   void _applyResults(Map<int, bool> results) {
     if (results.isEmpty) return;
@@ -518,9 +508,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     if (done) {
       setState(() => _status = {});
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't reset. Try again.")),
-      );
+      AppToast.error(context, "Couldn't reset. Try again.");
     }
   }
 
@@ -611,9 +599,23 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-                      child: ModeGroup(
-                        enabled: _cards.isNotEmpty,
-                        modes: _modes(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // First-time tip, pointing at the study modes.
+                          OneTimeHint(
+                            id: 'study_modes',
+                            message:
+                                'Pick a way to learn: flip cards, take a test or play a game',
+                            verticalOffset: 6,
+                            delay: const Duration(milliseconds: 900),
+                            child: const SizedBox(height: 1),
+                          ),
+                          ModeGroup(
+                            enabled: _cards.isNotEmpty,
+                            modes: _modes(),
+                          ),
+                        ],
                       ),
                     ),
                     if (!_loading && _cards.isNotEmpty)
@@ -803,7 +805,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       tooltip: 'Sort cards',
       initialValue: _alphabetic,
       position: PopupMenuPosition.under,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       onSelected: (v) {
         AppLogger.i('Cards sorted ${v ? "A–Z" : "original"}', _tag);
         setState(() => _alphabetic = v);
@@ -861,7 +863,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                 color: theme.colorScheme.surfaceContainerHighest.withValues(
                   alpha: 0.4,
                 ),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: TabBar(
                 controller: _cardsTabController,

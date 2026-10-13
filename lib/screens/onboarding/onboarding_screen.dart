@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/user_provider.dart';
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/constants.dart';
+import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/config_service.dart';
-import '../../Utils/constants.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -184,7 +185,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      AppToast.info(context, "Couldn't save", description: e.toString());
+      AppToast.error(context, "Couldn't save", description: AppErrors.friendly(e));
     }
   }
 
@@ -222,6 +223,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       opacity: canGoBack ? 1 : 0,
                       duration: const Duration(milliseconds: 200),
                       child: IconButton(
+  tooltip: 'Back',
                         onPressed: canGoBack && !_saving
                             ? () => _go(_index - 1)
                             : null,
@@ -306,7 +308,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         foregroundColor: Colors.white,
                         disabledForegroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: _saving
@@ -595,7 +597,7 @@ class _FeatureRow extends StatelessWidget {
               color: isDark
                   ? Colors.white.withValues(alpha: 0.06)
                   : _accent.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Text(emoji, style: const TextStyle(fontSize: 22)),
           ),
@@ -735,7 +737,7 @@ class _OptionCard extends StatelessWidget {
                 : (isDark
                       ? Colors.white.withValues(alpha: 0.04)
                       : Colors.black.withValues(alpha: 0.025)),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected
                   ? _accent
@@ -758,7 +760,7 @@ class _OptionCard extends StatelessWidget {
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.06)
                         : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
                     option.emoji,

@@ -20,7 +20,7 @@ class AppTheme {
       onSecondary: Colors.white,
 
       surface: const Color(0xFFF7F8FA),
-      onSurface: const Color(0xFF1C1C1C),
+      onSurface: const Color(0xFF282E3E),
 
       surfaceContainerLowest: const Color(0xFFFFFFFF),
       surfaceContainerLow: const Color(0xFFF2F4F7),
@@ -76,7 +76,7 @@ class AppTheme {
         color: const Color(0xFFFFFFFF), // light cards
         shadowColor: Colors.black.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(
             color: Colors.black.withValues(alpha: 0.04),
             width: 1,
@@ -88,7 +88,7 @@ class AppTheme {
         backgroundColor: Color(0xFFF7F8FA),
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
 
@@ -112,7 +112,7 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
@@ -128,7 +128,7 @@ class AppTheme {
           shadowColor: appAccent.withValues(alpha: 0.3),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
@@ -142,7 +142,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           side: BorderSide(color: colorScheme.outlineVariant),
           textStyle: const TextStyle(
@@ -184,30 +184,46 @@ class AppTheme {
         space: 1,
       ),
 
+      // --- SNACKBARS (match the app's toasts) ---
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF282E3E),
+        elevation: 0,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Hurme',
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        actionTextColor: const Color(0xFF8C9BFF),
+      ),
+
       // --- TYPOGRAPHY ---
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
           fontFamily: 'Hurme',
           fontWeight: FontWeight.bold,
-          color: Color(0xFF111827),
+          color: Color(0xFF282E3E),
         ),
         headlineMedium: TextStyle(
           fontFamily: 'Hurme',
           fontWeight: FontWeight.bold,
-          color: Color(0xFF111827),
+          color: Color(0xFF282E3E),
         ),
         titleLarge: TextStyle(
           fontFamily: 'Hurme',
           fontWeight: FontWeight.w700,
-          color: Color(0xFF111827),
+          color: Color(0xFF282E3E),
         ),
         titleMedium: TextStyle(
           fontFamily: 'Hurme',
           fontWeight: FontWeight.w600,
-          color: Color(0xFF1F2937),
+          color: Color(0xFF282E3E),
         ),
-        bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFF1F2937)),
-        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFF4B5563)),
+        bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFF282E3E)),
+        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFF586380)),
       ),
     );
   }
@@ -286,7 +302,7 @@ class AppTheme {
         shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFF2E3756), width: 1),
+          side: const BorderSide(color: Color(0xFF2E3856), width: 1),
         ),
       ),
 
@@ -396,6 +412,22 @@ class AppTheme {
         space: 1,
       ),
 
+      // --- SNACKBARS (match the app's toasts) ---
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF2E3856),
+        elevation: 0,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Hurme',
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        actionTextColor: const Color(0xFF8C9BFF),
+      ),
+
       // --- TYPOGRAPHY ---
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
@@ -419,7 +451,7 @@ class AppTheme {
           color: Color(0xFFF9FAFB),
         ),
         bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFFE2E8F0)),
-        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFF94A3B8)),
+        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFFB6BAD4)),
       ),
     );
   }

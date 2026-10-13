@@ -59,7 +59,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: (isDarkMode ? Colors.white : brandColor).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         Icons.tune_rounded,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/app_toast.dart';
 import '../models/sponsored_ad.dart';
 import '../services/api_service.dart';
 import '../services/deep_link_service.dart';
@@ -48,8 +49,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
     if (uri == null ||
         !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Couldn't open link")));
+      AppToast.error(context, "Couldn't open link");
     }
   }
 
@@ -66,19 +66,19 @@ class _SponsoredCardState extends State<SponsoredCard> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: card,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: _accent.withValues(alpha: 0.10),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _open,

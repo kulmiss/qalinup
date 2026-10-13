@@ -23,7 +23,7 @@ class Utils {
       buffer.write(hex.replaceFirst('#', ''));
       return Color(int.parse(buffer.toString(), radix: 16));
     } catch (e) {
-      return const Color(0xFF3B82F6);
+      return const Color(0xFF4255FF);
     }
   }
 
@@ -105,7 +105,7 @@ class Utils {
       child: Dialog(
         // Use theme's surface color instead of hardcoded background
         backgroundColor: colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: SingleChildScrollView(

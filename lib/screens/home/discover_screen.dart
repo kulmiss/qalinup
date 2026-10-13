@@ -25,6 +25,8 @@ import '../../widgets/home_quick_quiz_card.dart';
 import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
+import '../../Utils/app_toast.dart';
+import '../../Utils/app_errors.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -640,7 +642,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       if (refresh && _items.isNotEmpty) {
         _snack("Couldn't refresh. Try again.");
       } else {
-        setState(() => _error = e.toString());
+        setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
       if (mounted && gen == _gen && !refresh) {
@@ -714,7 +716,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    AppToast.error(context, text);
   }
 
 
@@ -856,13 +858,40 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             // Kept alive so it doesn't reload while scrolling.
             return _KeepAlive(key: key, child: const NativeAdCard());
           }
+          final item = block as FeedItem;
+          final card = _feedCard(item, isFirstFeed: i == 1);
+          // A clear way into the full posts feed, above the first post.
+          final showPostsTitle = ConfigService.postsEnabled &&
+              item.type == 'post' &&
+              item.key == _firstPostKey;
           return KeyedSubtree(
             key: key,
-            child: _feedCard(block as FeedItem, isFirstFeed: i == 1),
+            child: showPostsTitle
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SectionTitle(
+                        'From the community',
+                        c,
+                        actionLabel: 'See all',
+                        onAction: _openPostsFeed,
+                      ),
+                      card,
+                    ],
+                  )
+                : card,
           );
         },
       ),
     );
+  }
+
+  /// Key of the first post in the feed (where "From the community" goes).
+  Object? get _firstPostKey {
+    for (final it in _items) {
+      if (it.type == 'post') return it.key;
+    }
+    return null;
   }
 
   Widget _adCard(SponsoredAd ad) {
@@ -1192,7 +1221,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 side: const BorderSide(color: _accent, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               icon: const Icon(Icons.dynamic_feed_rounded),
@@ -1429,7 +1458,7 @@ class _StartHereCard extends StatelessWidget {
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       icon: const Icon(Icons.add_rounded, size: 22),
@@ -1454,7 +1483,7 @@ class _StartHereCard extends StatelessWidget {
                           foregroundColor: _accent,
                           side: BorderSide(color: c.border, width: 1.5),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         icon: const Icon(Icons.explore_rounded, size: 20),
@@ -1628,7 +1657,7 @@ class _JumpBackTile extends StatelessWidget {
                         backgroundColor: _accent,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
@@ -1769,7 +1798,7 @@ class _TileShell extends StatelessWidget {
           color: c.card,
           borderRadius: radius,
           border: dark
-              ? Border.all(color: const Color(0xFF2E3756), width: 1.2)
+              ? Border.all(color: const Color(0xFF2E3856), width: 1.2)
               : null,
           boxShadow: dark
               ? null
@@ -1817,7 +1846,7 @@ class _QuizletSetTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     // Light: pale tiles; dark: slate tiles (like Quizlet).
-    final iconTile = dark ? const Color(0xFF2E3756) : const Color(0xFFE6F6FD);
+    final iconTile = dark ? const Color(0xFF2E3856) : const Color(0xFFE6F6FD);
     const iconColor = Color(0xFF29B6F6);
     final pillBg = dark ? const Color(0xFF586380) : const Color(0xFFE8EBFF);
     final pillText = dark ? Colors.white : const Color(0xFF282E3E);
@@ -1842,7 +1871,7 @@ class _QuizletSetTile extends StatelessWidget {
                   height: 46,
                   decoration: BoxDecoration(
                     color: iconTile,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.style_outlined,
@@ -1938,7 +1967,7 @@ class _QuizletSetTile extends StatelessWidget {
                       size: 20,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     onSelected: (v) {
                       if (v == 'open') onTap();

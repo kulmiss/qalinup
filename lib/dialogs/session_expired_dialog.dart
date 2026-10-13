@@ -49,7 +49,7 @@ class SessionExpiredDialog extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Material(
-            color: isDark ? const Color(0xFF1A1D33) : Colors.white,
+            color: isDark ? const Color(0xFF191C32) : Colors.white,
             borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(

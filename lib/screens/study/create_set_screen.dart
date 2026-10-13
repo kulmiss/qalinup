@@ -19,6 +19,8 @@ import '../../services/api_service.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/topic_picker.dart';
+import '../../Utils/app_toast.dart';
+import '../../Utils/app_errors.dart';
 
 /// Returned via Navigator.pop when a set was deleted from the editor.
 class SetDeleted {
@@ -211,12 +213,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     } catch (e) {
       AppLogger.e('Loading cards for set $id failed: $e', tag: _tag);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Couldn't load the cards: $e"),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppToast.error(context, "Couldn't load the cards", description: AppErrors.friendly(e));
       Navigator.pop(context);
     }
   }
@@ -451,9 +448,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
   void _removeCard(int index) {
     if (_cards.length <= 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A set must have at least 2 flashcards.')),
-      );
+      AppToast.warning(context, 'A set needs at least 2 flashcards');
       return;
     }
 
@@ -562,14 +557,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         card.localImage = null;
         card.uploading = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e is ApiException ? e.message : "Couldn't upload the image",
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppToast.error(context, "Couldn't upload the image", description: AppErrors.friendly(e));
     }
   }
 
@@ -601,11 +589,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   Future<void> _saveSet() async {
     if (_loadingCards) return;
     if (_uploading) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Wait for the images to finish uploading'),
-        ),
-      );
+      AppToast.warning(context, 'Images are still uploading', description: 'Wait a moment, then save again.');
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -623,9 +607,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }).toList();
 
     if (flashcards.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A set must have at least 2 flashcards.')),
-      );
+      AppToast.warning(context, 'A set needs at least 2 flashcards');
       return;
     }
 
@@ -678,16 +660,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       if (!mounted) return;
       Navigator.pop(context); // close loading
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEdit
-                ? 'Study set "${saved.title}" updated'
-                : 'Study set "${saved.title}" created successfully!',
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
+      AppToast.success(context, _isEdit ? 'Set updated' : 'Set created', description: saved.title);
 
       Navigator.pop(context, saved); // go back with the saved set
     } on ApiException catch (e) {
@@ -695,24 +668,13 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       if (!mounted) return;
       Navigator.pop(context); // close loading
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 5),
-        ),
-      );
+      AppToast.error(context, "Couldn't save the set", description: AppErrors.friendly(e));
     } catch (e) {
       AppLogger.e('Save set failed: $e', tag: _tag);
       if (!mounted) return;
       Navigator.pop(context);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Something went wrong: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppToast.error(context, "Couldn't save the set", description: AppErrors.friendly(e));
     }
   }
 
@@ -795,12 +757,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       AppLogger.e('Delete set $id failed: $e', tag: _tag);
       if (!mounted) return;
       Navigator.pop(context); // close loading
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Couldn't delete: $e"),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
     }
   }
 
@@ -1056,6 +1013,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                   VisualDensity.compact,
                                             ),
                                             IconButton(
+  tooltip: 'Delete card',
                                               icon: const Icon(
                                                 Icons.delete_outline,
                                                 color: Colors.redAccent,

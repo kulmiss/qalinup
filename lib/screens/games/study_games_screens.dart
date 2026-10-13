@@ -1,19 +1,21 @@
-import '../../Utils/app_routes.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../Utils/app_routes.dart';
+import '../../dialogs/quit_game_dialog.dart';
 import '../../models/study_set.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/one_time_hint.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'test_options_screen.dart';
-import '../../widgets/ad_widgets.dart';
 
 // Files that imported these from here keep working.
 export 'test_options_screen.dart' show QType, TestSettings;
 
-const _wrongRed = Color(0xFFE5484D);
+const _wrongRed = Color(0xFFFF4D67);
 
 // =====================================================================
 // Test: multiple choice, true/false and written questions.
@@ -239,17 +241,29 @@ class _TestScreenState extends State<TestScreen> {
     final theme = Theme.of(context);
     final bg = theme.scaffoldBackgroundColor;
 
-    return Scaffold(
+    return PopScope(
+      // Mid-game back asks before leaving.
+      canPop: !((_i > 0 || _answered) && !_done),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await confirmQuitGame(context);
+        if (leave && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       // Banner on the results only, never while playing.
       bottomNavigationBar: _done ? const BannerAdBox() : null,
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: Text(
-          _done ? 'Results' : 'Test',
-          maxLines: 1,
-          style: const TextStyle(fontWeight: FontWeight.w800),
+        title: OneTimeHint(
+          id: 'game_test',
+          message: "Pick the right answer for each question. You'll see your score at the end.",
+          child: Text(
+            _done ? 'Results' : 'Test',
+            maxLines: 1,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
         trailing: [
           if (!_done)
@@ -270,7 +284,7 @@ class _TestScreenState extends State<TestScreen> {
         ],
       ),
       body: SafeArea(child: _done ? _result(theme) : _question(theme)),
-    );
+    ));
   }
 
   Widget _question(ThemeData theme) {
@@ -299,7 +313,7 @@ class _TestScreenState extends State<TestScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   child: TweenAnimationBuilder<double>(
                     tween: Tween(end: (_i + (_answered ? 1 : 0)) / _qs.length),
                     duration: const Duration(milliseconds: 400),
@@ -411,7 +425,7 @@ class _TestScreenState extends State<TestScreen> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: theme.colorScheme.primary.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: theme.colorScheme.primary.withValues(alpha: 0.25),
             width: 1.5,
@@ -516,7 +530,7 @@ class _TestScreenState extends State<TestScreen> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(120, 48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               child: const Text(
@@ -651,7 +665,7 @@ class _TestScreenState extends State<TestScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
                       color: cardColorOf(theme),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: border),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -733,7 +747,7 @@ class _AnswerReveal extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: masteredGreen.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: masteredGreen, width: 2),
       ),
       child: Column(
@@ -781,7 +795,7 @@ class _TermCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderOf(theme), width: 1.5),
         boxShadow: [
           BoxShadow(
@@ -869,7 +883,7 @@ class _FeedbackBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         children: [
@@ -1141,7 +1155,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [

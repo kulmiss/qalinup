@@ -57,9 +57,9 @@ class Constants {
   static String appleStoreLink = "https://apps.apple.com/app/id123456789";
 
   // ------ 6. DESIGN & THEME ------
-  static Color appAccent = Color(0xFF3B82F6);
-  static const Color aiColor = Color(0xFF3B82F6);
-  static const Color isSelected = Color(0xFF2196F3);
+  static Color appAccent = Color(0xFF4255FF);
+  static const Color aiColor = Color(0xFF4255FF);
+  static const Color isSelected = Color(0xFF4255FF);
   static const Color premiumColor = Color(0xC3FFA807);
 
   // ------ 7. QUIZ & APP BEHAVIOR ------

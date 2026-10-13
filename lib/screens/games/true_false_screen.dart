@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../dialogs/quit_game_dialog.dart';
+import '../../widgets/one_time_hint.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _green = Color(0xFF18AE79);
@@ -128,11 +130,23 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
     final theme = Theme.of(context);
     final text = theme.colorScheme.onSurface;
 
-    return Scaffold(
+    return PopScope(
+      // Mid-game back asks before leaving.
+      canPop: !(_index > 0 && !_done),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await confirmQuitGame(context);
+        if (leave && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       // Banner on the results only, never while playing.
       bottomNavigationBar: _done ? const BannerAdBox() : null,
       appBar: AppBar(
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: OneTimeHint(
+          id: 'game_true_false',
+          message: 'Does the definition match the term? Tap True or False.',
+          child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
         actions: [
           if (!_done)
             Padding(
@@ -152,7 +166,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
           child: _done ? _summary(theme) : _question(theme),
         ),
       ),
-    );
+    ));
   }
 
   // ------------------------------------------------------------ question
@@ -186,7 +200,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
               color: tone?.withValues(alpha: 0.12) ?? card,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: tone ?? border, width: 2),
             ),
             child: LayoutBuilder(
@@ -360,7 +374,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: const Text(

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/user_provider.dart';
 import '../../Utils/app_confetti.dart';
 import '../../Utils/constants.dart';
+import '../../providers/user_provider.dart';
 
 /// Shown right after a successful Plus payment: confetti, a big thank-you,
 /// what's now unlocked and until when. "Start learning" goes back to the app.
@@ -314,7 +314,7 @@ class _PerkRow extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF22C55E), size: 22),
+          const Icon(Icons.check_circle_rounded, color: Color(0xFF18AE79), size: 22),
         ],
       ),
     );

@@ -164,6 +164,7 @@ class _Category {
     'friday_sessions': _Category('Fridays', Color(0xFF009688)),
     'account_age_days': _Category('Membership', Color(0xFF9C27B0)),
     'largest_set': _Category('Specials', Color(0xFF795548)),
+    'plus_subscriptions': _Category('Plus', Color(0xFFFFCD1F)),
   };
 
   static const order = [
@@ -185,6 +186,7 @@ class _Category {
     'early_sessions',
     'friday_sessions',
     'account_age_days',
+    'plus_subscriptions',
     'largest_set',
   ];
 
@@ -1152,7 +1154,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
     isScrollControlled: true,
     backgroundColor: _Q.card(context),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (ctx) {
       final text = _Q.text(ctx);

@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../services/config_service.dart';
-
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../models/feed_item.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/config_service.dart';
 import '../../services/topic_service.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
-import '../../widgets/ad_widgets.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
 /// everything tagged with it: posts AND flashcard sets.
@@ -116,11 +117,9 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       AppLogger.e('Posts feed load failed: $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't refresh. Try again.")),
-        );
+        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
       } else {
-        setState(() => _error = e.toString());
+        setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
       if (mounted && id == _requestId && !refresh) {
@@ -172,9 +171,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     // Your own posts aren't in this feed (it's other people's), so just
     // confirm it went out.
     if (post != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Posted! Find it in your library.')),
-      );
+      AppToast.success(context, 'Posted!', description: 'Find it in your library.');
     }
   }
 

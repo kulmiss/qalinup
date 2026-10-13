@@ -17,10 +17,10 @@ class AppToast {
   static const Duration _defaultDuration = Duration(seconds: 3);
 
   // Brand accents — keep in sync with the PVP gradient.
-  static const Color _errorColor = Color(0xFFFF3366);
-  static const Color _successColor = Color(0xFF00E676);
+  static const Color _errorColor = Color(0xFFFF4D67);
+  static const Color _successColor = Color(0xFF18AE79);
   static const Color _warningColor = Color(0xFFFFB300);
-  static const Color _infoColor = Color(0xFF8E2DE2);
+  static const Color _infoColor = Color(0xFF4255FF);
 
   /// Core entry point. The named helpers below are thin wrappers over this.
   static ToastificationItem? show(
@@ -277,7 +277,7 @@ class _ToastCard extends StatelessWidget {
       height: 40,
       width: 40,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

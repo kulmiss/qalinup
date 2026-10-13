@@ -299,7 +299,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: card,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: border),
             ),
             child: Row(

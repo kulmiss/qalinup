@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_toast.dart';
 import '../../models/post.dart';
 import '../../models/topic.dart';
 import '../../services/api_service.dart';
@@ -234,9 +236,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // ---------------- Photos ----------------
 
   void _limitReached() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('You can add up to $_maxImages photos.')),
-    );
+    AppToast.warning(context, 'You can add up to $_maxImages photos.');
   }
 
   Future<void> _pickFromGallery() async {
@@ -274,9 +274,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       AppLogger.e('Gallery pick failed: $e', tag: _tag);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Couldn't open the gallery: $e")));
+      AppToast.error(context, "Couldn't open the gallery", description: AppErrors.friendly(e));
     }
   }
 
@@ -297,9 +295,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       AppLogger.e('Camera failed: $e', tag: _tag);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Couldn't open the camera: $e")));
+      AppToast.error(context, "Couldn't open the camera", description: AppErrors.friendly(e));
     }
   }
 
@@ -366,8 +362,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       );
       if (!mounted) return;
       setState(() => _posting = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.toString())));
+      AppToast.error(context, "Couldn't save your post", description: AppErrors.friendly(e));
     }
   }
 

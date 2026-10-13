@@ -8,6 +8,7 @@ import '../services/card_progress_service.dart';
 import 'flip_card.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
+import '../Utils/app_toast.dart';
 
 // ===================== card_group =====================
 
@@ -111,7 +112,7 @@ class PageDots extends StatelessWidget {
             height: 6,
             decoration: BoxDecoration(
               color: i == index ? color : color.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
       ],
@@ -346,7 +347,7 @@ class _ModeRow extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(mode.icon, color: accent, size: 22),
                     ),
@@ -409,7 +410,7 @@ class _ModeRow extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: starGold.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               mode.badge!,
@@ -431,7 +432,7 @@ class _ModeRow extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: (locked ? starGold : masteredGreen)
                                   .withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               locked ? 'PLUS' : 'PLAYED',
@@ -513,8 +514,7 @@ class TermTile extends StatelessWidget {
           Clipboard.setData(
             ClipboardData(text: '${card.term} — ${card.definition}'),
           );
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Card copied')));
+          AppToast.success(context, 'Card copied');
         },
         child: Container(
           width: double.infinity,
@@ -692,7 +692,7 @@ class ProgressCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderOf(theme)),
       ),
       child: Column(
@@ -812,7 +812,7 @@ class ProgressRow extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
         child: Row(
@@ -923,6 +923,7 @@ void showCardPreview(BuildContext context, Flashcard card) {
           ),
           const SizedBox(height: 14),
           IconButton.filledTonal(
+  tooltip: 'Close',
             onPressed: () => Navigator.pop(ctx),
             icon: const Icon(Icons.close_rounded),
           ),

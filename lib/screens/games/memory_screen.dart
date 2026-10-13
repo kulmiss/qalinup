@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../dialogs/quit_game_dialog.dart';
+import '../../widgets/one_time_hint.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -168,11 +170,23 @@ class _MemoryScreenState extends State<MemoryScreen> {
   Widget build(BuildContext context) {
     // Reached the end at least once: counts as a finished game.
     if (_done) _completedOnce = true;
-    return Scaffold(
+    return PopScope(
+      // Mid-game back asks before leaving.
+      canPop: !(_moves > 0 && !_done),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await confirmQuitGame(context);
+        if (leave && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       // Banner on the results only, never while playing.
       bottomNavigationBar: _done ? const BannerAdBox() : null,
       appBar: AppBar(
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: OneTimeHint(
+          id: 'game_memory',
+          message: 'Flip two cards at a time. Find each term and its matching definition.',
+          child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
       ),
       body: SafeArea(
         child: Padding(
@@ -180,7 +194,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
           child: _done ? _summary(context) : _board(context),
         ),
       ),
-    );
+    ));
   }
 
   // ------------------------------------------------------------ board
@@ -365,7 +379,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: const Text(

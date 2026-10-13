@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../services/config_service.dart';
-
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
+import '../../services/config_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
 import 'create_set_screen.dart';
@@ -329,11 +330,9 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       AppLogger.e('Recent sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _items.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't refresh. Try again.")),
-        );
+        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
       } else {
-        setState(() => _error = e.toString());
+        setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
       if (mounted && !refresh) setState(() => _loading = false);
@@ -496,11 +495,9 @@ class _StudySetsTabState extends State<_StudySetsTab>
       AppLogger.e('Study sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _sets.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't refresh. Try again.")),
-        );
+        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
       } else {
-        setState(() => _error = e.toString());
+        setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
       if (mounted && !refresh) setState(() => _loading = false);
@@ -558,14 +555,12 @@ class _StudySetsTabState extends State<_StudySetsTab>
       await ApiService().delete('study-sets/${set.id}', requireAuth: true);
       AppLogger.i('Set ${set.id} deleted', _tag);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Study set deleted')));
+      AppToast.success(context, 'Study set deleted');
     } catch (e) {
       AppLogger.e('Delete set ${set.id} failed: $e', tag: _tag);
       if (!mounted) return;
       setState(() => _sets = [..._sets]..insert(index, set));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Couldn't delete: $e")));
+      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
     }
   }
 
@@ -733,11 +728,9 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       AppLogger.e('Saved sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _sets.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't refresh. Try again.")),
-        );
+        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
       } else {
-        setState(() => _error = e.toString());
+        setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
       if (mounted && !refresh) setState(() => _loading = false);
@@ -888,11 +881,9 @@ class _PostsTabState extends State<_PostsTab>
       AppLogger.e('Posts load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _posts.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't refresh. Try again.")),
-        );
+        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
       } else {
-        setState(() => _error = e.toString());
+        setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
       if (mounted && !refresh) setState(() => _loading = false);
@@ -954,14 +945,12 @@ class _PostsTabState extends State<_PostsTab>
       await ApiService().delete('posts/${post.id}', requireAuth: true);
       AppLogger.i('Post ${post.id} deleted', _tag);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Post deleted')));
+      AppToast.success(context, 'Post deleted');
     } catch (e) {
       AppLogger.e('Delete post ${post.id} failed: $e', tag: _tag);
       if (!mounted) return;
       setState(() => _posts = [..._posts]..insert(index, post));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Couldn't delete: $e")));
+      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
     }
   }
 
@@ -1109,6 +1098,7 @@ class _ComposerPrompt extends StatelessWidget {
                 ),
               ),
               IconButton(
+  tooltip: 'Add image',
                 onPressed: onTap,
                 icon: Icon(Icons.image_outlined, color: p.accent),
               ),
@@ -1139,11 +1129,11 @@ class _SearchField extends StatelessWidget {
         filled: false,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: p.subtext, width: 2.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: p.accent, width: 3),
         ),
       ),
@@ -1172,7 +1162,7 @@ class _FilterDropdown extends StatelessWidget {
       initialValue: value,
       onSelected: onChanged,
       color: p.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       position: PopupMenuPosition.under,
       itemBuilder: (_) => [
         for (final e in _options.entries)
@@ -1289,7 +1279,7 @@ class _StudySetCard extends StatelessWidget {
                   color: grey
                       ? p.subtext.withValues(alpha: 0.12)
                       : p.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.style_outlined,

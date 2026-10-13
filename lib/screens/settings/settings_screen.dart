@@ -8,12 +8,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../providers/user_provider.dart';
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../dialogs/appearance_bottom_sheet.dart';
 import '../../dialogs/logout_dialog.dart';
 import '../../main.dart';
+import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -253,10 +254,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // =====================================================================
   // UI
   // =====================================================================
-  static const _blue = Color(0xFF3B82F6);
-  static const _green = Color(0xFF22C55E);
-  static const _orange = Color(0xFFF97316);
-  static const _gold = Color(0xFFE0A800);
+  static const _blue = Color(0xFF4255FF);
+  static const _green = Color(0xFF18AE79);
+  static const _orange = Color(0xFFFF8A00);
+  static const _gold = Color(0xFFFFB300);
   static const _purple = Color(0xFF8B5CF6);
   static const _pink = Color(0xFFEC4899);
   static const _teal = Color(0xFF14B8A6);
@@ -428,7 +429,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   disabledForegroundColor:
                       Colors.redAccent.withValues(alpha: 0.5),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 icon: _loggingOut
@@ -506,7 +507,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: isDarkMode
             ? Colors.white.withValues(alpha: 0.04)
             : Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDarkMode
               ? Colors.white.withValues(alpha: 0.08)
@@ -619,7 +620,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     return AlertDialog(
       // Scrolls instead of overflowing when the keyboard opens.
       scrollable: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       icon: const Icon(
         Icons.warning_amber_rounded,
         color: Colors.redAccent,
@@ -732,7 +733,7 @@ class _OnceSheetLayout extends StatelessWidget {
                 onPressed: saving ? null : onSave,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 child: saving
@@ -769,7 +770,7 @@ class _EditNameSheet extends StatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => const _EditNameSheet(),
     );
@@ -830,7 +831,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = AppErrors.friendly(e);
       });
     }
   }
@@ -863,7 +864,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
         decoration: InputDecoration(
           labelText: 'Name',
           errorText: _error,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
     );
@@ -879,7 +880,7 @@ class _EditPhoneSheet extends StatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => const _EditPhoneSheet(),
     );
@@ -945,7 +946,7 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = AppErrors.friendly(e);
       });
     }
   }
@@ -986,7 +987,7 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
           hintText: '61xxxxxxx',
           prefixText: '+252 ',
           errorText: _error,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
     );

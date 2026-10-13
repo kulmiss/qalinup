@@ -271,7 +271,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
         boxShadow: [
           BoxShadow(
@@ -450,7 +450,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                       backgroundColor: c.accent,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                     ),
                     child: const Text(
@@ -648,7 +648,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
               backgroundColor: c.accent,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: const Text(

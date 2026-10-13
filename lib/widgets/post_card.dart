@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
-export 'plus_tick.dart';
-
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
+import '../Utils/app_toast.dart';
 import '../Utils/constants.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
@@ -14,6 +13,8 @@ import '../services/api_service.dart';
 import 'plus_tick.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
+
+export 'plus_tick.dart';
 
 // ngrok serves an HTML warning page without this header.
 const _imgHeaders = {'ngrok-skip-browser-warning': 'true'};
@@ -139,6 +140,7 @@ class _PostCardState extends State<PostCard> {
     final wasLiked = _liked;
     final wasCount = _likes;
     final nowLiked = !wasLiked;
+    HapticFeedback.lightImpact();
 
     HapticFeedback.lightImpact();
     setState(() {
@@ -174,9 +176,7 @@ class _PostCardState extends State<PostCard> {
         _liked = wasLiked;
         _likes = wasCount;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't update like. Try again.")),
-      );
+      AppToast.error(context, "Couldn't update like", description: 'Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -221,9 +221,7 @@ class _PostCardState extends State<PostCard> {
       // Fallback: at least put the link on the clipboard.
       await Clipboard.setData(ClipboardData(text: _shareUrl));
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Link copied to clipboard')));
+      AppToast.success(context, 'Link copied');
     }
   }
 
@@ -601,7 +599,7 @@ class _PostGalleryState extends State<_PostGallery> {
                           color: i == _page
                               ? Colors.white
                               : Colors.white.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                   ],
@@ -804,8 +802,7 @@ class _PostMenu extends StatelessWidget {
           case 'copy':
             Clipboard.setData(ClipboardData(text: post.body!));
             AppLogger.i('Copied text of post ${post.id}', 'PostCard');
-            ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Text copied')));
+            AppToast.success(context, 'Text copied');
         }
       },
       itemBuilder: (_) => [
@@ -1206,6 +1203,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                     color: Colors.black45,
                     shape: const CircleBorder(),
                     child: IconButton(
+  tooltip: 'Close',
                       icon: const Icon(
                         Icons.close_rounded,
                         color: Colors.white,

@@ -6,9 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../providers/user_provider.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../providers/user_provider.dart';
 import '../../services/app_review_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -156,7 +156,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
             _Section('Get help', [
               _Tile(
                 icon: Icons.help_rounded,
-                iconColor: const Color(0xFF3B82F6),
+                iconColor: const Color(0xFF4255FF),
                 title: 'Help Center',
                 subtitle: 'Answers to common questions',
                 onTap: () => _openPage('faq', 'Help Center'),
@@ -171,7 +171,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
                 ),
               _Tile(
                 icon: Icons.mail_rounded,
-                iconColor: const Color(0xFFF97316),
+                iconColor: const Color(0xFFFF8A00),
                 title: 'Email support',
                 subtitle: _supportEmail,
                 onTap: _emailSupport,
@@ -187,7 +187,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
             _Section('Spread the word', [
               _Tile(
                 icon: Icons.star_rounded,
-                iconColor: const Color(0xFFE0A800),
+                iconColor: const Color(0xFFFFB300),
                 title: 'Rate $app',
                 subtitle: 'Enjoying the app? Leave a review',
                 onTap: AppReviewService.openStore,
@@ -224,7 +224,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
               ),
               _Tile(
                 icon: Icons.verified_rounded,
-                iconColor: const Color(0xFF22C55E),
+                iconColor: const Color(0xFF18AE79),
                 title: 'App version',
                 subtitle: _versionLabel,
                 showArrow: false,
@@ -313,7 +313,7 @@ class _Section extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: isDark
                     ? Colors.white.withValues(alpha: 0.08)

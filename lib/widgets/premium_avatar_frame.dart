@@ -39,7 +39,7 @@ class PremiumAvatarFrame extends StatelessWidget {
     this.animate = false,
   });
 
-  static const _gold = Color(0xFFFFC83D);
+  static const _gold = Color(0xFFFFCD1F);
   static const _goldDeep = Color(0xFFD99A1E);
   static const _navy = Color(0xFF0A092D);
 

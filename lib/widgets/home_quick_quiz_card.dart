@@ -172,7 +172,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.section,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
         boxShadow: [
           BoxShadow(
@@ -366,7 +366,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                           backgroundColor: c.accent,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         child: Text(
@@ -487,7 +487,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
               backgroundColor: c.accent,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: const Text(

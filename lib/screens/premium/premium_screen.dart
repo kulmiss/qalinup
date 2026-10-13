@@ -806,7 +806,7 @@ class _PlanCard extends StatelessWidget {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                         ),
@@ -874,7 +874,7 @@ class _PlanCard extends StatelessWidget {
                                   Colors.white.withValues(alpha: 0.16),
                                   t,
                                 ),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 plan.note ?? '${plan.days} days access',
@@ -1050,7 +1050,7 @@ class _PhoneSheet extends StatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => _PhoneSheet(plan: plan, onHelp: onHelp),
     );
@@ -1150,10 +1150,10 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                     "This number will be linked to your account and can't be changed later.",
                 helperMaxLines: 2,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   borderSide: const BorderSide(color: _indigo, width: 2),
                 ),
               ),
@@ -1239,7 +1239,7 @@ class _PayingDialogState extends State<_PayingDialog>
     return PopScope(
       canPop: false, // stays until the payment has an answer
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
           child: Column(
@@ -1460,7 +1460,7 @@ class _PaymentResultDialog extends StatelessWidget {
     final (title, icon, color) = _style;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
         child: Column(
@@ -1533,6 +1533,7 @@ class _Hero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
+  tooltip: 'Close',
                 onPressed: onClose,
                 icon: Icon(
                   Icons.close_rounded,

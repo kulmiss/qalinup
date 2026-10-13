@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
 import '../services/config_service.dart';
+import 'one_time_hint.dart';
 
 /// Quizlet-style bottom navigation: flat, thin top border, icon + small
 /// label, brand blue when selected (white in dark mode), grey otherwise.
@@ -92,24 +93,46 @@ class HomeBottomNavBar extends StatelessWidget {
     Widget item(int index, IconData icon, String tooltip) {
       final isSel = index == currentIndex && index != 1; // Create never "sticks"
 
-      return Expanded(
-        child: Tooltip(
-          message: tooltip,
-          child: InkResponse(
-            onTap: () => index == 1
-                ? showCreateSheet(context)
-                : onDestinationSelected(index),
-            radius: 34,
-            highlightColor: Colors.transparent,
-            child: SizedBox.expand(
-              child: Icon(
-                icon,
-                size: 36, // huge
-                color: isSel ? selected : idle,
-              ),
+      final cell = Tooltip(
+        message: tooltip,
+        child: InkResponse(
+          onTap: () => index == 1
+              ? showCreateSheet(context)
+              : onDestinationSelected(index),
+          radius: 34,
+          highlightColor: Colors.transparent,
+          child: SizedBox.expand(
+            child: Icon(
+              icon,
+              size: 36, // huge
+              color: isSel ? selected : idle,
             ),
           ),
         ),
+      );
+
+      // First-time tips: Create first, Library on a later visit.
+      return Expanded(
+        child: switch (index) {
+          1 => OneTimeHint(
+            id: 'create',
+            message: 'Tap + to make your first flashcard set',
+            preferBelow: false,
+            verticalOffset: 40,
+            delay: const Duration(milliseconds: 1500),
+            child: cell,
+          ),
+          2 => OneTimeHint(
+            id: 'library',
+            after: 'create',
+            message: 'Your sets, saved sets and posts live here',
+            preferBelow: false,
+            verticalOffset: 40,
+            delay: const Duration(milliseconds: 2500),
+            child: cell,
+          ),
+          _ => cell,
+        },
       );
     }
 

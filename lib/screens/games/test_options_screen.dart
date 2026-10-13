@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
 
-const _wrongRed = Color(0xFFE5484D);
+const _wrongRed = Color(0xFFFF4D67);
 
 /// Hard cap on questions per test, whatever the set size.
 const kMaxTestQuestions = 30;
@@ -176,6 +176,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                 ),
                               ),
                               IconButton.filledTonal(
+  tooltip: 'Fewer questions',
                                 onPressed: _count > 1
                                     ? () => _setCount(_count - 1)
                                     : null,
@@ -200,6 +201,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                 ),
                               ),
                               IconButton.filledTonal(
+  tooltip: 'More questions',
                                 onPressed: _count < _max
                                     ? () => _setCount(_count + 1)
                                     : null,
@@ -344,7 +346,7 @@ class _Panel extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderOf(theme)),
       ),
       clipBehavior: Clip.antiAlias,

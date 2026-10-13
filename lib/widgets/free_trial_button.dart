@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 
-const _gold = Color(0xFFFFC83D);
+const _gold = Color(0xFFFFCD1F);
 const _goldDeep = Color(0xFFB7791F); // readable gold on light backgrounds
 const _navy = Color(0xFF0A092D);
 
@@ -134,7 +134,7 @@ class PlusMembershipSheet extends StatelessWidget {
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => const PlusMembershipSheet(),
     );
@@ -262,7 +262,7 @@ class PlusMembershipSheet extends StatelessWidget {
               onPressed: () => Navigator.pop(context, true),
               style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               child: const Text(

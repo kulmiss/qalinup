@@ -7,19 +7,22 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
+import '../../dialogs/quit_game_dialog.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/study_log_service.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../../widgets/ad_widgets.dart';
 
-const _wrongRed = Color(0xFFE5484D);
+const _wrongRed = Color(0xFFFF4D67);
 const _silver = Color(0xFF9AA3B5);
 const _bronze = Color(0xFFCD7F32);
 
@@ -399,8 +402,7 @@ class _MatchScreenState extends State<MatchScreen> {
       AppLogger.e('Challenge share failed: $e', tag: _tag);
       await Clipboard.setData(ClipboardData(text: _challengeLink));
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Challenge link copied')));
+      AppToast.success(context, 'Challenge link copied');
     }
   }
 
@@ -436,16 +438,29 @@ class _MatchScreenState extends State<MatchScreen> {
     final theme = Theme.of(context);
     final bg = theme.scaffoldBackgroundColor;
 
-    return Scaffold(
+    return PopScope(
+      // Mid-game back asks before leaving.
+      canPop: !(_cleared.isNotEmpty && !_finished),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await confirmQuitGame(context);
+        if (leave && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       // Banner on the results only, never while playing.
       bottomNavigationBar: _finished ? const BannerAdBox() : null,
       backgroundColor: bg,
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: const Text(
-          'Match',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: const OneTimeHint(
+          id: 'game_match',
+          message:
+              'Tap a term, then tap its matching definition. Clear the board as fast as you can!',
+          child: Text(
+            'Match',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
         trailing: [
           if (!_finished)
@@ -460,7 +475,7 @@ class _MatchScreenState extends State<MatchScreen> {
         ],
       ),
       body: SafeArea(child: _finished ? _result(theme) : _board(theme)),
-    );
+    ));
   }
 
   Widget _board(ThemeData theme) {
@@ -484,7 +499,7 @@ class _MatchScreenState extends State<MatchScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   child: TweenAnimationBuilder<double>(
                     tween: Tween(end: pairs == 0 ? 0 : done / pairs),
                     duration: const Duration(milliseconds: 350),
@@ -733,7 +748,7 @@ class _ChallengeDialog extends StatelessWidget {
 
     return Dialog(
       backgroundColor: cardColorOf(theme),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 18),
@@ -816,7 +831,7 @@ class _ChallengeDialog extends StatelessWidget {
                 onPressed: onChallenge,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 icon: const Icon(Icons.bolt_rounded),
@@ -1003,7 +1018,7 @@ class _MatchTile extends StatelessWidget {
                                     ? scheme.primary
                                     : subtextOf(theme)))
                             .withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     tile.isTerm ? 'TERM' : 'DEF',
@@ -1177,7 +1192,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [

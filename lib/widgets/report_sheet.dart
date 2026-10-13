@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../Utils/app_errors.dart';
 import '../Utils/app_logger.dart';
+import '../Utils/app_toast.dart';
 import '../services/api_service.dart';
 
 /// What can be reported. Values match the API's `type` field.
@@ -75,18 +77,12 @@ class _ReportSheetState extends State<_ReportSheet> {
       AppLogger.i('Report sent for ${widget.type.name} ${widget.id}', _tag);
       if (!mounted) return;
       Navigator.pop(context, true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thanks — we\'ll review this report.'),
-        ),
-      );
+      AppToast.success(context, 'Report sent', description: "Thanks, we'll review it.");
     } catch (e) {
       AppLogger.e('Report failed: $e', tag: _tag);
       if (!mounted) return;
       setState(() => _sending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      AppToast.error(context, "Couldn't send report", description: AppErrors.friendly(e));
     }
   }
 
@@ -125,7 +121,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               // Reasons (custom radio rows: works on every Flutter version)
               for (final e in _reasons.entries)
                 InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => setState(() => _reason = e.key),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),

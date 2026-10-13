@@ -13,6 +13,9 @@ import '../../services/api_service.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../Utils/app_toast.dart';
+import '../../dialogs/quit_game_dialog.dart';
+import '../../widgets/one_time_hint.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -263,9 +266,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       AppLogger.e('Challenge share failed: $e', tag: _tag);
       await Clipboard.setData(ClipboardData(text: _challengeLink));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Challenge link copied')),
-      );
+      AppToast.success(context, 'Challenge link copied');
     }
   }
 
@@ -351,18 +352,25 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: _phase != _Phase.playing,
-      onPopInvokedWithResult: (didPop, _) {
-        // Back during a round: end it instead of leaving.
-        if (!didPop) _finish(early: true);
+      onPopInvokedWithResult: (didPop, _) async {
+        // Back during a round asks first, like the other games.
+        if (didPop) return;
+        final leave = await confirmQuitGame(context);
+        if (leave && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
         // Banner on the results only, never while playing.
         bottomNavigationBar: _phase == _Phase.done ? const BannerAdBox() : null,
         appBar: AppBar(
-          title: Text(
-            widget.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          title: OneTimeHint(
+            id: 'game_speed',
+            message:
+                'Answer as many as you can before time runs out. Quick answers build combos!',
+            child: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         body: SafeArea(
@@ -743,7 +751,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 foregroundColor: _gold,
                 side: const BorderSide(color: _gold, width: 1.5),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
             ),
@@ -758,7 +766,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: const Text(
@@ -967,7 +975,7 @@ class _OptionButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: edge, width: 2),
         ),
         child: Text(
@@ -1039,7 +1047,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [

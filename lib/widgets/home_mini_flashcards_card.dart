@@ -129,7 +129,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
         boxShadow: [
           BoxShadow(
@@ -404,7 +404,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
               style: FilledButton.styleFrom(
                 backgroundColor: _accent,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               child: Text(
@@ -423,7 +423,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
               foregroundColor: _accent,
               side: BorderSide(color: c.border, width: 1.5),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
             child: const Text(

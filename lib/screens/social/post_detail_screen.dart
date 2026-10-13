@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../models/post.dart';
 import '../../services/api_service.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
-import '../../widgets/ad_widgets.dart';
 
 /// One post on its own page — opened from notifications and pushes.
 class PostDetailScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       setState(() => _post = Post.fromJson(Map<String, dynamic>.from(res)));
     } catch (e) {
       AppLogger.w('Post ${widget.postId} unavailable: $e', _tag);
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
