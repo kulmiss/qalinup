@@ -9,18 +9,20 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-// import 'package:sentry_flutter/sentry_flutter.dart';
 
-import '../providers/user_provider.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
+import '../Utils/image_compressor.dart';
 import '../Utils/nav.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/utils.dart';
 import '../dialogs/maintenance_dialog.dart';
 import '../dialogs/session_expired_dialog.dart';
 import '../dialogs/update_required_dialog.dart';
+// import 'package:sentry_flutter/sentry_flutter.dart';
+
+import '../providers/user_provider.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -222,8 +224,10 @@ class ApiService {
         ..fields.addAll(fields);
 
       for (final entry in files.entries) {
+        // Photos are shrunk first so uploads are fast and light.
+        final file = await ImageCompressor.compress(entry.value);
         request.files.add(
-          await http.MultipartFile.fromPath(entry.key, entry.value.path),
+          await http.MultipartFile.fromPath(entry.key, file.path),
         );
       }
 

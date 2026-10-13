@@ -335,45 +335,36 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
           stackTrace: stackTrace,
         );
 
-        rethrow;
+        token = null;
       }
     }
 
-    final hasToken = token != null && token.trim().isNotEmpty;
+    // No token is fine: public pages (terms, privacy, about...) load
+    // without login. The token is only attached when we have one.
+    final cleanToken = token?.trim() ?? '';
+    final hasToken = cleanToken.isNotEmpty;
 
     AppLogger.i('Auth token available: $hasToken', 'HTML_VIEWER_AUTH');
-
-    if (!hasToken) {
-      throw Exception('No authenticated user token is available.');
-    }
-
-    final cleanToken = token.trim();
-
-    /*
-     * Never log the actual token.
-     */
-    AppLogger.d(
-      'Authentication token loaded successfully. '
-          'Token length=${cleanToken.length}',
-      'HTML_VIEWER_AUTH',
-    );
 
     // -------------------------------------------------------------------------
     // HTTP REQUEST
     // -------------------------------------------------------------------------
-
-    AppLogger.i('Sending authenticated HTTP request.', 'HTML_VIEWER_AUTH');
 
     // The login token only ever goes to our own server, never to
     // another site opened in this viewer.
     final ownHost = Uri.tryParse(Constants.baseUrl)?.host ?? '';
     final sameServer = uri.scheme == 'https' && uri.host == ownHost;
 
+    AppLogger.i(
+      'Sending HTTP request. withAuth=${hasToken && sameServer}',
+      'HTML_VIEWER_AUTH',
+    );
+
     final response = await http.get(
       uri,
       headers: {
         'Accept': 'text/html,application/xhtml+xml,application/json',
-        if (sameServer) 'Authorization': 'Bearer $cleanToken',
+        if (hasToken && sameServer) 'Authorization': 'Bearer $cleanToken',
       },
     );
 

@@ -1340,6 +1340,7 @@ class _Carousel extends StatelessWidget {
 // =====================================================================
 
 /// First-time home: a friendly start instead of an empty "Jump back in".
+/// Styled like the other home cards so it fits light and dark themes.
 class _StartHereCard extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback? onExplore;
@@ -1348,137 +1349,133 @@ class _StartHereCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = _HomeColors.of(context);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
       child: Container(
-        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_accent, Color(0xFF7B5CFF)],
-          ),
+          color: c.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: c.border, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: _accent.withValues(alpha: 0.3),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
+              color: _accent.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Stack(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Soft decorative circles
-            const Positioned(
-              right: -30,
-              top: -30,
-              child: _Bubble(size: 120, alpha: 0.12),
-            ),
-            const Positioned(
-              right: 40,
-              bottom: -40,
-              child: _Bubble(size: 90, alpha: 0.08),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('🚀', style: TextStyle(fontSize: 34)),
-                  const SizedBox(height: 10),
-                  const Text(
-                    "Let's get you started",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                    ),
+            // ---- Header ----
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: _accent,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Make your first flashcard set, or study one others love.',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
+                  child: const Icon(
+                    Icons.rocket_launch_rounded,
+                    color: Colors.white,
+                    size: 22,
                   ),
-                  const SizedBox(height: 18),
-                  Row(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: FilledButton.icon(
-                            onPressed: onCreate,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: _accent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text(
-                              'Create a set',
-                              style: TextStyle(fontWeight: FontWeight.w800),
-                            ),
+                      Text(
+                        "Let's get you started",
+                        style: TextStyle(
+                          color: c.text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Make your first set, or study one others love.',
+                        style: TextStyle(
+                          color: c.subtext,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // ---- Actions ----
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: onCreate,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _accent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 22),
+                      label: const Text(
+                        'Create a set',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (onExplore != null) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: onExplore,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _accent,
+                          side: BorderSide(color: c.border, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.explore_rounded, size: 20),
+                        label: const Text(
+                          'Explore',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
-                      if (onExplore != null) ...[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: OutlinedButton(
-                              onPressed: onExplore,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.7),
-                                  width: 1.5,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: const Text(
-                                'Explore a set',
-                                style: TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ],
-              ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _Bubble extends StatelessWidget {
-  final double size;
-  final double alpha;
-
-  const _Bubble({required this.size, required this.alpha});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white.withValues(alpha: alpha),
-    ),
-  );
 }
 
 // =====================================================================

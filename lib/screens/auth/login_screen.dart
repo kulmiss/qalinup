@@ -1,14 +1,17 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../services/api_service.dart';
-import '../../Utils/shared_prefs_keys.dart';
 import '../../Utils/app_logger.dart';
-import '../../Utils/app_toast.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
+import '../../Utils/shared_prefs_keys.dart';
+import '../../dialogs/appearance_bottom_sheet.dart';
+import '../../main.dart';
+import '../../services/api_service.dart';
 
 // import '../services/push_service.dart'; // uncomment if you have it
 
@@ -28,10 +31,59 @@ class _LoginScreenState extends State<LoginScreen> {
   final GoogleSignIn signIn = GoogleSignIn.instance;
   final FlutterSecureStorage secureStorage = const FlutterSecureStorage();
 
+  late final TapGestureRecognizer _termsTap;
+  late final TapGestureRecognizer _privacyTap;
+
   @override
   void initState() {
     super.initState();
+    _termsTap = TapGestureRecognizer()
+      ..onTap = () => _openPage('terms', 'Terms & Conditions');
+    _privacyTap = TapGestureRecognizer()
+      ..onTap = () => _openPage('privacy', 'Privacy Policy');
     initializeGoogleSignIn();
+  }
+
+  @override
+  void dispose() {
+    _termsTap.dispose();
+    _privacyTap.dispose();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------------------
+  // TERMS / PRIVACY + APPEARANCE
+  // ---------------------------------------------------------------------------
+
+  void _openPage(String path, String title) {
+    AppRoutes.openHtmlViewer(
+      context,
+      url: '${Constants.baseUrl}/$path',
+      title: title,
+    );
+  }
+
+  IconData _themeIcon(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return Icons.light_mode_rounded;
+      case ThemeMode.dark:
+        return Icons.dark_mode_rounded;
+      case ThemeMode.system:
+        return Icons.brightness_auto_rounded;
+    }
+  }
+
+  void _openAppearance() {
+    final currentMode = MyApp.of(context)?.themeMode ?? ThemeMode.system;
+    AppearanceBottomSheet.show(
+      context,
+      currentMode: currentMode,
+      onModeSelected: (newMode) {
+        MyApp.of(context)?.setThemeMode(newMode);
+        if (mounted) setState(() {});
+      },
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -212,6 +264,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            tooltip: 'Appearance',
+            onPressed: _openAppearance,
+            icon: Icon(
+              _themeIcon(MyApp.of(context)?.themeMode ?? ThemeMode.system),
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -387,6 +456,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         TextSpan(
                           text: 'Terms of Service',
+                          recognizer: _termsTap,
                           style: TextStyle(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w600,
@@ -395,6 +465,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const TextSpan(text: ' and '),
                         TextSpan(
                           text: 'Privacy Policy',
+                          recognizer: _privacyTap,
                           style: TextStyle(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w600,
