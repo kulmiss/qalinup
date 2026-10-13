@@ -1,4 +1,5 @@
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 import 'topic.dart';
 import 'user_summary.dart';
 
@@ -90,14 +91,14 @@ class PostVisibility {
   static const options = ['everyone', 'people_with_link', 'just_me'];
 
   static String label(String v) => switch (v) {
-    'just_me' => 'Only me',
-    'people_with_link' => 'Anyone with link',
-    _ => 'Public',
+    'just_me' => tr('Only me'),
+    'people_with_link' => tr('Anyone with link'),
+    _ => tr('Public'),
   };
 
   static String description(String v) => switch (v) {
-    'just_me' => 'Only you can see this post',
-    'people_with_link' => 'Hidden from feeds, visible with the link',
-    _ => 'Everyone can see this post',
+    'just_me' => tr('Only you can see this post'),
+    'people_with_link' => tr('Hidden from feeds, visible with the link'),
+    _ => tr('Everyone can see this post'),
   };
 }

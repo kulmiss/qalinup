@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../Utils/app_logger.dart';
+import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../services/card_progress_service.dart';
 
@@ -347,7 +348,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
           if (!_done || !_started) ...[
             const SizedBox(width: 8),
             Text(
-              playing ? '${_seconds.toStringAsFixed(1)}s' : '$_pairs pairs',
+              playing ? '${_seconds.toStringAsFixed(1)}s' : trf('{0} pairs', [_pairs]),
               style: TextStyle(
                 color: c.subtext,
                 fontSize: 13,
@@ -403,7 +404,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
           grid,
           const SizedBox(height: 12),
           Text(
-            'Tap a term, then its definition',
+            tr('Tap a term, then its definition'),
             textAlign: TextAlign.center,
             style: TextStyle(color: c.subtext, fontSize: 12),
           ),
@@ -426,7 +427,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Match $_pairs pairs',
+                  trf('Match {0} pairs', [_pairs]),
                   style: TextStyle(
                     color: c.text,
                     fontSize: 20,
@@ -436,8 +437,8 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                 const SizedBox(height: 4),
                 Text(
                   best == null
-                      ? 'As fast as you can'
-                      : 'Your best: ${best.toStringAsFixed(1)}s',
+                      ? tr('As fast as you can')
+                      : trf('Your best: {0}s', [best.toStringAsFixed(1)]),
                   style: TextStyle(color: c.subtext, fontSize: 14),
                 ),
                 const SizedBox(height: 14),
@@ -453,8 +454,8 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Text(
-                      'Start game',
+                    child: Text(
+                      tr('Start game'),
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -549,10 +550,10 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
     final best = _bestTime ?? _seconds;
     final ringColor = _newBest ? _gold : _green;
     final (title, msg) = _newBest
-        ? ('New best time! 🎉', 'You beat your record on this set.')
+        ? (tr('New best time! 🎉'), tr('You beat your record on this set.'))
         : perfect
-        ? ('No mistakes!', 'Try again to beat your best time.')
-        : ('Nice work!', 'Play again to go faster.');
+        ? (tr('No mistakes!'), tr('Try again to beat your best time.'))
+        : (tr('Nice work!'), tr('Play again to go faster.'));
 
     return Column(
       key: const ValueKey('result'),
@@ -616,19 +617,19 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                 child: Column(
                   children: [
                     _SummaryRow(
-                      label: 'Pairs',
+                      label: tr('Pairs'),
                       value: '$_pairs',
                       color: _green,
                     ),
                     const SizedBox(height: 10),
                     _SummaryRow(
-                      label: 'Mistakes',
+                      label: tr('Mistakes'),
                       value: '$_mistakes',
                       color: perfect ? c.subtext : c.wrong,
                     ),
                     const SizedBox(height: 10),
                     _SummaryRow(
-                      label: 'Best',
+                      label: tr('Best'),
                       value: '${best.toStringAsFixed(1)}s',
                       color: _gold,
                     ),
@@ -651,8 +652,8 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Play again',
+            child: Text(
+              tr('Play again'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
@@ -660,7 +661,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
         TextButton(
           onPressed: widget.onOpenSet,
           child: Text(
-            'Open full set',
+            tr('Open full set'),
             style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
           ),
         ),

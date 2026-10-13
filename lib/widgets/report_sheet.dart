@@ -4,6 +4,7 @@ import '../Utils/app_errors.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_toast.dart';
 import '../services/api_service.dart';
+import '../l10n/l10n.dart';
 
 /// What can be reported. Values match the API's `type` field.
 enum ReportTarget { post, set }
@@ -50,7 +51,7 @@ class _ReportSheetState extends State<_ReportSheet> {
   String? _reason;
   bool _sending = false;
 
-  String get _what => widget.type == ReportTarget.post ? 'post' : 'flashcard set';
+  String get _what => widget.type == ReportTarget.post ? 'post' : tr('flashcard set');
 
   @override
   void dispose() {
@@ -77,12 +78,12 @@ class _ReportSheetState extends State<_ReportSheet> {
       AppLogger.i('Report sent for ${widget.type.name} ${widget.id}', _tag);
       if (!mounted) return;
       Navigator.pop(context, true);
-      AppToast.success(context, 'Report sent', description: "Thanks, we'll review it.");
+      AppToast.success(context, tr('Report sent'), description: tr("Thanks, we'll review it."));
     } catch (e) {
       AppLogger.e('Report failed: $e', tag: _tag);
       if (!mounted) return;
       setState(() => _sending = false);
-      AppToast.error(context, "Couldn't send report", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't send report"), description: AppErrors.friendly(e));
     }
   }
 
@@ -104,7 +105,7 @@ class _ReportSheetState extends State<_ReportSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Report $_what',
+                trf('Report {0}', [_what]),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 20,
@@ -113,7 +114,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Why are you reporting this? Your report is anonymous.',
+                tr('Why are you reporting this? Your report is anonymous.'),
                 style: TextStyle(color: subtext),
               ),
               const SizedBox(height: 12),
@@ -154,8 +155,8 @@ class _ReportSheetState extends State<_ReportSheet> {
                 controller: _details,
                 maxLines: 3,
                 maxLength: 500,
-                decoration: const InputDecoration(
-                  hintText: 'Add details (optional)',
+                decoration: InputDecoration(
+                  hintText: tr('Add details (optional)'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -178,8 +179,8 @@ class _ReportSheetState extends State<_ReportSheet> {
                       color: Colors.white,
                     ),
                   )
-                      : const Text(
-                    'Submit report',
+                      : Text(
+                    tr('Submit report'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),

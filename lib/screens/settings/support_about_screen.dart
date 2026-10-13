@@ -12,6 +12,7 @@ import '../../providers/user_provider.dart';
 import '../../services/app_review_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../l10n/l10n.dart';
 
 const _moreApps = 'https://play.google.com/store/apps/developer?id=kulmiss.com';
 
@@ -51,7 +52,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
   }
 
   String get _versionLabel =>
-      _version.isEmpty ? 'Loading...' : 'v$_version (Build $_buildNumber)';
+      _version.isEmpty ? tr('Loading...') : trf('v{0} (Build {1})', [_version, _buildNumber]);
 
   Map<String, String> get _support => ConfigService.getGroup('support');
 
@@ -71,25 +72,20 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
   // =====================================================================
   // Actions
   // =====================================================================
-  void _openPage(String path, String title) {
-    AppRoutes.openHtmlViewer(
-      context,
-      url: '${Constants.baseUrl}/$path',
-      title: title,
-    );
-  }
+  void _openPage(String path, String title) =>
+      AppRoutes.openWebPage(context, path: path, title: title);
 
   Future<void> _open(Uri uri) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
     if (!mounted) return;
-    AppToast.info(context, "Couldn't open the link");
+    AppToast.info(context, tr("Couldn't open the link"));
   }
 
   String get _supportFooter {
     final email = context.read<UserProvider>().email;
-    return '\n\n---\nApp: ${Constants.appNameStill} $_versionLabel\nAccount: $email';
+    return trf('\n\n---\nApp: {0} {1}\nAccount: {2}', [Constants.appNameStill, _versionLabel, email]);
   }
 
   void _whatsAppSupport() {
@@ -113,8 +109,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
     SharePlus.instance.share(
       ShareParams(
         text:
-            'I study with ${Constants.appNameStill}: flashcards, quizzes and games for exams. '
-            'Get it free: https://play.google.com/store/apps/details?id=$_packageName',
+            'I study with ${Constants.appNameStill}: flashcards, quizzes and games for exams. Get it free: https://play.google.com/store/apps/details?id=$_packageName',
       ),
     );
   }
@@ -123,7 +118,7 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
     Clipboard.setData(
       ClipboardData(text: '${Constants.appNameStill} $_versionLabel'),
     );
-    AppToast.info(context, 'Version copied', description: _versionLabel);
+    AppToast.info(context, tr('Version copied'), description: _versionLabel);
   }
 
   void _openLicenses() {
@@ -146,118 +141,118 @@ class _SupportAboutScreenState extends State<SupportAboutScreen> {
       appBar: CustomAppBar(
         customHeight: 70.0,
         showBackButton: true,
-        title: const Text('Support & About'),
+        title: Text(tr('Support & About')),
         trailing: const [],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            _Section('Get help', [
+            _Section(tr('Get help'), [
               _Tile(
                 icon: Icons.help_rounded,
                 iconColor: const Color(0xFF4255FF),
-                title: 'Help Center',
-                subtitle: 'Answers to common questions',
-                onTap: () => _openPage('faq', 'Help Center'),
+                title: tr('Help Center'),
+                subtitle: tr('Answers to common questions'),
+                onTap: () => _openPage('faq', tr('Help Center')),
               ),
               if (_whatsApp.isNotEmpty)
                 _Tile(
                   icon: Icons.chat_rounded,
                   iconColor: const Color(0xFF25D366),
-                  title: 'WhatsApp support',
-                  subtitle: 'Chat with us, we reply fast ⚡',
+                  title: tr('WhatsApp support'),
+                  subtitle: tr('Chat with us, we reply fast ⚡'),
                   onTap: _whatsAppSupport,
                 ),
               _Tile(
                 icon: Icons.mail_rounded,
                 iconColor: const Color(0xFFFF8A00),
-                title: 'Email support',
+                title: tr('Email support'),
                 subtitle: _supportEmail,
                 onTap: _emailSupport,
               ),
               _Tile(
                 icon: Icons.bug_report_rounded,
                 iconColor: Colors.redAccent,
-                title: 'Report a bug',
-                subtitle: 'Something broken? Send us the details',
+                title: tr('Report a bug'),
+                subtitle: tr('Something broken? Send us the details'),
                 onTap: () => AppRoutes.openReportProblem(context),
               ),
             ]),
-            _Section('Spread the word', [
+            _Section(tr('Spread the word'), [
               _Tile(
                 icon: Icons.star_rounded,
                 iconColor: const Color(0xFFFFB300),
-                title: 'Rate $app',
-                subtitle: 'Enjoying the app? Leave a review',
+                title: trf('Rate {0}', [app]),
+                subtitle: tr('Enjoying the app? Leave a review'),
                 onTap: AppReviewService.openStore,
               ),
               _Tile(
                 icon: Icons.share_rounded,
                 iconColor: const Color(0xFF14B8A6),
-                title: 'Share $app',
-                subtitle: 'Invite your classmates',
+                title: trf('Share {0}', [app]),
+                subtitle: tr('Invite your classmates'),
                 onTap: _shareApp,
               ),
               _Tile(
                 icon: Icons.apps_rounded,
                 iconColor: const Color(0xFF8B5CF6),
-                title: 'More apps by Kulmiss',
-                subtitle: 'Our other learning apps',
+                title: tr('More apps by Kulmiss'),
+                subtitle: tr('Our other learning apps'),
                 onTap: () => _open(Uri.parse(_moreApps)),
               ),
             ]),
-            _Section('About', [
+            _Section(tr('About'), [
               _Tile(
                 icon: Icons.info_rounded,
                 iconColor: const Color(0xFF6366F1),
-                title: 'About us',
-                subtitle: 'Who we are and what we do',
-                onTap: () => _openPage('about', 'About us'),
+                title: tr('About us'),
+                subtitle: tr('Who we are and what we do'),
+                onTap: () => _openPage('about', tr('About us')),
               ),
               _Tile(
                 icon: Icons.language_rounded,
                 iconColor: const Color(0xFF0EA5E9),
-                title: 'Website',
-                subtitle: 'Visit us on the web',
+                title: tr('Website'),
+                subtitle: tr('Visit us on the web'),
                 onTap: () => _open(Uri.parse(_website)),
               ),
               _Tile(
                 icon: Icons.verified_rounded,
                 iconColor: const Color(0xFF18AE79),
-                title: 'App version',
+                title: tr('App version'),
                 subtitle: _versionLabel,
                 showArrow: false,
                 onTap: _copyVersion,
               ),
             ]),
-            _Section('Legal', [
+            _Section(tr('Legal'), [
               _Tile(
                 icon: Icons.privacy_tip_rounded,
                 iconColor: const Color(0xFFEC4899),
-                title: 'Privacy Policy',
-                subtitle: 'What we collect and why',
-                onTap: () => _openPage('privacy', 'Privacy Policy'),
+                title: tr('Privacy Policy'),
+                subtitle: tr('What we collect and why'),
+                onTap: () => _openPage('privacy', tr('Privacy Policy')),
               ),
               _Tile(
                 icon: Icons.description_rounded,
                 iconColor: const Color(0xFF64748B),
-                title: 'Terms & Conditions',
-                subtitle: 'The rules for using $app',
-                onTap: () => _openPage('terms', 'Terms & Conditions'),
+                title: tr('Terms & Conditions'),
+                subtitle: trf('The rules for using {0}', [app]),
+                onTap: () => _openPage('terms', tr('Terms & Conditions')),
               ),
               _Tile(
                 icon: Icons.code_rounded,
                 iconColor: const Color(0xFF475569),
-                title: 'Open source licenses',
-                subtitle: 'Libraries that power $app',
+                title: tr('Open source licenses'),
+                subtitle: trf('Libraries that power {0}', [app]),
                 onTap: _openLicenses,
               ),
             ]),
             const SizedBox(height: 8),
             Center(
               child: Text(
-                'Made with ❤️ by Kulmiss',
+                tr('Made with ❤️ by Kulmiss'),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context)

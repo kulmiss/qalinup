@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../Utils/app_logger.dart';
 import '../Utils/app_toast.dart';
+import '../l10n/l10n.dart';
 import '../models/sponsored_ad.dart';
 import '../services/api_service.dart';
 import '../services/deep_link_service.dart';
@@ -49,7 +50,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
     if (uri == null ||
         !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
-      AppToast.error(context, "Couldn't open link");
+      AppToast.error(context, tr("Couldn't open link"));
     }
   }
 
@@ -117,7 +118,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                                 fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            'Sponsored',
+                            tr('Sponsored'),
                             style: TextStyle(
                                 color: sub,
                                 fontSize: 12,

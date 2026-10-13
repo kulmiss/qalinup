@@ -1,5 +1,6 @@
 import '../Utils/constants.dart';
 import 'user_summary.dart';
+import '../l10n/l10n.dart';
 
 /// One item in the notifications list ("Hodan liked your post").
 class AppNotification {
@@ -68,7 +69,7 @@ class AppNotification {
     var t = (title ?? '').trim();
     final i = icon;
     if (i != null && t.startsWith(i)) t = t.substring(i.length).trim();
-    return t.isEmpty ? 'Time to study!' : t;
+    return t.isEmpty ? tr('Time to study!') : t;
   }
 
   /// Second line for system notifications.
@@ -77,9 +78,9 @@ class AppNotification {
 
   /// The sentence shown in the list (without the name, which is bold).
   String get action => switch (type) {
-    'post_like' => 'liked your post',
-    'achievement' => 'You unlocked ${achievementTitle ?? 'an achievement'}!',
-    _ => 'interacted with you',
+    'post_like' => tr('liked your post'),
+    'achievement' => trf('You unlocked {0}!', [achievementTitle ?? 'an achievement']),
+    _ => tr('interacted with you'),
   };
 
   AppNotification copyWith({bool? read}) => AppNotification(

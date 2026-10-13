@@ -1,4 +1,5 @@
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 
 class SponsoredAd {
   final int id;
@@ -55,7 +56,7 @@ class SponsoredAd {
       title: title,
       body: _str(m['body']),
       imageUrl: _img(m['image_url']),
-      ctaLabel: _str(m['cta_label']) ?? 'Learn more',
+      ctaLabel: _str(m['cta_label']) ?? tr('Learn more'),
       url: url,
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 
 /// Gold "verified" tick shown next to Ilays Plus members' names.
 class PlusTick extends StatelessWidget {
@@ -11,7 +13,7 @@ class PlusTick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: '${Constants.appNameStill} Plus member',
+    message: trf('{0} Plus member', [Constants.appNameStill]),
     child: Icon(Icons.verified_rounded, size: size, color: color),
   );
 }

@@ -9,6 +9,7 @@ import '../../Utils/constants.dart';
 import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/config_service.dart';
+import '../../l10n/l10n.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -18,12 +19,11 @@ class OnboardingScreen extends StatefulWidget {
   /// Call after login / on app start instead of opening Home directly.
   /// New users go through the walkthrough; everyone else goes Home.
   static void continueAfterLogin(BuildContext context) {
-    final done = context.read<UserProvider>().onboardingDone;
-
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      done ? AppRoutes.home : AppRoutes.onboarding,
-      (_) => false,
-    );
+    if (context.read<UserProvider>().onboardingDone) {
+      AppRoutes.goHome(context);
+    } else {
+      AppRoutes.goOnboarding(context);
+    }
   }
 
   @override
@@ -134,10 +134,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   };
 
   String get _ctaLabel => switch (_index) {
-    0 => 'Get started',
-    4 => _topicIds.isEmpty ? 'Skip for now' : 'Continue (${_topicIds.length})',
-    5 => "Let's go",
-    _ => 'Continue',
+    0 => tr('Get started'),
+    4 => _topicIds.isEmpty ? tr('Skip for now') : trf('Continue ({0})', [_topicIds.length]),
+    5 => tr("Let's go"),
+    _ => tr('Continue'),
   };
 
   void _go(int page) {
@@ -185,18 +185,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      AppToast.error(context, "Couldn't save", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't save"), description: AppErrors.friendly(e));
     }
   }
 
   void _finish() {
-    final nav = Navigator.of(context);
     final isPremium = context.read<UserProvider>().isPremium;
-
-    nav.pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
-
-    // Premium on top of Home, so closing it lands on Home.
-    if (!isPremium) nav.pushNamed(AppRoutes.premium);
+    AppRoutes.goHome(context, thenPremium: !isPremium);
   }
 
   @override
@@ -223,7 +218,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       opacity: canGoBack ? 1 : 0,
                       duration: const Duration(milliseconds: 200),
                       child: IconButton(
-  tooltip: 'Back',
+  tooltip: tr('Back'),
                         onPressed: canGoBack && !_saving
                             ? () => _go(_index - 1)
                             : null,
@@ -247,22 +242,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     const _WelcomePage(),
                     _ChoicePage(
-                      title: 'Where are you from?',
-                      subtitle: 'This helps us show you the right content.',
+                      title: tr('Where are you from?'),
+                      subtitle: tr('This helps us show you the right content.'),
                       options: _countries,
                       selected: _country,
                       onSelect: (v) => setState(() => _country = v),
                     ),
                     _ChoicePage(
-                      title: 'Which level are you at?',
-                      subtitle: "We'll suggest sets that match your class.",
+                      title: tr('Which level are you at?'),
+                      subtitle: tr("We'll suggest sets that match your class."),
                       options: _levels,
                       selected: _level,
                       onSelect: (v) => setState(() => _level = v),
                     ),
                     _ChoicePage(
-                      title: "What's your main goal?",
-                      subtitle: 'This helps us shape your study plan.',
+                      title: tr("What's your main goal?"),
+                      subtitle: tr('This helps us shape your study plan.'),
                       options: _goals,
                       selected: _goal,
                       onSelect: (v) => setState(() => _goal = v),
@@ -416,8 +411,8 @@ class _WelcomePage extends StatelessWidget {
           const SizedBox(height: 36),
           Text(
             firstName.isEmpty
-                ? 'Welcome to ${Constants.appNameStill} 👋'
-                : 'Welcome, $firstName 👋',
+                ? trf('Welcome to {0} 👋', [Constants.appNameStill])
+                : trf('Welcome, {0} 👋', [firstName]),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: text,
@@ -428,7 +423,7 @@ class _WelcomePage extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            "Let's set up your study space. It only takes a minute.",
+            tr("Let's set up your study space. It only takes a minute."),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: text.withValues(alpha: 0.6),
@@ -437,20 +432,20 @@ class _WelcomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 28),
-          const _FeatureRow(
+          _FeatureRow(
             emoji: '🗂️',
-            title: 'Flashcard sets',
-            subtitle: 'Create and study your own cards',
+            title: tr('Flashcard sets'),
+            subtitle: tr('Create and study your own cards'),
           ),
-          const _FeatureRow(
+          _FeatureRow(
             emoji: '🎮',
-            title: 'Fun study modes',
-            subtitle: 'Test, Match, Speed Round and more',
+            title: tr('Fun study modes'),
+            subtitle: tr('Test, Match, Speed Round and more'),
           ),
-          const _FeatureRow(
+          _FeatureRow(
             emoji: '🤝',
-            title: 'Learn together',
-            subtitle: 'Share sets and posts with students',
+            title: tr('Learn together'),
+            subtitle: tr('Share sets and posts with students'),
           ),
         ],
       ),
@@ -481,26 +476,26 @@ class _HeroCards extends StatelessWidget {
               ),
             ),
           ),
-          const _MiniCard(
+          _MiniCard(
             angle: -0.2,
             offset: Offset(-62, 14),
             color: Color(0xFFFFD66B),
             emoji: '🧪',
-            label: 'Chemistry',
+            label: tr('Chemistry'),
           ),
-          const _MiniCard(
+          _MiniCard(
             angle: 0.2,
             offset: Offset(62, 14),
             color: Color(0xFFB6F2C9),
             emoji: '🌍',
-            label: 'Geography',
+            label: tr('Geography'),
           ),
-          const _MiniCard(
+          _MiniCard(
             angle: 0,
             offset: Offset(0, -8),
             color: _accent,
             emoji: '📚',
-            label: 'Biology',
+            label: tr('Biology'),
             light: true,
           ),
         ],
@@ -774,7 +769,7 @@ class _OptionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      option.title,
+                      tr(option.title),
                       style: TextStyle(
                         color: text,
                         fontSize: 16,
@@ -783,7 +778,7 @@ class _OptionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      option.subtitle,
+                      tr(option.subtitle),
                       style: TextStyle(
                         color: text.withValues(alpha: 0.55),
                         fontSize: 13,
@@ -846,9 +841,9 @@ class _TopicsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
       children: [
-        const _PageHeader(
-          title: 'What do you like to study?',
-          subtitle: "Pick a few and we'll fill your feed with them.",
+        _PageHeader(
+          title: tr('What do you like to study?'),
+          subtitle: tr("Pick a few and we'll fill your feed with them."),
         ),
         const SizedBox(height: 22),
         if (loading)
@@ -860,7 +855,7 @@ class _TopicsPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 60),
             child: Text(
-              'No topics yet. You can skip this step.',
+              tr('No topics yet. You can skip this step.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: text.withValues(alpha: 0.5)),
             ),
@@ -987,7 +982,7 @@ class _DonePage extends StatelessWidget {
           ),
           const SizedBox(height: 32),
           Text(
-            "You're all set! 🎉",
+            tr("You're all set! 🎉"),
             style: TextStyle(
               color: text,
               fontSize: 28,
@@ -997,7 +992,7 @@ class _DonePage extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Your study space is ready. Time to start learning.',
+            tr('Your study space is ready. Time to start learning.'),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: text.withValues(alpha: 0.6),
@@ -1012,10 +1007,10 @@ class _DonePage extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: [
               if (country != null)
-                _SummaryChip('${country!.emoji}  ${country!.title}'),
+                _SummaryChip('${country!.emoji}  ${tr(country!.title)}'),
               if (level != null)
-                _SummaryChip('${level!.emoji}  ${level!.title}'),
-              if (goal != null) _SummaryChip('${goal!.emoji}  ${goal!.title}'),
+                _SummaryChip('${level!.emoji}  ${tr(level!.title)}'),
+              if (goal != null) _SummaryChip('${goal!.emoji}  ${tr(goal!.title)}'),
             ],
           ),
         ],

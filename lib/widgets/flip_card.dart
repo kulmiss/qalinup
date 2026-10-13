@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
+
 // =====================================================================
 // Flip card: term on the front, definition on the back
 // =====================================================================
@@ -161,9 +163,9 @@ class _FlipCardState extends State<FlipCard>
                 ? Transform(
               alignment: Alignment.center,
               transform: Matrix4.identity()..rotateY(math.pi),
-              child: face('DEFINITION', widget.back, isBack: true),
+              child: face(tr('DEFINITION'), widget.back, isBack: true),
             )
-                : face('TERM', widget.front, isBack: false),
+                : face(tr('TERM'), widget.front, isBack: false),
           );
         },
       ),

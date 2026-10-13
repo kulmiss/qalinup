@@ -4,23 +4,25 @@ import 'package:provider/provider.dart';
 
 import '../../Utils/app_confetti.dart';
 import '../../Utils/constants.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/user_provider.dart';
 
-/// Shown right after a successful Plus payment: confetti, a big thank-you,
-/// what's now unlocked and until when. "Start learning" goes back to the app.
+// Same colors as the Plus paywall.
+const _navy = Color(0xFF0A092D);
+const _indigo = Color(0xFF4255FF);
+const _indigoDark = Color(0xFF2E3BC7);
+const _purple = Color(0xFF7B61FF);
+const _green = Color(0xFF18AE79);
+const _yellow = Color(0xFFFFCD1F);
+
+/// Shown right after a successful Plus payment
+/// (open with AppRoutes.replaceWithPremiumWelcome).
+/// Looks like the Plus paywall: navy header with the flashcard stack,
+/// then the app's light/dark cards and the indigo "Start learning" button.
 class PremiumWelcomeScreen extends StatefulWidget {
   final String? planName;
 
   const PremiumWelcomeScreen({super.key, this.planName});
-
-  static Route<void> route({String? planName}) => PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 450),
-    pageBuilder: (_, _, _) => PremiumWelcomeScreen(planName: planName),
-    transitionsBuilder: (_, animation, _, child) => FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-      child: child,
-    ),
-  );
 
   @override
   State<PremiumWelcomeScreen> createState() => _PremiumWelcomeScreenState();
@@ -28,21 +30,36 @@ class PremiumWelcomeScreen extends StatefulWidget {
 
 class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
     with SingleTickerProviderStateMixin {
-  static const _navy = Color(0xFF0A092D);
-  static const _indigo = Color(0xFF4255FF);
-  static const _purple = Color(0xFF7B61FF);
-  static const _gold = Color(0xFFFFCD1F);
-
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
   )..forward();
 
   static const _perks = [
-    (Icons.block_rounded, 'No more ads', 'Study with zero interruptions.'),
-    (Icons.sports_esports_rounded, 'Every game, unlimited', 'Match, Speed Round, tests and more, on every set.'),
-    (Icons.image_rounded, 'Images on flashcards', 'Add pictures to remember faster.'),
-    (Icons.workspace_premium_rounded, 'Plus badge', 'Your profile now shows you\'re Plus.'),
+    (
+      Icons.block_rounded,
+      Color(0xFFFF4D67),
+      'No more ads',
+      'Study with zero interruptions.',
+    ),
+    (
+      Icons.sports_esports_rounded,
+      Color(0xFF4255FF),
+      'Every game, unlimited',
+      'Match, Speed Round, tests and more, on every set.',
+    ),
+    (
+      Icons.image_rounded,
+      Color(0xFF00A6A6),
+      'Images on flashcards',
+      'Add pictures to remember faster.',
+    ),
+    (
+      Icons.workspace_premium_rounded,
+      Color(0xFFF5A623),
+      'Plus badge',
+      'Your profile now shows you\'re Plus.',
+    ),
   ];
 
   @override
@@ -94,162 +111,219 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final user = context.watch<UserProvider>();
     final app = Constants.appNameStill;
-    final name = user.firstName.isNotEmpty ? user.firstName : 'friend';
+    final name = user.firstName.isNotEmpty ? user.firstName : tr('friend');
     final until = user.premiumUntil;
 
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [_navy, Color(0xFF1C1A5E), _indigo],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 36, 24, 16),
-                  child: Column(
-                    children: [
-                      // Crown pops in.
-                      ScaleTransition(
-                        scale: CurvedAnimation(
-                          parent: _intro,
-                          curve: const Interval(0, 0.45, curve: Curves.elasticOut),
-                        ),
-                        child: Container(
-                          width: 112,
-                          height: 112,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: const LinearGradient(
-                              colors: [_gold, Color(0xFFFF9F1C)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _gold.withValues(alpha: 0.45),
-                                blurRadius: 40,
-                                spreadRadius: 4,
+    final cardColor = theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLowest;
+    final border = theme.dividerTheme.color ?? theme.colorScheme.outlineVariant;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light, // white icons on the navy header
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    // ---------- Navy header ----------
+                    Container(
+                      width: double.infinity,
+                      color: _navy,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
+                          child: Column(
+                            children: [
+                              // Card stack pops in.
+                              ScaleTransition(
+                                scale: CurvedAnimation(
+                                  parent: _intro,
+                                  curve: const Interval(0, 0.45, curve: Curves.elasticOut),
+                                ),
+                                child: const _CardStack(),
                               ),
+                              const SizedBox(height: 22),
+
+                              _reveal(
+                                0.2,
+                                Text(
+                                  trf('Welcome to {0} Plus!', [app]),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+
+                              _reveal(
+                                0.28,
+                                Text(
+                                  trf('Thank you, {0}! 💙\nYour support helps us keep making {1} better for every student.', [name, app]),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.75),
+                                    fontSize: 15,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+
+                              // Plan + date, in the paywall's yellow tag.
+                              if (until != null) ...[
+                                const SizedBox(height: 18),
+                                _reveal(
+                                  0.35,
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: _yellow,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      trf('{0}Active until {1}', [
+                                        widget.planName != null ? '${widget.planName} · ' : '',
+                                        _date(until),
+                                      ]),
+                                      style: const TextStyle(
+                                        color: _navy,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
-                          child: const Icon(
-                            Icons.workspace_premium_rounded,
-                            color: Colors.white,
-                            size: 60,
-                          ),
                         ),
                       ),
-                      const SizedBox(height: 28),
+                    ),
 
-                      _reveal(
-                        0.2,
-                        Text(
-                          'Welcome to $app Plus!',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            height: 1.15,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      _reveal(
-                        0.3,
-                        Text(
-                          'Thank you, $name! 💙\n'
-                          'Your support helps us keep making $app better for every student.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.82),
-                            fontSize: 15.5,
-                            height: 1.45,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Plan + date chip.
-                      if (until != null)
-                        _reveal(
-                          0.38,
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(color: _gold.withValues(alpha: 0.6)),
-                            ),
-                            child: Text(
-                              '${widget.planName != null ? '${widget.planName} · ' : ''}Active until ${_date(until)}',
-                              style: const TextStyle(
-                                color: _gold,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
+                    // ---------- What's unlocked ----------
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _reveal(
+                            0.42,
+                            Text(
+                              tr('Everything in Plus'),
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
-                        ),
-                      const SizedBox(height: 30),
-
-                      // What's unlocked.
-                      for (var i = 0; i < _perks.length; i++)
-                        _reveal(
-                          0.45 + i * 0.1,
-                          _PerkRow(
-                            icon: _perks[i].$1,
-                            title: _perks[i].$2,
-                            body: _perks[i].$3,
-                            color: i.isEven ? _gold : _purple,
+                          const SizedBox(height: 12),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: cardColor,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: border),
+                            ),
+                            child: Column(
+                              children: [
+                                for (var i = 0; i < _perks.length; i++) ...[
+                                  if (i > 0) Divider(height: 1, indent: 74, color: border),
+                                  _reveal(
+                                    0.48 + i * 0.08,
+                                    _PerkRow(
+                                      icon: _perks[i].$1,
+                                      color: _perks[i].$2,
+                                      title: _perks[i].$3,
+                                      body: _perks[i].$4,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Start learning.
-              _reveal(
-                0.6,
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _gold,
-                        foregroundColor: _navy,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        ],
                       ),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.of(context).pop();
-                      },
-                      child: const Text('Start learning'),
                     ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ---------- Start learning ----------
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: _reveal(
+                  0.6,
+                  _LipButton(
+                    label: tr('Start learning'),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.of(context).pop();
+                    },
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Three tilted flashcards, like the paywall header.
+class _CardStack extends StatelessWidget {
+  const _CardStack();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card(Color c, double angle, Offset o, {String? label}) =>
+        Transform.translate(
+          offset: o,
+          child: Transform.rotate(
+            angle: angle,
+            child: Container(
+              width: 80,
+              height: 104,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color.lerp(c, Colors.black, 0.3)!,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: label == null
+                  ? null
+                  : Text(label, style: const TextStyle(fontSize: 38)),
+            ),
+          ),
+        );
+
+    return SizedBox(
+      width: 140,
+      height: 124,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          card(_purple, -0.22, const Offset(-22, 6)),
+          card(_green, 0.18, const Offset(22, 4)),
+          card(_indigo, 0, Offset.zero, label: '🎉'),
+        ],
       ),
     );
   }
@@ -257,34 +331,31 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
 
 class _PerkRow extends StatelessWidget {
   final IconData icon;
+  final Color color;
   final String title;
   final String body;
-  final Color color;
 
   const _PerkRow({
     required this.icon,
+    required this.color,
     required this.title,
     required this.body,
-    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
+    final theme = Theme.of(context);
+    final sub = theme.textTheme.bodyMedium?.color ?? theme.colorScheme.onSurfaceVariant;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.18),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 22),
@@ -295,27 +366,72 @@ class _PerkRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  tr(title),
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 15.5,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  body,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    fontSize: 13,
-                    height: 1.3,
-                  ),
+                  tr(body),
+                  style: TextStyle(color: sub, fontSize: 13, height: 1.3),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.check_circle_rounded, color: Color(0xFF18AE79), size: 22),
+          const SizedBox(width: 8),
+          const Icon(Icons.check_circle_rounded, color: _green, size: 22),
         ],
+      ),
+    );
+  }
+}
+
+/// Big indigo button with a solid bottom lip that presses down
+/// (same as the paywall's pay button).
+class _LipButton extends StatefulWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _LipButton({required this.label, required this.onTap});
+
+  @override
+  State<_LipButton> createState() => _LipButtonState();
+}
+
+class _LipButtonState extends State<_LipButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        height: 56,
+        width: double.infinity,
+        alignment: Alignment.center,
+        transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
+        decoration: BoxDecoration(
+          color: _indigo,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(color: _indigoDark, offset: Offset(0, _down ? 1 : 4)),
+          ],
+        ),
+        child: Text(
+          widget.label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
   }

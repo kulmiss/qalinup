@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../Utils/app_routes.dart';
-import '../Utils/nav.dart';
 import '../services/api_service.dart';
 import 'wall_dialog.dart';
+import '../l10n/l10n.dart';
 
 /// Shown when the server is in maintenance mode (HTTP 503).
 /// No buttons: it checks the server by itself every 30 seconds (and when
@@ -102,10 +102,7 @@ class _MaintenanceDialogState extends State<MaintenanceDialog>
     }
 
     if (!mounted) return;
-    rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-      AppRoutes.initializer,
-      (_) => false,
-    );
+    AppRoutes.restart();
   }
 
   @override
@@ -160,8 +157,8 @@ class _MaintenanceDialogState extends State<MaintenanceDialog>
         const SizedBox(height: 22),
         _Pulse(
           label: _end != null && _left == Duration.zero
-              ? 'Almost done, reconnecting…'
-              : "We'll reconnect you automatically",
+              ? tr('Almost done, reconnecting…')
+              : tr("We'll reconnect you automatically"),
         ),
       ],
     );
@@ -179,10 +176,10 @@ class _Countdown extends StatelessWidget {
     String two(int n) => n.toString().padLeft(2, '0');
     final days = left.inDays;
     final parts = [
-      if (days > 0) (days.toString(), 'DAYS'),
-      (two(left.inHours % 24), 'HRS'),
-      (two(left.inMinutes % 60), 'MIN'),
-      (two(left.inSeconds % 60), 'SEC'),
+      if (days > 0) (days.toString(), tr('DAYS')),
+      (two(left.inHours % 24), tr('HRS')),
+      (two(left.inMinutes % 60), tr('MIN')),
+      (two(left.inSeconds % 60), tr('SEC')),
     ];
 
     return Row(

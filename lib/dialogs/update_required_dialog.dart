@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/app_review_service.dart';
 import 'wall_dialog.dart';
+import '../l10n/l10n.dart';
 
 /// Shown when the server says this app version is too old (HTTP 426).
 /// Can't be dismissed: the only way forward is updating.
@@ -122,8 +123,8 @@ class _UpdateRequiredDialogState extends State<UpdateRequiredDialog>
                   color: WallColors.yellow,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  'NEW',
+                child: Text(
+                  tr('NEW'),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -135,10 +136,10 @@ class _UpdateRequiredDialogState extends State<UpdateRequiredDialog>
           ],
         ),
       ),
-      children: const [
+      children: [
         SizedBox(height: 24),
         WallButton(
-          label: 'Update now',
+          label: tr('Update now'),
           icon: Icons.download_rounded,
           onTap: AppReviewService.openStore,
         ),

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../Utils/app_routes.dart';
+import '../../l10n/l10n.dart';
 import '../../services/app_open_ad_manager.dart';
 import '../../services/app_update_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/push_service.dart';
-import '../../widgets/home_top_nav_bar.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
+import '../../widgets/home_top_nav_bar.dart';
 import '../study/collection_screen.dart';
 import 'discover_screen.dart';
 
@@ -164,6 +165,7 @@ class _HomeScreenState extends State<HomeScreen>
     final topBar = HomeTopNavBar(
       onSearchTap: () {
         AppRoutes.openSearch(context);
+        // AppRoutes.replaceWithPremiumWelcome(context, planName: 'plan.title', result: true);
       },
       onProfileTap: () async {
         await AppRoutes.openProfile(context);
@@ -198,9 +200,9 @@ class _HomeScreenState extends State<HomeScreen>
 
       // Tab 1: Placeholder (handled by bottom sheet intercept)
       underBar(
-        const Center(
+        Center(
           child: Text(
-            'Create Screen',
+            tr('Create Screen'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
           ),
         ),

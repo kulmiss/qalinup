@@ -7,6 +7,7 @@ import 'package:in_app_update/in_app_update.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_toast.dart';
 import '../Utils/nav.dart';
+import '../l10n/l10n.dart';
 
 /// Google Play in-app updates (Android, Play-installed builds only).
 ///
@@ -73,8 +74,8 @@ class AppUpdateService {
     if (ctx == null) return; // installs on the next app start
     AppToast.show(
       ctx,
-      'Update ready',
-      description: 'Tap to restart and install the new version',
+      tr('Update ready'),
+      description: tr('Tap to restart and install the new version'),
       icon: Icons.system_update_rounded,
       duration: const Duration(seconds: 15),
       onTap: InAppUpdate.completeFlexibleUpdate,

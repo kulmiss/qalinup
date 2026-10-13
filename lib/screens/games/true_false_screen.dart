@@ -7,6 +7,7 @@ import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../dialogs/quit_game_dialog.dart';
 import '../../widgets/one_time_hint.dart';
+import '../../l10n/l10n.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _green = Color(0xFF18AE79);
@@ -144,7 +145,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
       appBar: AppBar(
         title: OneTimeHint(
           id: 'game_true_false',
-          message: 'Does the definition match the term? Tap True or False.',
+          message: tr('Does the definition match the term? Tap True or False.'),
           child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         actions: [
@@ -213,7 +214,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'TERM',
+                        tr('TERM'),
                         style: TextStyle(
                           color: sub,
                           fontSize: 12,
@@ -235,7 +236,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                       Divider(color: border),
                       const SizedBox(height: 18),
                       Text(
-                        'DEFINITION',
+                        tr('DEFINITION'),
                         style: TextStyle(
                           color: sub,
                           fontSize: 12,
@@ -272,7 +273,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Does this definition match the term?',
+          tr('Does this definition match the term?'),
           textAlign: TextAlign.center,
           style: TextStyle(color: sub, fontSize: 13),
         ),
@@ -283,7 +284,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
           children: [
             Expanded(
               child: _AnswerButton(
-                label: 'False',
+                label: tr('False'),
                 icon: Icons.close_rounded,
                 color: _red,
                 onTap: () => _answer(false),
@@ -292,7 +293,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: _AnswerButton(
-                label: 'True',
+                label: tr('True'),
                 icon: Icons.check_rounded,
                 color: _green,
                 onTap: () => _answer(true),
@@ -312,10 +313,10 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
     final total = _questions.length;
     final pct = total == 0 ? 0.0 : _score / total;
     final title = pct == 1
-        ? 'Perfect! 🎉'
+        ? tr('Perfect! 🎉')
         : pct >= 0.7
-        ? 'Great job!'
-        : 'Keep practicing!';
+        ? tr('Great job!')
+        : tr('Keep practicing!');
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -362,7 +363,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'You answered $_score of $total correctly.',
+          trf('You answered {0} of {1} correctly.', [_score, total]),
           style: TextStyle(color: sub, fontSize: 15),
         ),
         const SizedBox(height: 32),
@@ -377,16 +378,16 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Play again',
+            child: Text(
+              tr('Play again'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
           ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
-            'Done',
+          child: Text(
+            tr('Done'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),

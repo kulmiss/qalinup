@@ -15,6 +15,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
+import '../../l10n/l10n.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
 /// everything tagged with it: posts AND flashcard sets.
@@ -117,7 +118,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       AppLogger.e('Posts feed load failed: $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
-        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
+        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -171,7 +172,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     // Your own posts aren't in this feed (it's other people's), so just
     // confirm it went out.
     if (post != null && mounted) {
-      AppToast.success(context, 'Posted!', description: 'Find it in your library.');
+      AppToast.success(context, tr('Posted!'), description: tr('Find it in your library.'));
     }
   }
 
@@ -253,7 +254,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
               Icon(Icons.wifi_off_rounded, size: 56, color: accent),
               const SizedBox(height: 14),
               Text(
-                "Couldn't load posts",
+                tr("Couldn't load posts"),
                 style: TextStyle(
                   color: text,
                   fontSize: 18,
@@ -273,7 +274,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   foregroundColor: scheme.onPrimary,
                 ),
                 onPressed: _load,
-                child: const Text('Try again'),
+                child: Text(tr('Try again')),
               ),
             ],
           ),
@@ -300,8 +301,8 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                       const SizedBox(height: 12),
                       Text(
                         _filter == null
-                            ? 'No posts yet'
-                            : 'Nothing in ${_filter!.hashtag} yet',
+                            ? tr('No posts yet')
+                            : trf('Nothing in {0} yet', [_filter!.hashtag]),
                         style: TextStyle(
                           color: text,
                           fontSize: 18,
@@ -325,7 +326,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Center(
                     child: Text(
-                      "You've seen it all 🎉",
+                      tr("You've seen it all 🎉"),
                       style: TextStyle(
                         color: subtext,
                         fontWeight: FontWeight.w700,
@@ -365,7 +366,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: Text(_filter == null ? 'Posts' : _filter!.hashtag),
+        title: Text(_filter == null ? tr('Posts') : _filter!.hashtag),
         trailing: [
           // Fades in once you've scrolled a while.
           AnimatedOpacity(
@@ -376,7 +377,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
               child: AppBarCircularButton(
                 icon: Icons.vertical_align_top_rounded,
                 iconSize: 20,
-                tooltip: 'Back to top',
+                tooltip: tr('Back to top'),
                 onPressed: _scrollToTop,
               ),
             ),
@@ -393,7 +394,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
         onPressed: _openComposer,
         backgroundColor: accent,
         foregroundColor: scheme.onPrimary,
-        tooltip: 'New post',
+        tooltip: tr('New post'),
         child: const Icon(Icons.edit_rounded),
       ),
     );

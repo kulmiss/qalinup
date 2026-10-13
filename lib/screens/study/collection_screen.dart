@@ -11,6 +11,7 @@ import '../../services/config_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
 import 'create_set_screen.dart';
+import '../../l10n/l10n.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -75,13 +76,13 @@ class _Pal {
 /// "Today", "This week", "This month" or "Older" for a date.
 String _dateLabel(DateTime? date) {
   final d = date?.toLocal();
-  if (d == null) return 'Older';
+  if (d == null) return tr('Older');
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  if (!d.isBefore(today)) return 'Today';
-  if (today.difference(d).inDays < 7) return 'This week';
-  if (d.year == now.year && d.month == now.month) return 'This month';
-  return 'Older';
+  if (!d.isBefore(today)) return tr('Today');
+  if (today.difference(d).inDays < 7) return tr('This week');
+  if (d.year == now.year && d.month == now.month) return tr('This month');
+  return tr('Older');
 }
 
 // ---------------- Screen ----------------
@@ -109,8 +110,8 @@ class _CollectionScreenState extends State<CollectionScreen>
   final bool _setsOn = ConfigService.setsEnabled;
 
   late final List<String> _tabLabels = [
-    if (_setsOn) ...['Recent', 'Saved', 'Your flashcards'],
-    if (_postsOn) 'Your posts',
+    if (_setsOn) ...[tr('Recent'), tr('Saved'), tr('Your flashcards')],
+    if (_postsOn) tr('Your posts'),
   ];
 
   @override
@@ -148,7 +149,7 @@ class _CollectionScreenState extends State<CollectionScreen>
               children: [
                 Expanded(
                   child: Text(
-                    'Your library',
+                    tr('Your library'),
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -158,7 +159,7 @@ class _CollectionScreenState extends State<CollectionScreen>
                 ),
                 // Same "Create" sheet as the bottom bar's +.
                 IconButton(
-                  tooltip: 'Create',
+                  tooltip: tr('Create'),
                   onPressed: () => HomeBottomNavBar.showCreateSheet(context),
                   icon: Icon(Icons.add, size: 30, color: p.text),
                 ),
@@ -167,7 +168,7 @@ class _CollectionScreenState extends State<CollectionScreen>
           ),
           // Sets and posts both turned off: nothing to list.
           if (_tabLabels.isEmpty)
-            const Expanded(child: Center(child: Text('Nothing here yet')))
+            Expanded(child: Center(child: Text(tr('Nothing here yet'))))
           else ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -330,7 +331,7 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       AppLogger.e('Recent sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _items.isNotEmpty) {
-        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
+        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -358,12 +359,12 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     if (_error != null) {
       return _EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Couldn\'t load recent sets',
+        title: tr('Couldn\'t load recent sets'),
         subtitle: _error!,
         action: FilledButton(
           style: FilledButton.styleFrom(backgroundColor: p.accent),
           onPressed: _load,
-          child: const Text('Try again'),
+          child: Text(tr('Try again')),
         ),
       );
     }
@@ -389,12 +390,12 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
           _SearchField(onChanged: (v) => setState(() => _query = v)),
           const SizedBox(height: 12),
           if (_items.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 60),
               child: _EmptyState(
                 icon: Icons.history_rounded,
-                title: 'Nothing studied yet',
-                subtitle: 'Sets you start studying will show up here.',
+                title: tr('Nothing studied yet'),
+                subtitle: tr('Sets you start studying will show up here.'),
               ),
             )
           else if (filtered.isEmpty)
@@ -402,7 +403,7 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
               padding: const EdgeInsets.only(top: 40),
               child: Center(
                 child: Text(
-                  'No matching sets',
+                  tr('No matching sets'),
                   style: TextStyle(color: p.subtext),
                 ),
               ),
@@ -495,7 +496,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
       AppLogger.e('Study sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _sets.isNotEmpty) {
-        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
+        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -524,20 +525,19 @@ class _StudySetsTabState extends State<_StudySetsTab>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete set?'),
+        title: Text(tr('Delete set?')),
         content: Text(
-          '"${set.title}" and all its flashcards will be deleted. '
-          'This can\'t be undone.',
+          trf('"{0}" and all its flashcards will be deleted. This can\'t be undone.', [set.title]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Delete',
+            child: Text(
+              tr('Delete'),
               style: TextStyle(color: Colors.redAccent),
             ),
           ),
@@ -555,12 +555,12 @@ class _StudySetsTabState extends State<_StudySetsTab>
       await ApiService().delete('study-sets/${set.id}', requireAuth: true);
       AppLogger.i('Set ${set.id} deleted', _tag);
       if (!mounted) return;
-      AppToast.success(context, 'Study set deleted');
+      AppToast.success(context, tr('Study set deleted'));
     } catch (e) {
       AppLogger.e('Delete set ${set.id} failed: $e', tag: _tag);
       if (!mounted) return;
       setState(() => _sets = [..._sets]..insert(index, set));
-      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
 
@@ -585,12 +585,12 @@ class _StudySetsTabState extends State<_StudySetsTab>
     if (_error != null) {
       return _EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Couldn\'t load your sets',
+        title: tr('Couldn\'t load your sets'),
         subtitle: _error!,
         action: FilledButton(
           style: FilledButton.styleFrom(backgroundColor: p.accent),
           onPressed: _load,
-          child: const Text('Try again'),
+          child: Text(tr('Try again')),
         ),
       );
     }
@@ -623,12 +623,12 @@ class _StudySetsTabState extends State<_StudySetsTab>
           _SearchField(onChanged: (v) => setState(() => _query = v)),
           const SizedBox(height: 12),
           if (_sets.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 60),
               child: _EmptyState(
                 icon: Icons.style_rounded,
-                title: 'No flashcard sets yet',
-                subtitle: 'Sets you create will show up here.',
+                title: tr('No flashcard sets yet'),
+                subtitle: tr('Sets you create will show up here.'),
               ),
             )
           else if (filtered.isEmpty)
@@ -636,7 +636,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
               padding: const EdgeInsets.only(top: 40),
               child: Center(
                 child: Text(
-                  'No matching sets',
+                  tr('No matching sets'),
                   style: TextStyle(color: p.subtext),
                 ),
               ),
@@ -728,7 +728,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       AppLogger.e('Saved sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _sets.isNotEmpty) {
-        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
+        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -755,12 +755,12 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     if (_error != null) {
       return _EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Couldn\'t load saved sets',
+        title: tr('Couldn\'t load saved sets'),
         subtitle: _error!,
         action: FilledButton(
           style: FilledButton.styleFrom(backgroundColor: p.accent),
           onPressed: _load,
-          child: const Text('Try again'),
+          child: Text(tr('Try again')),
         ),
       );
     }
@@ -780,12 +780,12 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
           _SearchField(onChanged: (v) => setState(() => _query = v)),
           const SizedBox(height: 12),
           if (_sets.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 60),
               child: _EmptyState(
                 icon: Icons.bookmark_border_rounded,
-                title: 'No saved sets yet',
-                subtitle: 'Tap the bookmark on any set to keep it here.',
+                title: tr('No saved sets yet'),
+                subtitle: tr('Tap the bookmark on any set to keep it here.'),
               ),
             )
           else if (filtered.isEmpty)
@@ -793,7 +793,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
               padding: const EdgeInsets.only(top: 40),
               child: Center(
                 child: Text(
-                  'No matching sets',
+                  tr('No matching sets'),
                   style: TextStyle(color: p.subtext),
                 ),
               ),
@@ -881,7 +881,7 @@ class _PostsTabState extends State<_PostsTab>
       AppLogger.e('Posts load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted) return;
       if (refresh && _posts.isNotEmpty) {
-        AppToast.error(context, "Couldn't refresh", description: 'Check your connection and try again.');
+        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -917,17 +917,17 @@ class _PostsTabState extends State<_PostsTab>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete post?'),
-        content: const Text('This can\'t be undone.'),
+        title: Text(tr('Delete post?')),
+        content: Text(tr('This can\'t be undone.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Delete',
+            child: Text(
+              tr('Delete'),
               style: TextStyle(color: Colors.redAccent),
             ),
           ),
@@ -945,12 +945,12 @@ class _PostsTabState extends State<_PostsTab>
       await ApiService().delete('posts/${post.id}', requireAuth: true);
       AppLogger.i('Post ${post.id} deleted', _tag);
       if (!mounted) return;
-      AppToast.success(context, 'Post deleted');
+      AppToast.success(context, tr('Post deleted'));
     } catch (e) {
       AppLogger.e('Delete post ${post.id} failed: $e', tag: _tag);
       if (!mounted) return;
       setState(() => _posts = [..._posts]..insert(index, post));
-      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
 
@@ -977,12 +977,12 @@ class _PostsTabState extends State<_PostsTab>
     if (_error != null) {
       return _EmptyState(
         icon: Icons.wifi_off_rounded,
-        title: 'Couldn\'t load your posts',
+        title: tr('Couldn\'t load your posts'),
         subtitle: _error!,
         action: FilledButton(
           style: FilledButton.styleFrom(backgroundColor: p.accent),
           onPressed: _load,
-          child: const Text('Try again'),
+          child: Text(tr('Try again')),
         ),
       );
     }
@@ -1012,12 +1012,12 @@ class _PostsTabState extends State<_PostsTab>
           _ComposerPrompt(onTap: _openComposer),
           const SizedBox(height: 16),
           if (_posts.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 24),
               child: _EmptyState(
                 icon: Icons.article_outlined,
-                title: 'No posts yet',
-                subtitle: 'Share your first post with your class.',
+                title: tr('No posts yet'),
+                subtitle: tr('Share your first post with your class.'),
               ),
             )
           else if (filtered.isEmpty)
@@ -1025,7 +1025,7 @@ class _PostsTabState extends State<_PostsTab>
               padding: const EdgeInsets.only(top: 40),
               child: Center(
                 child: Text(
-                  'No matching posts',
+                  tr('No matching posts'),
                   style: TextStyle(color: p.subtext),
                 ),
               ),
@@ -1087,7 +1087,7 @@ class _ComposerPrompt extends StatelessWidget {
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: Text(
-                    'Share something with your class…',
+                    tr('Share something with your class…'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1098,7 +1098,7 @@ class _ComposerPrompt extends StatelessWidget {
                 ),
               ),
               IconButton(
-  tooltip: 'Add image',
+  tooltip: tr('Add image'),
                 onPressed: onTap,
                 icon: Icon(Icons.image_outlined, color: p.accent),
               ),
@@ -1123,7 +1123,7 @@ class _SearchField extends StatelessWidget {
       onChanged: onChanged,
       style: TextStyle(color: p.text),
       decoration: InputDecoration(
-        hintText: 'Search',
+        hintText: tr('Search'),
         hintStyle: TextStyle(color: p.subtext),
         prefixIcon: Icon(Icons.search_rounded, color: p.subtext),
         filled: false,
@@ -1304,7 +1304,7 @@ class _StudySetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Flashcard set · $terms · by ${set.authorName ?? 'You'}',
+                      trf('Flashcard set · {0} · by {1}', [terms, set.authorName ?? 'You']),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: meta,
@@ -1327,11 +1327,11 @@ class _StudySetCard extends StatelessWidget {
                         children: [
                           Icon(Icons.edit_outlined, size: 18, color: p.text),
                           const SizedBox(width: 10),
-                          Text('Edit set', style: TextStyle(color: p.text)),
+                          Text(tr('Edit set'), style: TextStyle(color: p.text)),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
                       child: Row(
                         children: [
@@ -1342,7 +1342,7 @@ class _StudySetCard extends StatelessWidget {
                           ),
                           SizedBox(width: 10),
                           Text(
-                            'Delete set',
+                            tr('Delete set'),
                             style: TextStyle(color: Colors.redAccent),
                           ),
                         ],

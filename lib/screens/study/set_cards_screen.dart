@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
+import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../../widgets/ad_widgets.dart';
 
 /// All cards of a set, filterable by progress / starred, sortable A–Z.
 class SetCardsScreen extends StatefulWidget {
@@ -83,7 +84,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
                 ? Icons.sort_by_alpha_rounded
                 : Icons.format_list_numbered_rounded,
             iconSize: 20,
-            tooltip: _alphabetical ? 'Sorted A–Z' : 'Original order',
+            tooltip: _alphabetical ? tr('Sorted A–Z') : tr('Original order'),
             onPressed: () => setState(() => _alphabetical = !_alphabetical),
           ),
         ],
@@ -97,14 +98,14 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
               children: [
                 CardFilterChip(
-                  label: 'All',
+                  label: tr('All'),
                   count: widget.cards.length,
                   selected: _filter == null && !_starredOnly,
                   onTap: () => _select(),
                 ),
                 const SizedBox(width: 8),
                 CardFilterChip(
-                  label: 'Starred',
+                  label: tr('Starred'),
                   icon: Icons.star_rounded,
                   count: widget.starred.length,
                   selected: _starredOnly,
@@ -158,12 +159,12 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
         const SizedBox(height: 10),
         Text(
           _starredOnly
-              ? 'No starred cards yet — tap ☆ on a card'
+              ? tr('No starred cards yet — tap ☆ on a card')
               : switch (_filter) {
-            CardGroup.mastered => 'Nothing mastered yet',
-            CardGroup.learning => 'Nothing to relearn 🎉',
-            CardGroup.notStudied => "You've seen every card",
-            null => 'No cards',
+            CardGroup.mastered => tr('Nothing mastered yet'),
+            CardGroup.learning => tr('Nothing to relearn 🎉'),
+            CardGroup.notStudied => tr("You've seen every card"),
+            null => tr('No cards'),
           },
           style: TextStyle(
             color: subtextOf(theme),

@@ -17,6 +17,7 @@ import '../screens/games/true_false_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/premium/premium_screen.dart';
+import '../screens/premium/premium_welcome_screen.dart';
 import '../screens/settings/report_problem_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/support_about_screen.dart';
@@ -37,6 +38,8 @@ import '../widgets/achievements_section.dart';
 import '../widgets/post_card.dart';
 import '../widgets/study_set_widgets.dart';
 import 'app_initializer.dart';
+import 'constants.dart';
+import 'nav.dart';
 
 /// {cardId: answeredRight}, sent by the study games when they close.
 /// [finished]: the game was played to the end (not left early).
@@ -44,8 +47,9 @@ typedef CardResults =
     void Function(Map<int, bool> results, bool finished);
 
 /// All navigation in the app goes through here: route names, the
-/// route table, and typed `open…` helpers (use these, not
-/// Navigator.push with a MaterialPageRoute).
+/// route table, typed `open…` helpers and the `go…` helpers that
+/// clear the back stack. Screens never call Navigator.push* directly
+/// (only Navigator.pop to close themselves).
 class AppRoutes {
   static final RouteObserver<ModalRoute<void>> routeObserver =
       RouteObserver<ModalRoute<void>>();
@@ -73,6 +77,7 @@ class AppRoutes {
   static const String postDetail = '/post_detail';
   static const String achievements = '/achievements';
   static const String imageViewer = '/image_viewer';
+  static const String premiumWelcome = '/premium_welcome';
 
   // Study (open full screen, like a dialog)
   static const String flashcardsStudy = '/study/flashcards';
@@ -158,6 +163,19 @@ class AppRoutes {
           ),
           transitionsBuilder: (_, anim, _, child) =>
               FadeTransition(opacity: anim, child: child),
+        );
+
+      case premiumWelcome:
+        // Fades in over the paywall it replaces.
+        return PageRouteBuilder(
+          settings: settings,
+          transitionDuration: const Duration(milliseconds: 450),
+          pageBuilder: (_, _, _) =>
+              PremiumWelcomeScreen(planName: args as String?),
+          transitionsBuilder: (_, anim, _, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
+            child: child,
+          ),
         );
 
       // ---------------- Sets ----------------
@@ -351,6 +369,34 @@ class AppRoutes {
   }
 
   // =====================================================================
+  // Root screens — clear the back stack. [context] is optional where the
+  // call can come from outside the widget tree (API errors, maintenance).
+  // =====================================================================
+
+  static NavigatorState? _nav(BuildContext? context) =>
+      context != null ? Navigator.of(context) : rootNavigatorKey.currentState;
+
+  static void _resetTo(BuildContext? context, String name) =>
+      _nav(context)?.pushNamedAndRemoveUntil(name, (_) => false);
+
+  /// Back to the start screen; it decides login, onboarding or home.
+  static void restart([BuildContext? context]) => _resetTo(context, initializer);
+
+  /// Login with nothing behind it (logout, session expired, account deleted).
+  static void goLogin([BuildContext? context]) => _resetTo(context, login);
+
+  static void goOnboarding(BuildContext context) =>
+      _resetTo(context, onboarding);
+
+  /// Home with nothing behind it. [thenPremium]: open the paywall on top,
+  /// so closing it lands on Home.
+  static void goHome(BuildContext context, {bool thenPremium = false}) {
+    final nav = Navigator.of(context);
+    nav.pushNamedAndRemoveUntil(home, (_) => false);
+    if (thenPremium) nav.pushNamed(premium);
+  }
+
+  // =====================================================================
   // Typed helpers — call these instead of Navigator.push / pushNamed.
   // =====================================================================
 
@@ -370,6 +416,30 @@ class AppRoutes {
 
   static Future<T?> openPremium<T>(BuildContext context) =>
       _push<T>(context, premium);
+
+  /// Swaps the paywall for the "Welcome to Plus" screen. [result] goes
+  /// back to whoever opened the paywall.
+  static Future<void> replaceWithPremiumWelcome(
+    BuildContext context, {
+    String? planName,
+    Object? result,
+  }) => Navigator.pushReplacementNamed<Object?, Object?>(
+    context,
+    premiumWelcome,
+    arguments: planName,
+    result: result,
+  );
+
+  /// Terms or privacy page from the website ([path]: 'terms' / 'privacy').
+  static Future<T?> openWebPage<T>(
+    BuildContext context, {
+    required String path,
+    required String title,
+  }) => openHtmlViewer<T>(
+    context,
+    title: title,
+    url: '${Constants.baseUrl}/$path',
+  );
 
   static Future<T?> openReportProblem<T>(BuildContext context) =>
       _push<T>(context, reportProblem);

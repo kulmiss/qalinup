@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
+
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final Widget? title;
@@ -65,7 +67,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                           onPressed:
                               onBackPressed ??
                               () => Navigator.of(context).pop(),
-                          tooltip: "Back",
+                          tooltip: tr("Back"),
                         ),
                       ?leading,
                       // <-- Fixed syntax error here

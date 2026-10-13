@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
 import 'constants.dart';
+import '../l10n/l10n.dart';
 
 /// App-wide toast helpers.
 ///
@@ -495,7 +496,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                       const LinearGradient(colors: _gold)
                                           .createShader(r),
                                   child: Text(
-                                    '${Constants.appNameStill} Plus',
+                                    trf('{0} Plus', [Constants.appNameStill]),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 17,
@@ -507,8 +508,8 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                 const SizedBox(height: 2),
                                 Text(
                                   until == null
-                                      ? 'Premium is active'
-                                      : 'Active until ${_date(until)}',
+                                      ? tr('Premium is active')
+                                      : trf('Active until {0}', [_date(until)]),
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.7),
                                     fontSize: 13,
@@ -536,7 +537,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                 ),
                               ),
                               child: Text(
-                                '$daysLeft ${daysLeft == 1 ? 'day' : 'days'} left',
+                                trf('{0} {1} left', [daysLeft, daysLeft == 1 ? 'day' : 'days']),
                                 style: const TextStyle(
                                   color: Color(0xFFFFCA28),
                                   fontSize: 12,

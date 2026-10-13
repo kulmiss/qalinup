@@ -5,6 +5,7 @@ import '../../models/study_set.dart';
 import '../../services/study_log_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/flip_card.dart';
+import '../../l10n/l10n.dart';
 
 /// Full-screen flashcards mode, Quizlet-style:
 ///  • swipe the card right = Know, left = Still learning
@@ -127,7 +128,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
         leading: AppBarCircularButton(
           icon: Icons.close_rounded,
           iconSize: 20,
-          tooltip: 'Close',
+          tooltip: tr('Close'),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -140,7 +141,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
             AppBarCircularButton(
               icon: Icons.undo_rounded,
               iconSize: 20,
-              tooltip: 'Undo',
+              tooltip: tr('Undo'),
               onPressed: _undo,
             ),
         ],
@@ -193,13 +194,13 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
               _CountBubble(
                 value: _learning.length,
                 color: learnColor,
-                label: 'Still learning',
+                label: tr('Still learning'),
               ),
               const Spacer(),
               _CountBubble(
                 value: _know.length,
                 color: knowColor,
-                label: 'Know',
+                label: tr('Know'),
                 alignEnd: true,
               ),
             ],
@@ -244,7 +245,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
         ),
 
         Text(
-          'Tap to flip · swipe right if you know it',
+          tr('Tap to flip · swipe right if you know it'),
           style: TextStyle(color: subtext, fontSize: 12),
         ),
 
@@ -276,8 +277,8 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
         children: [
           Text(
             allKnown
-                ? 'Way to go! You know everything 🎉'
-                : "You're doing brilliantly!",
+                ? tr('Way to go! You know everything 🎉')
+                : tr("You're doing brilliantly!"),
             style: TextStyle(
               color: scheme.onSurface,
               fontSize: 24,
@@ -288,8 +289,8 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
           const SizedBox(height: 6),
           Text(
             allKnown
-                ? 'Try another round to lock it in.'
-                : 'Keep focusing on the tough terms.',
+                ? tr('Try another round to lock it in.')
+                : tr('Keep focusing on the tough terms.'),
             style: TextStyle(color: subtext, fontSize: 15),
           ),
           const SizedBox(height: 28),
@@ -342,18 +343,18 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
                   child: Column(
                     children: [
                       _SummaryRow(
-                        label: 'Know',
+                        label: tr('Know'),
                         value: known,
                         color: _knowGreen,
                       ),
                       const SizedBox(height: 10),
                       _SummaryRow(
-                        label: 'Still learning',
+                        label: tr('Still learning'),
                         value: learningCount,
                         color: _learnOrange,
                       ),
                       const SizedBox(height: 10),
-                      _SummaryRow(label: 'Cards', value: total, color: subtext),
+                      _SummaryRow(label: tr('Cards'), value: total, color: subtext),
                     ],
                   ),
                 ),
@@ -368,8 +369,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
               child: FilledButton(
                 onPressed: () => _restart(onlyLearning: true),
                 child: Text(
-                  'Keep reviewing $learningCount '
-                      '${learningCount == 1 ? 'term' : 'terms'}',
+                  trf('Keep reviewing {0} {1}', [learningCount, learningCount == 1 ? 'term' : 'terms']),
                 ),
               ),
             ),
@@ -379,13 +379,13 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
             height: 56,
             child: OutlinedButton(
               onPressed: () => _restart(),
-              child: const Text('Restart flashcards'),
+              child: Text(tr('Restart flashcards')),
             ),
           ),
           const SizedBox(height: 6),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Back to set'),
+            child: Text(tr('Back to set')),
           ),
         ],
       ),
@@ -566,7 +566,7 @@ class _SwipeCardState extends State<_SwipeCard>
                       child: Opacity(
                         opacity: strength,
                         child: Text(
-                          knowing ? 'Know' : 'Still learning',
+                          knowing ? tr('Know') : tr('Still learning'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: tint,

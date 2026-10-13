@@ -11,6 +11,7 @@ import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
 import '../../Utils/shared_prefs_keys.dart';
 import '../../dialogs/appearance_bottom_sheet.dart';
+import '../../l10n/l10n.dart';
 import '../../main.dart';
 import '../../services/api_service.dart';
 
@@ -39,9 +40,9 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _termsTap = TapGestureRecognizer()
-      ..onTap = () => _openPage('terms', 'Terms & Conditions');
+      ..onTap = () => _openPage('terms', tr('Terms & Conditions'));
     _privacyTap = TapGestureRecognizer()
-      ..onTap = () => _openPage('privacy', 'Privacy Policy');
+      ..onTap = () => _openPage('privacy', tr('Privacy Policy'));
     initializeGoogleSignIn();
   }
 
@@ -56,13 +57,8 @@ class _LoginScreenState extends State<LoginScreen> {
   // TERMS / PRIVACY + APPEARANCE
   // ---------------------------------------------------------------------------
 
-  void _openPage(String path, String title) {
-    AppRoutes.openHtmlViewer(
-      context,
-      url: '${Constants.baseUrl}/$path',
-      title: title,
-    );
-  }
+  void _openPage(String path, String title) =>
+      AppRoutes.openWebPage(context, path: path, title: title);
 
   IconData _themeIcon(ThemeMode mode) {
     switch (mode) {
@@ -84,6 +80,59 @@ class _LoginScreenState extends State<LoginScreen> {
         MyApp.of(context)?.setThemeMode(newMode);
         if (mounted) setState(() {});
       },
+    );
+  }
+
+  /// English / Soomaali picker (same as in Settings).
+  void _openLanguage() {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+
+    Widget option(String code, String label) {
+      final selected = AppLang.code == code;
+      return ListTile(
+        title: Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: selected ? accent : theme.colorScheme.onSurface,
+          ),
+        ),
+        trailing: selected
+            ? Icon(Icons.check_circle_rounded, color: accent)
+            : null,
+        onTap: () {
+          Navigator.pop(context);
+          if (!selected) MyApp.of(context)?.setLanguage(code);
+        },
+      );
+    }
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  tr('Choose your language'),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              option('en', 'English'),
+              option('so', 'Soomaali'),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -125,8 +174,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         AppToast.warning(
           context,
-          "Please wait",
-          description: "Google Sign-In is still initializing. Try again.",
+          tr("Please wait"),
+          description: tr("Google Sign-In is still initializing. Try again."),
         );
       }
       return;
@@ -210,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => isLoading = false);
 
       // 6. Navigate
-      Navigator.pushReplacementNamed(context, AppRoutes.initializer);
+      AppRoutes.restart(context);
     } catch (e, stackTrace) {
       if (mounted) setState(() => isLoading = false);
 
@@ -231,10 +280,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
       AppToast.error(
         context,
-        "Couldn't sign in",
+        tr("Couldn't sign in"),
         description: e is ApiException
             ? AppErrors.friendly(e)
-            : 'Please check your connection and try again.',
+            : tr('Please check your connection and try again.'),
       );
     }
   }
@@ -246,8 +295,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void signInWithApple() {
     AppToast.info(
       context,
-      "Coming Soon",
-      description: "Apple Sign-In will be available in a future update.",
+      tr("Coming Soon"),
+      description: tr("Apple Sign-In will be available in a future update."),
     );
   }
 
@@ -270,8 +319,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    // Apple Sign-In is only offered on iPhone.
-    final showApple = theme.platform == TargetPlatform.iOS;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -281,8 +328,29 @@ class _LoginScreenState extends State<LoginScreen> {
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
         actions: [
+          // Language
+          TextButton.icon(
+            onPressed: _openLanguage,
+            icon: Icon(
+              Icons.translate_rounded,
+              size: 20,
+              color: colorScheme.onSurface,
+            ),
+            label: Text(
+              AppLang.isSomali ? 'Soomaali' : 'English',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              shape: const StadiumBorder(),
+            ),
+          ),
+          // Appearance
           IconButton(
-            tooltip: 'Appearance',
+            tooltip: tr('Appearance'),
             onPressed: _openAppearance,
             icon: Icon(
               _themeIcon(MyApp.of(context)?.themeMode ?? ThemeMode.system),
@@ -331,7 +399,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 36),
 
                 Text(
-                  'The best way to study.\nSign up for free.',
+                  tr('The best way to study.\nSign up for free.'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontSize: 28,
@@ -346,7 +414,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 300),
                   child: Text(
-                    'Make flashcards, play study games and learn faster with ${Constants.appNameStill}.',
+                    trf('Make flashcards, play study games and learn faster with {0}.', [Constants.appNameStill]),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontSize: 15,
@@ -396,8 +464,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 10),
                         Text(
                           _googleSignInReady
-                              ? 'Continue with Google'
-                              : 'Preparing Google...',
+                              ? tr('Continue with Google')
+                              : tr('Preparing Google...'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -409,7 +477,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                if (showApple) ...[
                 const SizedBox(height: 16),
 
                 // Apple Button (Coming Soon)
@@ -441,7 +508,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Continue with Apple',
+                          tr('Continue with Apple'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -452,7 +519,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                ],
 
                 const SizedBox(height: 24),
 
@@ -461,23 +527,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text.rich(
                     TextSpan(
-                      text: 'By continuing, you agree to our ',
+                      text: tr('By continuing, you agree to our '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 12.5,
                         color: colorScheme.onSurface.withValues(alpha: 0.55),
                       ),
                       children: [
                         TextSpan(
-                          text: 'Terms of Service',
+                          text: tr('Terms of Service'),
                           recognizer: _termsTap,
                           style: TextStyle(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const TextSpan(text: ' and '),
+                        TextSpan(text: tr(' and ')),
                         TextSpan(
-                          text: 'Privacy Policy',
+                          text: tr('Privacy Policy'),
                           recognizer: _privacyTap,
                           style: TextStyle(
                             color: colorScheme.primary,

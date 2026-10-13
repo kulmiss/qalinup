@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 
 const _gold = Color(0xFFFFCD1F);
 const _goldDeep = Color(0xFFB7791F); // readable gold on light backgrounds
@@ -104,7 +105,7 @@ class PlusBadge extends StatelessWidget {
                   Icon(Icons.workspace_premium_rounded, size: 18, color: fg),
                   const SizedBox(width: 6),
                   Text(
-                    'Plus',
+                    tr('Plus'),
                     style: TextStyle(
                       color: fg,
                       fontWeight: FontWeight.w800,
@@ -185,7 +186,7 @@ class PlusMembershipSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${Constants.appNameStill} Plus',
+                      trf('{0} Plus', [Constants.appNameStill]),
                       style: TextStyle(
                         color: scheme.onSurface,
                         fontSize: 22,
@@ -205,7 +206,7 @@ class PlusMembershipSheet extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Active membership',
+                          tr('Active membership'),
                           style: TextStyle(color: subtext, fontSize: 14),
                         ),
                       ],
@@ -229,7 +230,7 @@ class PlusMembershipSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: _Stat(
-                    label: 'Active until',
+                    label: tr('Active until'),
                     value: until == null ? '—' : _date(until),
                   ),
                 ),
@@ -240,7 +241,7 @@ class PlusMembershipSheet extends StatelessWidget {
                 ),
                 Expanded(
                   child: _Stat(
-                    label: 'Days left',
+                    label: tr('Days left'),
                     value: '$daysLeft',
                   ),
                 ),
@@ -250,9 +251,9 @@ class PlusMembershipSheet extends StatelessWidget {
           const SizedBox(height: 20),
 
           // ---- Perks ----
-          const _Perk(Icons.block_rounded, 'No ads, anywhere in the app'),
-          const _Perk(Icons.sports_esports_rounded, 'Unlimited plays of every study game'),
-          const _Perk(Icons.military_tech_rounded, 'Plus-only badges on your profile'),
+          _Perk(Icons.block_rounded, tr('No ads, anywhere in the app')),
+          _Perk(Icons.sports_esports_rounded, tr('Unlimited plays of every study game')),
+          _Perk(Icons.military_tech_rounded, tr('Plus-only badges on your profile')),
           const SizedBox(height: 20),
 
           // ---- Actions ----
@@ -265,15 +266,15 @@ class PlusMembershipSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text(
-                'Extend membership',
+              child: Text(
+                tr('Extend membership'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Extra time is added on top of your remaining days.',
+            tr('Extra time is added on top of your remaining days.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: subtext, fontSize: 12.5),
           ),

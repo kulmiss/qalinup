@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../Utils/app_routes.dart';
 import '../services/config_service.dart';
 import 'one_time_hint.dart';
+import '../l10n/l10n.dart';
 
 /// Quizlet-style bottom navigation: flat, thin top border, icon + small
 /// label, brand blue when selected (white in dark mode), grey otherwise.
@@ -55,7 +56,7 @@ class HomeBottomNavBar extends StatelessWidget {
             children: [
               _CreateRow(
                 icon: Icons.style_outlined,
-                title: 'Flashcard set',
+                title: tr('Flashcard set'),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   AppRoutes.openCreateSet(context);
@@ -63,7 +64,7 @@ class HomeBottomNavBar extends StatelessWidget {
               ),
               _CreateRow(
                 icon: Icons.edit_note_rounded,
-                title: 'Post',
+                title: tr('Post'),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   AppRoutes.openCreatePost(context);
@@ -116,7 +117,7 @@ class HomeBottomNavBar extends StatelessWidget {
         child: switch (index) {
           1 => OneTimeHint(
             id: 'create',
-            message: 'Tap + to make your first flashcard set',
+            message: tr('Tap + to make your first flashcard set'),
             preferBelow: false,
             verticalOffset: 40,
             delay: const Duration(milliseconds: 1500),
@@ -125,7 +126,7 @@ class HomeBottomNavBar extends StatelessWidget {
           2 => OneTimeHint(
             id: 'library',
             after: 'create',
-            message: 'Your sets, saved sets and posts live here',
+            message: tr('Your sets, saved sets and posts live here'),
             preferBelow: false,
             verticalOffset: 40,
             delay: const Duration(milliseconds: 2500),
@@ -147,9 +148,9 @@ class HomeBottomNavBar extends StatelessWidget {
           height: 74,
           child: Row(
             children: [
-              item(0, Icons.home_outlined, 'Home'),
-              item(1, Icons.add, 'Create'),
-              item(2, Icons.folder_copy_outlined, 'Library'),
+              item(0, Icons.home_outlined, tr('Home')),
+              item(1, Icons.add, tr('Create')),
+              item(2, Icons.folder_copy_outlined, tr('Library')),
             ],
           ),
         ),

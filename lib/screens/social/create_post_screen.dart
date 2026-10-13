@@ -18,6 +18,7 @@ import '../../services/topic_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
+import '../../l10n/l10n.dart';
 
 /// Create a new post, or edit an existing one when [post] is given.
 /// Returns the saved [Post], or null if cancelled.
@@ -209,9 +210,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _isEdit ? 'Unsaved changes restored' : 'Unsaved post restored',
+            _isEdit ? tr('Unsaved changes restored') : tr('Unsaved post restored'),
           ),
-          action: SnackBarAction(label: 'Discard', onPressed: _discardDraft),
+          action: SnackBarAction(label: tr('Discard'), onPressed: _discardDraft),
         ),
       );
     } catch (e) {
@@ -236,7 +237,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // ---------------- Photos ----------------
 
   void _limitReached() {
-    AppToast.warning(context, 'You can add up to $_maxImages photos.');
+    AppToast.warning(context, trf('You can add up to {0} photos.', [_maxImages]));
   }
 
   Future<void> _pickFromGallery() async {
@@ -274,7 +275,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       AppLogger.e('Gallery pick failed: $e', tag: _tag);
       if (!mounted) return;
-      AppToast.error(context, "Couldn't open the gallery", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't open the gallery"), description: AppErrors.friendly(e));
     }
   }
 
@@ -295,7 +296,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       AppLogger.e('Camera failed: $e', tag: _tag);
       if (!mounted) return;
-      AppToast.error(context, "Couldn't open the camera", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't open the camera"), description: AppErrors.friendly(e));
     }
   }
 
@@ -362,7 +363,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       );
       if (!mounted) return;
       setState(() => _posting = false);
-      AppToast.error(context, "Couldn't save your post", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't save your post"), description: AppErrors.friendly(e));
     }
   }
 
@@ -385,7 +386,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'Who can see this post?',
+                tr('Who can see this post?'),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 17,
@@ -448,27 +449,27 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_isEdit ? 'Leave without saving?' : 'Leave this post?'),
+        title: Text(_isEdit ? tr('Leave without saving?') : tr('Leave this post?')),
         content: Text(
           _isEdit
-              ? 'Keep your edits as a draft, or discard them.'
-              : 'Keep it as a draft for later, or discard it.',
+              ? tr('Keep your edits as a draft, or discard them.')
+              : tr('Keep it as a draft for later, or discard it.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'stay'),
-            child: const Text('Keep editing'),
+            child: Text(tr('Keep editing')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'discard'),
-            child: const Text(
-              'Discard',
+            child: Text(
+              tr('Discard'),
               style: TextStyle(color: Colors.redAccent),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'draft'),
-            child: const Text('Save draft'),
+            child: Text(tr('Save draft')),
           ),
         ],
       ),
@@ -517,10 +518,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           leading: AppBarCircularButton(
             icon: Icons.close_rounded,
             iconSize: 20,
-            tooltip: 'Close',
+            tooltip: tr('Close'),
             onPressed: _posting ? null : () => Navigator.maybePop(context),
           ),
-          title: Text(_isEdit ? 'Edit post' : 'New post'),
+          title: Text(_isEdit ? tr('Edit post') : tr('New post')),
           trailing: [
             FilledButton(
               onPressed: _canPost ? _submit : null,
@@ -548,7 +549,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       ),
                     )
                   : Text(
-                      _isEdit ? 'Save' : 'Post',
+                      _isEdit ? tr('Save') : tr('Post'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
             ),
@@ -572,7 +573,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       textCapitalization: TextCapitalization.sentences,
                       style: TextStyle(color: text, fontSize: 17, height: 1.4),
                       decoration: InputDecoration(
-                        hintText: 'What do you want to share?',
+                        hintText: tr('What do you want to share?'),
                         hintStyle: TextStyle(color: subtext, fontSize: 17),
                         filled: false,
                         border: InputBorder.none,
@@ -604,7 +605,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             size: 16,
                             color: accent,
                           ),
-                          label: Text(_topics.isEmpty ? 'Add topics' : 'Edit'),
+                          label: Text(_topics.isEmpty ? tr('Add topics') : tr('Edit')),
                           labelStyle: TextStyle(
                             color: text,
                             fontWeight: FontWeight.w700,
@@ -625,7 +626,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Row(
                         children: [
                           Text(
-                            'Photos',
+                            tr('Photos'),
                             style: TextStyle(
                               color: text,
                               fontWeight: FontWeight.w800,
@@ -708,7 +709,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Photos',
+                      tooltip: tr('Photos'),
                       icon: Icon(
                         Icons.photo_library_outlined,
                         color: _remaining == 0 ? subtext : accent,
@@ -716,7 +717,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       onPressed: _pickFromGallery,
                     ),
                     IconButton(
-                      tooltip: 'Camera',
+                      tooltip: tr('Camera'),
                       icon: Icon(
                         Icons.photo_camera_outlined,
                         color: _remaining == 0 ? subtext : accent,
@@ -835,7 +836,7 @@ class _AddTile extends StatelessWidget {
             Icon(Icons.add_photo_alternate_outlined, color: color, size: 28),
             const SizedBox(height: 4),
             Text(
-              'Add',
+              tr('Add'),
               style: TextStyle(color: color, fontWeight: FontWeight.w700),
             ),
           ],

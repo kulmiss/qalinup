@@ -6,13 +6,14 @@ import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../providers/user_provider.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
 import '../Utils/constants.dart';
 import '../Utils/nav.dart';
+import '../l10n/l10n.dart';
 import '../models/study_set.dart';
+import '../providers/user_provider.dart';
 import 'api_service.dart';
 import 'config_service.dart';
 
@@ -205,8 +206,8 @@ class DeepLinkService {
       if (ctx != null && ctx.mounted) {
         AppToast.error(
           ctx,
-          "Couldn't open set",
-          description: 'It may be private or deleted',
+          tr("Couldn't open set"),
+          description: tr('It may be private or deleted'),
         );
       }
     }

@@ -22,6 +22,7 @@ import '../../widgets/study_set_widgets.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/app_errors.dart';
 import '../../widgets/one_time_hint.dart';
+import '../../l10n/l10n.dart';
 
 export '../../widgets/study_set_widgets.dart' show showCardPreview;
 
@@ -187,9 +188,9 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     if (!ok) setState(() => _saved = !next);
 
     if (!ok) {
-      AppToast.error(context, "Couldn't update. Try again.");
+      AppToast.error(context, tr("Couldn't update. Try again."));
     } else {
-      AppToast.success(context, next ? 'Saved to your library' : 'Removed from saved');
+      AppToast.success(context, next ? tr('Saved to your library') : tr('Removed from saved'));
     }
   }
 
@@ -223,7 +224,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       AppLogger.e('Share failed for set ${set.id}: $e', tag: _tag);
       await Clipboard.setData(ClipboardData(text: _shareUrl));
       if (!mounted) return;
-      AppToast.success(context, 'Link copied');
+      AppToast.success(context, tr('Link copied'));
     }
   }
 
@@ -246,7 +247,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final ok = await BookmarkService.set(cardId, star);
     if (!ok && mounted) {
       setState(() => star ? _starred.remove(cardId) : _starred.add(cardId));
-      AppToast.error(context, "Couldn't save. Try again.");
+      AppToast.error(context, tr("Couldn't save. Try again."));
     }
   }
 
@@ -277,11 +278,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
         ? [..._cards]
         : _cards.where((c) => _groupOf(c) == only).toList();
     if (shuffle) deck.shuffle();
-    _openStudy(deck, 'shuffle: $shuffle, only: ${only?.name ?? "all"}');
+    _openStudy(deck, trf('shuffle: {0}, only: {1}', [shuffle, only?.name ?? "all"]));
   }
 
   void _test() {
-    if (_cards.length < 2) return _needMore('Test');
+    if (_cards.length < 2) return _needMore(tr('Test'));
     AppLogger.i('Test for set ${widget.set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openTest(
@@ -293,7 +294,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   void _match() {
-    if (_cards.length < 2) return _needMore('Match');
+    if (_cards.length < 2) return _needMore(tr('Match'));
     AppLogger.i('Match for set ${widget.set.id}', _tag);
     AppRoutes.openMatch(
       context,
@@ -308,7 +309,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   void _trueFalse() {
-    if (_cards.length < 2) return _needMore('True or False');
+    if (_cards.length < 2) return _needMore(tr('True or False'));
     AppLogger.i('True/False for set ${widget.set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openTrueFalse(
@@ -320,7 +321,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   void _speedRound() {
-    if (_cards.length < 2) return _needMore('Speed Round');
+    if (_cards.length < 2) return _needMore(tr('Speed Round'));
     AppLogger.i('Speed Round for set ${widget.set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openSpeedRound(
@@ -334,7 +335,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _memory() {
     if (_cards.length < 3) {
-      AppToast.warning(context, 'Memory needs at least 3 cards');
+      AppToast.warning(context, tr('Memory needs at least 3 cards'));
       return;
     }
     AppLogger.i('Memory for set ${widget.set.id}', _tag);
@@ -405,7 +406,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             ),
             const SizedBox(height: 10),
             IconButton.filledTonal(
-  tooltip: 'Close',
+  tooltip: tr('Close'),
               onPressed: () => Navigator.pop(ctx),
               icon: const Icon(Icons.close_rounded),
             ),
@@ -415,7 +416,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     );
   }
 
-  void _needMore(String mode) => AppToast.warning(context, '$mode needs at least 2 cards');
+  void _needMore(String mode) => AppToast.warning(context, trf('{0} needs at least 2 cards', [mode]));
 
   void _applyResults(Map<int, bool> results) {
     if (results.isEmpty) return;
@@ -461,11 +462,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     AppLogger.i('Locked mode $mode tapped on set ${widget.set.id}', _tag);
     HapticFeedback.selectionClick();
     final (title, icon) = switch (mode) {
-      'test' => ('Test', Icons.quiz_rounded),
-      'match' => ('Match', Icons.extension_rounded),
-      'true_false' => ('True or False', Icons.thumbs_up_down_rounded),
-      'memory' => ('Memory', Icons.grid_view_rounded),
-      'speed_round' => ('Speed Round', Icons.bolt_rounded),
+      'test' => (tr('Test'), Icons.quiz_rounded),
+      'match' => (tr('Match'), Icons.extension_rounded),
+      'true_false' => (tr('True or False'), Icons.thumbs_up_down_rounded),
+      'memory' => (tr('Memory'), Icons.grid_view_rounded),
+      'speed_round' => (tr('Speed Round'), Icons.bolt_rounded),
       _ => ('game', Icons.lock_rounded),
     };
     AppRoutes.openModeLocked(context, modeTitle: title, modeIcon: icon).then((
@@ -486,18 +487,18 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reset progress?'),
-        content: const Text(
-          'All cards in this set will go back to "Not studied".',
+        title: Text(tr('Reset progress?')),
+        content: Text(
+          tr('All cards in this set will go back to "Not studied".'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Reset'),
+            child: Text(tr('Reset')),
           ),
         ],
       ),
@@ -508,7 +509,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     if (done) {
       setState(() => _status = {});
     } else {
-      AppToast.error(context, "Couldn't reset. Try again.");
+      AppToast.error(context, tr("Couldn't reset. Try again."));
     }
   }
 
@@ -557,7 +558,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                 AppBarCircularButton(
                   icon: Icons.ios_share_rounded,
                   iconSize: 20,
-                  tooltip: 'Share set',
+                  tooltip: tr('Share set'),
                   onPressed: _share,
                 ),
 
@@ -568,14 +569,14 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
                   iconSize: 20,
-                  tooltip: _saved ? 'Unsave set' : 'Save set',
+                  tooltip: _saved ? tr('Unsave set') : tr('Save set'),
                   onPressed: _toggleSaved,
                 ),
               if (widget.canReport)
                 AppBarCircularButton(
                   icon: Icons.flag_outlined,
                   iconSize: 20,
-                  tooltip: 'Report set',
+                  tooltip: tr('Report set'),
                   onPressed: _report,
                 ),
             ],
@@ -606,7 +607,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                           OneTimeHint(
                             id: 'study_modes',
                             message:
-                                'Pick a way to learn: flip cards, take a test or play a game',
+                                tr('Pick a way to learn: flip cards, take a test or play a game'),
                             verticalOffset: 6,
                             delay: const Duration(milliseconds: 900),
                             child: const SizedBox(height: 1),
@@ -707,7 +708,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                               right: 10,
                               bottom: 10,
                               child: IconButton(
-                                tooltip: 'Full screen',
+                                tooltip: tr('Full screen'),
                                 onPressed: () => _study(),
                                 icon: Icon(
                                   Icons.open_in_full_rounded,
@@ -738,29 +739,29 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// "🏆 34" on games with a leaderboard ("🏆 Be #1" while empty).
   String _boardBadge(String mode) {
     final n = _boardPlayers[mode] ?? 0;
-    return n == 0 ? '🏆 Be #1' : '🏆 $n';
+    return n == 0 ? tr('🏆 Be #1') : '🏆 $n';
   }
 
   List<StudyMode> _modes() => [
     StudyMode(
       icon: Icons.style_rounded,
-      title: 'Flashcards',
-      subtitle: 'Know it or still learning — go card by card',
+      title: tr('Flashcards'),
+      subtitle: tr('Know it or still learning — go card by card'),
       onTap: () => _study(),
       done: _played.contains('flashcards'),
     ),
     StudyMode(
       icon: Icons.quiz_rounded,
-      title: 'Test',
-      subtitle: 'Pick the right definition for each term',
+      title: tr('Test'),
+      subtitle: tr('Pick the right definition for each term'),
       onTap: _locked('test') ? () => _openPremium('test') : _test,
       done: _played.contains('test'),
       locked: _locked('test'),
     ),
     StudyMode(
       icon: Icons.extension_rounded,
-      title: 'Match',
-      subtitle: 'Pair terms and definitions against the clock',
+      title: tr('Match'),
+      subtitle: tr('Pair terms and definitions against the clock'),
       onTap: _locked('match') ? () => _openPremium('match') : _match,
       done: _played.contains('match'),
       locked: _locked('match'),
@@ -768,8 +769,8 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     ),
     StudyMode(
       icon: Icons.thumbs_up_down_rounded,
-      title: 'True or False',
-      subtitle: 'Does the definition match? Tap True or False',
+      title: tr('True or False'),
+      subtitle: tr('Does the definition match? Tap True or False'),
       onTap: _locked('true_false')
           ? () => _openPremium('true_false')
           : _trueFalse,
@@ -778,16 +779,16 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     ),
     StudyMode(
       icon: Icons.grid_view_rounded,
-      title: 'Memory',
-      subtitle: 'Flip cards to find matching pairs',
+      title: tr('Memory'),
+      subtitle: tr('Flip cards to find matching pairs'),
       onTap: _locked('memory') ? () => _openPremium('memory') : _memory,
       done: _played.contains('memory'),
       locked: _locked('memory'),
     ),
     StudyMode(
       icon: Icons.bolt_rounded,
-      title: 'Speed Round',
-      subtitle: 'Beat the clock, answer fast and build combos',
+      title: tr('Speed Round'),
+      subtitle: tr('Beat the clock, answer fast and build combos'),
       onTap: _locked('speed_round')
           ? () => _openPremium('speed_round')
           : _speedRound,
@@ -802,7 +803,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final onSurface = theme.colorScheme.onSurface;
 
     return PopupMenuButton<bool>(
-      tooltip: 'Sort cards',
+      tooltip: tr('Sort cards'),
       initialValue: _alphabetic,
       position: PopupMenuPosition.under,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -831,7 +832,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _alphabetic ? 'Alphabetical' : 'Original',
+              _alphabetic ? tr('Alphabetical') : tr('Original'),
               style: TextStyle(
                 color: onSurface,
                 fontWeight: FontWeight.w700,
@@ -880,8 +881,8 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                   fontSize: 13,
                 ),
                 tabs: [
-                  Tab(text: 'All (${_cards.length})'),
-                  Tab(text: 'Bookmarked (${starredCards.length})'),
+                  Tab(text: trf('All ({0})', [_cards.length])),
+                  Tab(text: trf('Bookmarked ({0})', [starredCards.length])),
                 ],
               ),
             ),
@@ -893,7 +894,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           child: Row(
             children: [
               Text(
-                'Cards',
+                tr('Cards'),
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
@@ -945,14 +946,14 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             ),
             const SizedBox(height: 10),
             Text(
-              "Couldn't load the cards",
+              tr("Couldn't load the cards"),
               style: TextStyle(
                 color: theme.colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _load, child: const Text('Try again')),
+            FilledButton(onPressed: _load, child: Text(tr('Try again'))),
           ],
         ),
       );
@@ -962,7 +963,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
         padding: const EdgeInsets.only(top: 24),
         child: Center(
           child: Text(
-            isStarredTab ? 'No bookmarked cards yet' : 'No cards in this set',
+            isStarredTab ? tr('No bookmarked cards yet') : tr('No cards in this set'),
             style: TextStyle(color: subtextOf(theme)),
           ),
         ),
@@ -996,7 +997,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
               child: OutlinedButton.icon(
                 onPressed: () => _openCards(starredOnly: isStarredTab),
                 icon: const Icon(Icons.view_agenda_outlined, size: 20),
-                label: Text('View all ${list.length} cards'),
+                label: Text(trf('View all {0} cards', [list.length])),
               ),
             ),
           ),
@@ -1015,7 +1016,7 @@ class _ImageButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
-      message: 'See image',
+      message: tr('See image'),
       child: Material(
         color: scheme.primary.withValues(alpha: 0.12),
         shape: const CircleBorder(),

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../Utils/app_errors.dart';
 import '../Utils/app_toast.dart';
+import '../l10n/l10n.dart';
 import '../services/api_service.dart';
 
 /// One DiceBear avatar: a style + a seed.
@@ -112,13 +113,13 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
       await context.read<UserProvider>().setPhoto(photo);
       if (!mounted) return;
       Navigator.pop(context);
-      AppToast.success(context, 'Profile picture updated');
+      AppToast.success(context, tr('Profile picture updated'));
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       AppToast.error(
         context,
-        "Couldn't update your picture",
+        tr("Couldn't update your picture"),
         description: AppErrors.friendly(e),
       );
     }
@@ -146,7 +147,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Choose your avatar',
+                        tr('Choose your avatar'),
                         style: TextStyle(
                           color: scheme.onSurface,
                           fontSize: 22,
@@ -154,14 +155,14 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                         ),
                       ),
                       Text(
-                        '${avatars.length} options · tap shuffle for more',
+                        trf('{0} options · tap shuffle for more', [avatars.length]),
                         style: TextStyle(color: subtext, fontSize: 13.5),
                       ),
                     ],
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Shuffle',
+                  tooltip: tr('Shuffle'),
                   onPressed: _saving ? null : _shuffle,
                   icon: const Icon(Icons.shuffle_rounded),
                 ),
@@ -176,7 +177,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               children: [
-                _chip('All', null),
+                _chip(tr('All'), null),
                 for (final e in _styles.entries) _chip(e.value, e.key),
               ],
             ),
@@ -226,8 +227,8 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : const Text(
-                        'Save picture',
+                    : Text(
+                        tr('Save picture'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,

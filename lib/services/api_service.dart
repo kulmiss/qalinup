@@ -457,10 +457,7 @@ class ApiService {
     } catch (_) {}
 
     // 4. Login, with nothing behind it.
-    rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-      AppRoutes.login,
-      (_) => false,
-    );
+    AppRoutes.goLogin();
   }
 
   // =========================

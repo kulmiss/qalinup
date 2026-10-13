@@ -12,7 +12,8 @@ import '../../Utils/app_toast.dart';
 import '../../services/api_service.dart';
 import '../../services/config_service.dart';
 import '../../Utils/constants.dart';
-import 'premium_welcome_screen.dart';
+import '../../Utils/app_routes.dart';
+import '../../l10n/l10n.dart';
 
 // =====================================================================
 // Ilays Plus — Quizlet Plus–style paywall, paid with mobile money
@@ -80,7 +81,7 @@ class PremiumPlan {
 
   /// Yearly plans show their monthly price.
   String? get note =>
-      isYearly ? '\$${(amount / 12).toStringAsFixed(2)} / month' : null;
+      isYearly ? trf('\${0} / month', [(amount / 12).toStringAsFixed(2)]) : null;
 }
 
 /// Result of a payment attempt: paid, failed or pending (no answer yet).
@@ -145,10 +146,7 @@ const _features = [
 ];
 
 class PremiumScreen extends StatefulWidget {
-  final VoidCallback? onTerms;
-  final VoidCallback? onPrivacy;
-
-  const PremiumScreen({super.key, this.onTerms, this.onPrivacy});
+  const PremiumScreen({super.key});
 
   @override
   State<PremiumScreen> createState() => _PremiumScreenState();
@@ -211,7 +209,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       });
     } catch (e) {
       debugPrint('Load plans failed: $e');
-      if (mounted) setState(() => _error = "Couldn't load plans.");
+      if (mounted) setState(() => _error = tr("Couldn't load plans."));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -234,7 +232,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   String? _saving(double price, double full) {
     final pct = ((1 - price / full) * 100).round();
-    return pct >= 5 ? 'Save $pct%' : null;
+    return pct >= 5 ? trf('Save {0}%', [pct]) : null;
   }
 
   // ------------------------------------------------------------ payment
@@ -308,8 +306,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       case 'paid':
         await _activate(user, outcome.subscription, phone, firstTime);
         if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          PremiumWelcomeScreen.route(planName: plan.title),
+        AppRoutes.replaceWithPremiumWelcome(
+          context,
+          planName: plan.title,
           result: true,
         );
 
@@ -364,17 +363,17 @@ class _PremiumScreenState extends State<PremiumScreen> {
       );
 
       if (res is! Map) {
-        return _PayOutcome.failed('Something went wrong. Please try again.');
+        return _PayOutcome.failed(tr('Something went wrong. Please try again.'));
       }
       if (res['status'] == false) {
         return _PayOutcome.failed(
-          res['message']?.toString() ?? 'Something went wrong. Please try again.',
+          res['message']?.toString() ?? tr('Something went wrong. Please try again.'),
         );
       }
 
       reference = res['reference']?.toString() ?? '';
       if (reference.isEmpty) {
-        return _PayOutcome.failed('Something went wrong. Please try again.');
+        return _PayOutcome.failed(tr('Something went wrong. Please try again.'));
       }
     } on ApiException catch (e) {
       final m = e.message.toLowerCase();
@@ -439,7 +438,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
         // "latest" found nothing: the request never reached the server.
         if (e.statusCode == 404 && ref == 'latest' && ++misses >= 3) {
           return _PayOutcome.failed(
-            "We couldn't start the payment. Check your internet and try again.",
+            tr("We couldn't start the payment. Check your internet and try again."),
           );
         }
       } catch (_) {
@@ -512,7 +511,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
-    if (mounted) AppToast.info(context, "Couldn't open WhatsApp");
+    if (mounted) AppToast.info(context, tr("Couldn't open WhatsApp"));
   }
 
   /// Clean, user-facing text from any error.
@@ -522,7 +521,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       if (m is String && m.trim().isNotEmpty) return m;
     } catch (_) {}
     final s = e.toString().replaceFirst('Exception: ', '');
-    return s.isEmpty ? 'Please try again.' : s;
+    return s.isEmpty ? tr('Please try again.') : s;
   }
 
   // ------------------------------------------------------------ UI
@@ -556,7 +555,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 4),
                 sliver: SliverToBoxAdapter(
                   child: Text(
-                    'Choose your plan',
+                    tr('Choose your plan'),
                     style: TextStyle(
                       color: text,
                       fontSize: 20,
@@ -575,7 +574,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 30, 20, 8),
                 sliver: SliverToBoxAdapter(
                   child: Text(
-                    'Everything in Plus',
+                    tr('Everything in Plus'),
                     style: TextStyle(
                       color: text,
                       fontSize: 20,
@@ -606,9 +605,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'Pay with EVC Plus, ZAAD or SAHAL. '
-                        'Plus does not renew automatically. Renew anytime and '
-                        'the new time is added to what you have left.',
+                        tr('Pay with EVC Plus, ZAAD or SAHAL. Plus does not renew automatically. Renew anytime and the new time is added to what you have left.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: sub, fontSize: 12.5, height: 1.4),
                       ),
@@ -616,8 +613,22 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       Wrap(
                         alignment: WrapAlignment.center,
                         children: [
-                          _LinkButton('Terms', widget.onTerms),
-                          _LinkButton('Privacy', widget.onPrivacy),
+                          _LinkButton(
+                            tr('Terms'),
+                            () => AppRoutes.openWebPage(
+                              context,
+                              path: 'terms',
+                              title: tr('Terms & Conditions'),
+                            ),
+                          ),
+                          _LinkButton(
+                            tr('Privacy'),
+                            () => AppRoutes.openWebPage(
+                              context,
+                              path: 'privacy',
+                              title: tr('Privacy Policy'),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -644,7 +655,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _LipButton(
-                          label: 'Get ${Constants.appNameStill} Plus',
+                          label: trf('Get {0} Plus', [Constants.appNameStill]),
                           busy: _busy,
                           onTap: _subscribe,
                         ),
@@ -652,7 +663,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
                           child: Text(
-                            '${plan.price} ${plan.period}. No auto-renew.',
+                            trf('{0} {1}. No auto-renew.', [plan.price, plan.period]),
                             key: ValueKey(plan),
                             style: TextStyle(
                               color: sub,
@@ -686,14 +697,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
         child: Column(
           children: [
             Text(
-              _error ?? 'No plans available right now.',
+              _error ?? tr('No plans available right now.'),
               style: TextStyle(color: sub),
             ),
             TextButton(
               onPressed: _loadPlans,
               style: TextButton.styleFrom(foregroundColor: _indigo),
-              child: const Text(
-                'Try again',
+              child: Text(
+                tr('Try again'),
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -877,7 +888,7 @@ class _PlanCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                plan.note ?? '${plan.days} days access',
+                                plan.note ?? trf('{0} days access', [plan.days]),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: Color.lerp(_indigo, Colors.white, t),
@@ -1022,8 +1033,8 @@ class _WhatsAppHelp extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       ),
       icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 18),
-      label: const Text(
-        'Need help? WhatsApp us',
+      label: Text(
+        tr('Need help? WhatsApp us'),
         style: TextStyle(fontWeight: FontWeight.w800),
       ),
     );
@@ -1081,7 +1092,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
   void _submit() {
     final phone = _normalize(_controller.text);
     if (phone == null) {
-      setState(() => _error = 'Enter a valid number, e.g. 61 512 3456');
+      setState(() => _error = tr('Enter a valid number, e.g. 61 512 3456'));
       return;
     }
     Navigator.pop(context, phone);
@@ -1106,7 +1117,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Pay with mobile money',
+              tr('Pay with mobile money'),
               style: TextStyle(
                 color: text,
                 fontSize: 22,
@@ -1137,7 +1148,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 letterSpacing: 1.2,
               ),
               decoration: InputDecoration(
-                labelText: 'EVC Plus, ZAAD or SAHAL number',
+                labelText: tr('EVC Plus, ZAAD or SAHAL number'),
                 hintText: '61 512 3456',
                 prefixText: '+252  ',
                 prefixStyle: TextStyle(
@@ -1147,7 +1158,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 ),
                 errorText: _error,
                 helperText:
-                    "This number will be linked to your account and can't be changed later.",
+                    tr("This number will be linked to your account and can't be changed later."),
                 helperMaxLines: 2,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -1159,7 +1170,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
               ),
             ),
             const SizedBox(height: 18),
-            _LipButton(label: 'Pay ${widget.plan.price}', onTap: _submit),
+            _LipButton(label: trf('Pay {0}', [widget.plan.price]), onTap: _submit),
             if (widget.onHelp != null) ...[
               const SizedBox(height: 6),
               Center(child: _WhatsAppHelp(onTap: widget.onHelp!)),
@@ -1231,10 +1242,10 @@ class _PayingDialogState extends State<_PayingDialog>
     final sub = _sub(context);
     final border = _border(context);
 
-    final title = widget.checking ? 'Checking your payment' : 'Confirm on your phone';
+    final title = widget.checking ? tr('Checking your payment') : tr('Confirm on your phone');
     final body = widget.checking
-        ? 'One moment, we are checking the result.'
-        : 'Enter your PIN on your phone to approve the payment.';
+        ? tr('One moment, we are checking the result.')
+        : tr('Enter your PIN on your phone to approve the payment.');
 
     return PopScope(
       canPop: false, // stays until the payment has an answer
@@ -1292,10 +1303,10 @@ class _PayingDialogState extends State<_PayingDialog>
                 ),
                 child: Column(
                   children: [
-                    _InfoRow(label: 'Amount', value: widget.price),
+                    _InfoRow(label: tr('Amount'), value: widget.price),
                     Divider(height: 18, color: border),
                     _InfoRow(
-                      label: 'Phone',
+                      label: tr('Phone'),
                       value: formatSomaliPhone(widget.phone),
                       icon: Icons.phone_android_rounded,
                     ),
@@ -1314,7 +1325,7 @@ class _PayingDialogState extends State<_PayingDialog>
               ),
               const SizedBox(height: 10),
               Text(
-                widget.checking ? 'Checking…' : 'Waiting for your PIN…',
+                widget.checking ? tr('Checking…') : tr('Waiting for your PIN…'),
                 style: TextStyle(
                   color: sub,
                   fontSize: 12.5,
@@ -1409,7 +1420,7 @@ class _PaymentResultDialog extends StatelessWidget {
   (String, IconData, Color) get _style {
     if (unconfirmed) {
       return (
-        'Not confirmed yet',
+        tr('Not confirmed yet'),
         Icons.hourglass_top_rounded,
         const Color(0xFFFF8A00),
       );
@@ -1417,17 +1428,17 @@ class _PaymentResultDialog extends StatelessWidget {
     final m = message.toLowerCase();
     if (m.contains('balance')) {
       return (
-        'Not enough balance',
+        tr('Not enough balance'),
         Icons.account_balance_wallet_rounded,
         const Color(0xFFFF8A00),
       );
     }
     if (m.contains('pin')) {
-      return ('Wrong PIN', Icons.lock_rounded, const Color(0xFFFF4D67));
+      return (tr('Wrong PIN'), Icons.lock_rounded, const Color(0xFFFF4D67));
     }
     if (m.contains('cancel') || m.contains('expired')) {
       return (
-        'Payment cancelled',
+        tr('Payment cancelled'),
         Icons.cancel_rounded,
         const Color(0xFF586380),
       );
@@ -1436,7 +1447,7 @@ class _PaymentResultDialog extends StatelessWidget {
         m.contains('account') ||
         m.contains('registered')) {
       return (
-        'Check your number',
+        tr('Check your number'),
         Icons.phone_disabled_rounded,
         const Color(0xFFFF8A00),
       );
@@ -1445,12 +1456,12 @@ class _PaymentResultDialog extends StatelessWidget {
         m.contains('unavailable') ||
         m.contains('connection')) {
       return (
-        'Connection problem',
+        tr('Connection problem'),
         Icons.wifi_off_rounded,
         const Color(0xFF586380),
       );
     }
-    return ('Payment failed', Icons.error_rounded, const Color(0xFFFF4D67));
+    return (tr('Payment failed'), Icons.error_rounded, const Color(0xFFFF4D67));
   }
 
   @override
@@ -1493,7 +1504,7 @@ class _PaymentResultDialog extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             _LipButton(
-              label: unconfirmed ? 'Check again' : 'Try again',
+              label: unconfirmed ? tr('Check again') : tr('Try again'),
               onTap: () => Navigator.pop(context, true),
             ),
             const SizedBox(height: 4),
@@ -1501,8 +1512,8 @@ class _PaymentResultDialog extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.pop(context, false),
               style: TextButton.styleFrom(foregroundColor: sub),
-              child: const Text(
-                'Close',
+              child: Text(
+                tr('Close'),
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -1533,7 +1544,7 @@ class _Hero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
-  tooltip: 'Close',
+  tooltip: tr('Close'),
                 onPressed: onClose,
                 icon: Icon(
                   Icons.close_rounded,
@@ -1562,7 +1573,7 @@ class _Hero extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              '${Constants.appNameStill} Plus',
+                              trf('{0} Plus', [Constants.appNameStill]),
                               style: const TextStyle(
                                 color: _navy,
                                 fontSize: 13,
@@ -1571,8 +1582,8 @@ class _Hero extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          const Text(
-                            'Study smarter, ace your exams',
+                          Text(
+                            tr('Study smarter, ace your exams'),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 28,
@@ -1582,8 +1593,7 @@ class _Hero extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Unlock every study mode, study offline and '
-                            'learn without ads.',
+                            tr('Unlock every study mode, study offline and learn without ads.'),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.75),
                               fontSize: 15,
@@ -1672,7 +1682,7 @@ class _FeatureRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              feature.title,
+              tr(feature.title),
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 16,
@@ -1751,7 +1761,7 @@ class _CompareTableState extends State<_CompareTable> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Compare Free vs Plus',
+                      tr('Compare Free vs Plus'),
                       style: TextStyle(
                         color: text,
                         fontSize: 16,
@@ -1786,8 +1796,8 @@ class _CompareTableState extends State<_CompareTable> {
                         child: Row(
                           children: [
                             const Spacer(),
-                            head('Free'),
-                            head('Plus', plus: true),
+                            head(tr('Free')),
+                            head(tr('Plus'), plus: true),
                           ],
                         ),
                       ),
@@ -1801,7 +1811,7 @@ class _CompareTableState extends State<_CompareTable> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  r.$1,
+                                  tr(r.$1),
                                   style: TextStyle(
                                     color: text,
                                     fontSize: 14.5,

@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 class UserSummary {
   final int id;
   final String name;
@@ -21,7 +22,7 @@ class UserSummary {
   factory UserSummary.fromJson(Map<String, dynamic> json) {
     return UserSummary(
       id: json['id'] as int,
-      name: (json['name'] as String?) ?? 'Unknown',
+      name: (json['name'] as String?) ?? tr('Unknown'),
       photo: json['photo'] as String?,
       isPremium: json['is_premium'] == true || json['is_premium'] == 1,
     );

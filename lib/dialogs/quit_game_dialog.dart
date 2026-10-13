@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// "Leave the game?" confirm, shown when back is pressed mid-game.
 /// Returns true when the user chooses to leave.
 Future<bool> confirmQuitGame(BuildContext context) async {
@@ -13,13 +15,13 @@ Future<bool> confirmQuitGame(BuildContext context) async {
         color: theme.colorScheme.error,
         size: 30,
       ),
-      title: const Text('Leave the game?'),
-      content: const Text('Your progress in this round will be lost.'),
+      title: Text(tr('Leave the game?')),
+      content: Text(tr('Your progress in this round will be lost.')),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Keep playing'),
+          child: Text(tr('Keep playing')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
@@ -27,7 +29,7 @@ Future<bool> confirmQuitGame(BuildContext context) async {
             backgroundColor: theme.colorScheme.error,
             foregroundColor: theme.colorScheme.onError,
           ),
-          child: const Text('Leave'),
+          child: Text(tr('Leave')),
         ),
       ],
     ),

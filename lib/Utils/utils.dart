@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import '../l10n/l10n.dart';
 
 
 class Utils {
@@ -120,7 +121,7 @@ class Utils {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  "Session Expired",
+                  tr("Session Expired"),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -129,8 +130,7 @@ class Utils {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  "Your login session has timed out due to inactivity or a security update. "
-                  "To protect your data, we have safely logged you out of the application.",
+                  tr("Your login session has timed out due to inactivity or a security update. To protect your data, we have safely logged you out of the application."),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     // Automatically switches between dark/light text
@@ -140,7 +140,7 @@ class Utils {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  "Please log in again to continue your session.",
+                  tr("Please log in again to continue your session."),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.outline,
@@ -158,7 +158,7 @@ class Utils {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text("Understand & Log In"),
+                    child: Text(tr("Understand & Log In")),
                   ),
                 ),
               ],

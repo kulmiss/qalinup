@@ -10,6 +10,7 @@ import '../services/device_info_service.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import 'app_logger.dart';
 import 'app_routes.dart';
+import '../l10n/l10n.dart';
 
 class AppInitializer extends StatefulWidget {
   const AppInitializer({super.key});
@@ -159,7 +160,7 @@ class _AppInitializerState extends State<AppInitializer> {
 
   void _navigateToLogin() {
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, AppRoutes.login);
+    AppRoutes.goLogin(context);
   }
 
   @override
@@ -172,7 +173,7 @@ class _AppInitializerState extends State<AppInitializer> {
             const CircularProgressIndicator(strokeWidth: 3),
             const SizedBox(height: 24),
             Text(
-              'Loading...',
+              tr('Loading...'),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,

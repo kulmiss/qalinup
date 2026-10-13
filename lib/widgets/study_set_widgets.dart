@@ -9,6 +9,7 @@ import 'flip_card.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
 import '../Utils/app_toast.dart';
+import '../l10n/l10n.dart';
 
 // ===================== card_group =====================
 
@@ -227,7 +228,7 @@ class ModeGroup extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  'Study modes',
+                  tr('Study modes'),
                   style: TextStyle(
                     color: scheme.onSurface,
                     fontSize: 18,
@@ -239,7 +240,7 @@ class ModeGroup extends StatelessWidget {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: Text(
-                      all ? 'All played 🎉' : '$done of ${modes.length} played',
+                      all ? tr('All played 🎉') : trf('{0} of {1} played', [done, modes.length]),
                       key: ValueKey(done),
                       style: TextStyle(
                         color: masteredGreen,
@@ -435,7 +436,7 @@ class _ModeRow extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              locked ? 'PLUS' : 'PLAYED',
+                              locked ? tr('PLUS') : tr('PLAYED'),
                               style: TextStyle(
                                 color: locked ? starGold : masteredGreen,
                                 fontSize: 9,
@@ -450,7 +451,7 @@ class _ModeRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       locked
-                          ? 'Played · Unlock unlimited plays with Plus'
+                          ? tr('Played · Unlock unlimited plays with Plus')
                           : mode.subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -514,7 +515,7 @@ class TermTile extends StatelessWidget {
           Clipboard.setData(
             ClipboardData(text: '${card.term} — ${card.definition}'),
           );
-          AppToast.success(context, 'Card copied');
+          AppToast.success(context, tr('Card copied'));
         },
         child: Container(
           width: double.infinity,
@@ -638,7 +639,7 @@ class StatusTag extends StatelessWidget {
           Icon(group.icon, size: 12, color: color),
           const SizedBox(width: 4),
           Text(
-            group.label,
+            tr(group.label),
             style: TextStyle(
               color: color,
               fontSize: 11,
@@ -739,7 +740,7 @@ class ProgressCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Your progress',
+                      tr('Your progress'),
                       style: TextStyle(
                         color: scheme.onSurface,
                         fontSize: 18,
@@ -749,8 +750,8 @@ class ProgressCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       mastered == total
-                          ? 'You’ve mastered every card 🎉'
-                          : '$mastered of $total cards mastered',
+                          ? tr('You’ve mastered every card 🎉')
+                          : trf('{0} of {1} cards mastered', [mastered, total]),
                       style: TextStyle(color: subtext, fontSize: 13),
                     ),
                   ],
@@ -776,7 +777,7 @@ class ProgressCard extends StatelessWidget {
                 onPressed: onReset,
                 style: TextButton.styleFrom(foregroundColor: subtext),
                 icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                label: const Text('Reset progress'),
+                label: Text(tr('Reset progress')),
               ),
             ),
         ],
@@ -835,7 +836,7 @@ class ProgressRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          group.label,
+                          tr(group.label),
                           style: TextStyle(
                             color: scheme.onSurface,
                             fontWeight: FontWeight.w800,
@@ -887,7 +888,7 @@ class ProgressRow extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: const Text('Study'),
+                  child: Text(tr('Study')),
                 ),
               )
             else
@@ -923,7 +924,7 @@ void showCardPreview(BuildContext context, Flashcard card) {
           ),
           const SizedBox(height: 14),
           IconButton.filledTonal(
-  tooltip: 'Close',
+  tooltip: tr('Close'),
             onPressed: () => Navigator.pop(ctx),
             icon: const Icon(Icons.close_rounded),
           ),
@@ -988,7 +989,7 @@ class StickyStudyButton extends StatelessWidget {
                       onPressed: onPressed,
                       icon: const Icon(Icons.style_rounded),
                       label: Text(
-                        'Study $count ${count == 1 ? 'card' : 'cards'}',
+                        trf('Study {0} {1}', [count, count == 1 ? 'card' : 'cards']),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -1052,7 +1053,7 @@ class SetHeader extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: NameWithTick(
-                    set.authorName ?? 'You',
+                    set.authorName ?? tr('You'),
                     isPremium: set.user?.isPremium ?? false,
                     style: TextStyle(color: text, fontWeight: FontWeight.w800),
                   ),

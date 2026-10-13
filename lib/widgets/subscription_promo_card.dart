@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'free_trial_button.dart';
+import '../l10n/l10n.dart';
 
 class SubscriptionPromoCard extends StatelessWidget {
   final String appName;
@@ -40,7 +41,7 @@ class SubscriptionPromoCard extends StatelessWidget {
           // Left Side: Sleek, larger black text
           Expanded(
             child: Text(
-              'Level up $appName+',
+              trf('Level up {0}+', [appName]),
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -54,7 +55,7 @@ class SubscriptionPromoCard extends StatelessWidget {
 
           // Right Side: Custom FreeTrialButton
           FreeTrialButton(
-            text: 'Get Plus',
+            text: tr('Get Plus'),
             height: 42.0,
             fontSize: 15.5,
           ),

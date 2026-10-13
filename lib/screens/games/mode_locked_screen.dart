@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/user_provider.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/constants.dart';
+import '../../l10n/l10n.dart';
+import '../../providers/user_provider.dart';
 
 const _navy = Color(0xFF0A092D);
 const _indigo = Color(0xFF6B78F2);
@@ -25,18 +26,16 @@ class ModeLockedScreen extends StatelessWidget {
     required this.modeIcon,
   });
 
-  bool get _isTest => modeTitle == 'Test';
+  bool get _isTest => modeTitle == 'Test' || modeTitle == tr('Test');
 
   /// "free practice test", "free Match game", …
   String get _title => _isTest
-      ? "You've finished your free practice test."
-      : "You've finished your free $modeTitle game.";
+      ? tr("You've finished your free practice test.")
+      : trf("You've finished your free {0} game.", [tr(modeTitle)]);
 
   String get _body => _isTest
-      ? 'Upgrade to ${Constants.appNameStill} Plus and get unlimited practice tests with '
-            'this set.'
-      : 'Upgrade to ${Constants.appNameStill} Plus and play $modeTitle as much as you want '
-            'with this set.';
+      ? trf('Upgrade to {0} Plus and get unlimited practice tests with this set.', [Constants.appNameStill])
+      : trf('Upgrade to {0} Plus and play {1} as much as you want with this set.', [Constants.appNameStill, tr(modeTitle)]);
 
   /// Premium on top; when it closes, this screen closes too, so
   /// "back" lands on the set (which re-checks the lock).
@@ -76,7 +75,7 @@ class ModeLockedScreen extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                       child: IconButton(
-                        tooltip: 'Close',
+                        tooltip: tr('Close'),
                         onPressed: () => Navigator.pop(context, false),
                         icon: const Icon(
                           Icons.close_rounded,
@@ -137,7 +136,7 @@ class ModeLockedScreen extends StatelessWidget {
                           elevation: 0,
                         ),
                         child: Text(
-                          trial ? 'Start free trial' : 'Upgrade to ${Constants.appNameStill} Plus',
+                          trial ? tr('Start free trial') : trf('Upgrade to {0} Plus', [Constants.appNameStill]),
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -152,8 +151,8 @@ class ModeLockedScreen extends StatelessWidget {
                       foregroundColor: Colors.white,
                       minimumSize: const Size(160, 56),
                     ),
-                    child: const Text(
-                      'Not now',
+                    child: Text(
+                      tr('Not now'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,

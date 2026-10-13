@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 
 import 'app_logger.dart';
+import '../l10n/l10n.dart';
 
 /// Shrinks photos before they are uploaded (posts and flashcard images).
 ///
@@ -61,5 +62,5 @@ class ImageCompressor {
     }
   }
 
-  static String _kb(int bytes) => '${(bytes / 1024).toStringAsFixed(0)} KB';
+  static String _kb(int bytes) => trf('{0} KB', [(bytes / 1024).toStringAsFixed(0)]);
 }

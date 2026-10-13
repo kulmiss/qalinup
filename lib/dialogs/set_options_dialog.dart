@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 class SetOptionsDialog extends StatefulWidget {
   final String initialVisibleTo;
@@ -69,7 +70,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      'Set Options',
+                      tr('Set Options'),
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -85,8 +86,8 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                   children: [
                     Icon(Icons.visibility_outlined, size: 18, color: theme.hintColor),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Visible to',
+                    Text(
+                      tr('Visible to'),
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                   ],
@@ -101,7 +102,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                   items: ['Everyone', 'People with a password', 'Private']
-                      .map((val) => DropdownMenuItem(value: val, child: Text(val)))
+                      .map((val) => DropdownMenuItem(value: val, child: Text(tr(val))))
                       .toList(),
                   onChanged: (val) {
                     if (val != null) {
@@ -117,8 +118,8 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                   children: [
                     Icon(Icons.edit_outlined, size: 18, color: theme.hintColor),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Editable by',
+                    Text(
+                      tr('Editable by'),
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                   ],
@@ -133,7 +134,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                   items: ['Just me', 'Certain people', 'Everyone']
-                      .map((val) => DropdownMenuItem(value: val, child: Text(val)))
+                      .map((val) => DropdownMenuItem(value: val, child: Text(tr(val))))
                       .toList(),
                   onChanged: (val) {
                     if (val != null) {
@@ -169,8 +170,8 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                             child: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent, size: 20),
                           ),
                           const SizedBox(width: 12),
-                          const Text(
-                            'Delete Study Set',
+                          Text(
+                            tr('Delete Study Set'),
                             style: TextStyle(
                               color: Colors.redAccent,
                               fontWeight: FontWeight.bold,
@@ -198,8 +199,8 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
-                      'Done',
+                    child: Text(
+                      tr('Done'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../Utils/app_routes.dart';
 import '../services/notification_service.dart';
 import 'custom_app_bar.dart';
+import '../l10n/l10n.dart';
 
 /// Round 🔔 button with an unread badge, matching the top-bar buttons.
 /// Refreshes on start, every minute, and when the app comes back.
@@ -69,7 +70,7 @@ class _NotificationBellState extends State<NotificationBell>
           iconSize: widget.iconSize,
           size: widget.size,
           onPressed: _open,
-          tooltip: 'Notifications',
+          tooltip: tr('Notifications'),
         ),
       ),
     );

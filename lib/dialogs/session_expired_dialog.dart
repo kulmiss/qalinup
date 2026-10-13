@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 class SessionExpiredDialog extends StatelessWidget {
   const SessionExpiredDialog({super.key});
@@ -98,7 +99,7 @@ class SessionExpiredDialog extends StatelessWidget {
                     const SizedBox(height: 20),
 
                     Text(
-                      'Session expired',
+                      tr('Session expired'),
                       style: TextStyle(
                         color: text,
                         fontSize: 22,
@@ -107,8 +108,7 @@ class SessionExpiredDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'For your security, you have been signed out. '
-                          'Please log in again to continue studying.',
+                      tr('For your security, you have been signed out. Please log in again to continue studying.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text.withValues(alpha: 0.6),
@@ -125,8 +125,8 @@ class SessionExpiredDialog extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.login_rounded, size: 20),
-                        label: const Text(
-                          'Log in again',
+                        label: Text(
+                          tr('Log in again'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

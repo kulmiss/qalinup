@@ -7,6 +7,8 @@ import 'package:ilays_flutter/widgets/free_trial_button.dart';
 import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
+
 class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onSearchTap;
 
@@ -82,7 +84,7 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
           iconSize: 30,
           size: 50,
           onPressed: onSearchTap ?? () {},
-          tooltip: 'Search',
+          tooltip: tr('Search'),
         ),
       ),
 

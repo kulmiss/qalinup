@@ -17,6 +17,7 @@ import 'Utils/constants.dart';
 import 'Utils/nav.dart'; // PUSH
 import 'Utils/shared_prefs_manager.dart';
 import 'firebase_options.dart';
+import 'l10n/l10n.dart';
 import 'providers/user_provider.dart';
 import 'services/ad_service.dart';
 import 'services/app_open_ad_manager.dart';
@@ -48,6 +49,9 @@ void main() async {
 
   // Uses the cached config right away; refreshes from the server in the
   // background (only waits for the network on the very first launch).
+  // English or Somali, as picked in Settings.
+  await AppLang.load();
+
   await ConfigService.init();
 
   // AdMob starts in the background -- ads wait for it, the app doesn't.
@@ -163,6 +167,13 @@ class MyAppState extends State<MyApp> {
     _themeMode = widget.initialThemeMode;
   }
 
+  /// Switch the app language. The app rebuilds from the start screen.
+  Future<void> setLanguage(String code) async {
+    await AppLang.set(code);
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     await SharedPrefsManager.setThemeMode(_themeModeToString(mode));
     if (!mounted) return;
@@ -176,7 +187,9 @@ class MyAppState extends State<MyApp> {
     return MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
       child: MaterialApp(
-        title: '${Constants.appNameStill} App',
+        // New key on language change: every screen rebuilds in it.
+        key: ValueKey(AppLang.code),
+        title: trf('{0} App', [Constants.appNameStill]),
         debugShowCheckedModeBanner: false,
 
         // PUSH + deep links: open screens from anywhere.
@@ -205,11 +218,11 @@ class _BuildErrorBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.all(16),
       child: Center(
         child: Text(
-          'Something went wrong here.',
+          tr('Something went wrong here.'),
           textAlign: TextAlign.center,
           textDirection: TextDirection.ltr,
           style: TextStyle(color: Color(0xFF586380), fontSize: 14),

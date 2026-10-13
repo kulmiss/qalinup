@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 /// One achievement with the current user's progress toward it.
 class Achievement {
   final String key;
@@ -34,20 +35,20 @@ class Achievement {
       'posts_created' => 'posts',
       'photos_posted' => 'photos',
       'likes_received' => 'likes',
-      'likes_given' => 'likes given',
+      'likes_given' => tr('likes given'),
       'topics_used' => 'topics',
       'study_sessions' => 'sessions',
-      'cards_studied' => 'cards studied',
-      'study_streak' => 'day streak',
+      'cards_studied' => tr('cards studied'),
+      'study_streak' => tr('day streak'),
       'study_days' => 'days',
       'sets_studied' => 'sets',
       'others_sets_studied' => 'sets',
       'my_sets_studied_by_others' => 'learners',
-      'night_sessions' => 'late sessions',
-      'early_sessions' => 'early sessions',
-      'friday_sessions' => 'Fridays',
+      'night_sessions' => tr('late sessions'),
+      'early_sessions' => tr('early sessions'),
+      'friday_sessions' => tr('Fridays'),
       'account_age_days' => 'days',
-      'largest_set' => 'cards in one set',
+      'largest_set' => tr('cards in one set'),
       _ => '',
     };
     final shown = progress > goal ? goal : progress;

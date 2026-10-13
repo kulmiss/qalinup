@@ -18,6 +18,7 @@ import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../l10n/l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -78,11 +79,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _getThemeModeSubtitle(ThemeMode mode) {
     switch (mode) {
       case ThemeMode.light:
-        return 'Always use light theme';
+        return tr('Always use light theme');
       case ThemeMode.dark:
-        return 'Always use dark theme';
+        return tr('Always use dark theme');
       case ThemeMode.system:
-        return 'Match device settings';
+        return tr('Match device settings');
     }
   }
 
@@ -127,22 +128,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case PushToggleResult.ok:
         AppToast.success(
           context,
-          on ? 'Notifications on' : 'Notifications off',
+          on ? tr('Notifications on') : tr('Notifications off'),
           description: on
-              ? "You'll get likes, reminders and updates."
-              : "You won't get push notifications on this phone.",
+              ? tr("You'll get likes, reminders and updates.")
+              : tr("You won't get push notifications on this phone."),
         );
       case PushToggleResult.blocked:
         AppToast.info(
           context,
-          'Notifications are blocked',
-          description: 'Allow notifications for ${Constants.appNameStill} in your phone settings.',
+          tr('Notifications are blocked'),
+          description: trf('Allow notifications for {0} in your phone settings.', [Constants.appNameStill]),
         );
       case PushToggleResult.failed:
         AppToast.info(
           context,
-          "Couldn't change notifications",
-          description: 'Check your connection and try again.',
+          tr("Couldn't change notifications"),
+          description: tr('Check your connection and try again.'),
         );
     }
   }
@@ -150,14 +151,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // =====================================================================
   // Storage
   // =====================================================================
+  /// English / Soomaali picker.
+  void _showLanguageSheet(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget option(String code, String label) {
+      final selected = AppLang.code == code;
+      return ListTile(
+        title: Text(
+          label,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: selected ? _blue : theme.colorScheme.onSurface,
+          ),
+        ),
+        trailing: selected
+            ? const Icon(Icons.check_circle_rounded, color: _blue)
+            : null,
+        onTap: () {
+          Navigator.pop(context);
+          if (!selected) MyApp.of(context)?.setLanguage(code);
+        },
+      );
+    }
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  tr('Choose your language'),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              option('en', 'English'),
+              option('so', 'Soomaali'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _clearCache() async {
     final ok = await _confirm(
       context,
-      title: 'Clear cache?',
+      title: tr('Clear cache?'),
       message:
-          'Saved pages and images will be removed and downloaded again '
-          'when needed. Your sets, posts and progress are not affected.',
-      confirmLabel: 'Clear',
+          tr('Saved pages and images will be removed and downloaded again when needed. Your sets, posts and progress are not affected.'),
+      confirmLabel: tr('Clear'),
     );
     if (!ok || !mounted) return;
 
@@ -170,7 +221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (!mounted) return;
     setState(_countCache);
-    AppToast.success(context, 'Cache cleared');
+    AppToast.success(context, tr('Cache cleared'));
   }
 
   // =====================================================================
@@ -187,8 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await context.read<UserProvider>().clearUserData();
 
     if (!mounted) return;
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+    AppRoutes.goLogin(context);
   }
 
   Future<void> _logout() async {
@@ -225,8 +275,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => _loggingOut = false);
       AppToast.error(
         context,
-        "Couldn't delete your account",
-        description: e is ApiException ? e.message : 'Please try again.',
+        tr("Couldn't delete your account"),
+        description: e is ApiException ? e.message : tr('Please try again.'),
       );
       return;
     }
@@ -245,8 +295,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     AppToast.success(
       context,
-      'Account deleted',
-      description: 'Your account and everything in it are gone.',
+      tr('Account deleted'),
+      description: tr('Your account and everything in it are gone.'),
     );
     await _endSession();
   }
@@ -275,7 +325,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: CustomAppBar(
         customHeight: 70.0,
         showBackButton: true,
-        title: const Text('Settings'),
+        title: Text(tr('Settings')),
         trailing: const [],
       ),
       body: SafeArea(
@@ -283,15 +333,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             // --- ACCOUNT ---
-            _buildSectionHeader(context, 'Account'),
+            _buildSectionHeader(context, tr('Account')),
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
                 _SettingsTile(
                   icon: Icons.person_rounded,
                   iconColor: _blue,
-                  title: 'Name',
-                  subtitle: user.name.isEmpty ? 'Add your name' : user.name,
+                  title: tr('Name'),
+                  subtitle: user.name.isEmpty ? tr('Add your name') : user.name,
                   showArrow: user.canChangeName,
                   onTap: () {
                     if (user.canChangeName) {
@@ -299,8 +349,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     } else {
                       AppToast.info(
                         context,
-                        'Name already changed',
-                        description: 'You can change your name only once.',
+                        tr('Name already changed'),
+                        description: tr('You can change your name only once.'),
                       );
                     }
                   },
@@ -309,10 +359,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   icon: Icons.phone_rounded,
                   iconColor: _green,
-                  title: 'Phone Number',
+                  title: tr('Phone Number'),
                   subtitle: hasPhone
                       ? '+252 ${user.phone}'
-                      : 'Add your mobile money number',
+                      : tr('Add your mobile money number'),
                   showArrow: !hasPhone,
                   onTap: () {
                     if (!hasPhone) {
@@ -320,8 +370,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     } else {
                       AppToast.info(
                         context,
-                        'Phone number linked',
-                        description: "This number is linked to your account and can't be changed.",
+                        tr('Phone number linked'),
+                        description: tr("This number is linked to your account and can't be changed."),
                       );
                     }
                   },
@@ -330,37 +380,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   icon: Icons.alternate_email_rounded,
                   iconColor: _orange,
-                  title: 'Email Address',
+                  title: tr('Email Address'),
                   subtitle: user.email.isEmpty ? '—' : user.email,
                   showArrow: false,
                   onTap: () => AppToast.info(
                     context,
-                    'Email from Google',
-                    description: "Your email comes from your Google account and can't be changed here.",
+                    tr('Email from Google'),
+                    description: tr("Your email comes from your Google account and can't be changed here."),
                   ),
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
                   icon: Icons.workspace_premium_rounded,
                   iconColor: _gold,
-                  title: '${Constants.appNameStill} Plus',
+                  title: trf('{0} Plus', [Constants.appNameStill]),
                   subtitle: user.isPremium && user.premiumUntil != null
-                      ? 'Active until ${_formatDate(user.premiumUntil!)}'
-                      : 'Upgrade for unlimited learning',
+                      ? trf('Active until {0}', [_formatDate(user.premiumUntil!)])
+                      : tr('Upgrade for unlimited learning'),
                   onTap: () => AppRoutes.openPremium(context),
                 ),
               ],
             ),
 
             // --- PREFERENCES ---
-            _buildSectionHeader(context, 'Preferences'),
+            _buildSectionHeader(context, tr('Preferences')),
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
                 _SettingsTile(
                   icon: Icons.palette_rounded,
                   iconColor: _purple,
-                  title: 'Appearance',
+                  title: tr('Appearance'),
                   subtitle: _getThemeModeSubtitle(
                     MyApp.of(context)?.themeMode ?? ThemeMode.system,
                   ),
@@ -377,11 +427,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                 ),
                 _buildDivider(isDarkMode),
+                _SettingsTile(
+                  icon: Icons.translate_rounded,
+                  iconColor: _blue,
+                  title: tr('Language'),
+                  subtitle: AppLang.isSomali ? 'Soomaali' : 'English',
+                  onTap: () => _showLanguageSheet(context),
+                ),
+                _buildDivider(isDarkMode),
                 _SettingsSwitchTile(
                   icon: Icons.notifications_rounded,
                   iconColor: _pink,
-                  title: 'Push Notifications',
-                  subtitle: 'Likes, reminders and updates',
+                  title: tr('Push Notifications'),
+                  subtitle: tr('Likes, reminders and updates'),
                   value: _pushNotifications,
                   busy: _pushBusy,
                   onChanged: _togglePush,
@@ -390,10 +448,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   icon: Icons.cleaning_services_rounded,
                   iconColor: _teal,
-                  title: 'Clear cache',
+                  title: tr('Clear cache'),
                   subtitle: _cachedResponses == 0
-                      ? 'Nothing saved right now'
-                      : '$_cachedResponses saved pages',
+                      ? tr('Nothing saved right now')
+                      : trf('{0} saved pages', [_cachedResponses]),
                   showArrow: false,
                   onTap: _clearCache,
                 ),
@@ -401,15 +459,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
 
             // --- SUPPORT & ABOUT ---
-            _buildSectionHeader(context, 'Help & Info'),
+            _buildSectionHeader(context, tr('Help & Info')),
             _buildSettingsCard(
               isDarkMode: isDarkMode,
               children: [
                 _SettingsTile(
                   icon: Icons.support_agent_rounded,
                   iconColor: _indigo,
-                  title: 'Support & About',
-                  subtitle: 'Help, contact us, legal and app info',
+                  title: tr('Support & About'),
+                  subtitle: tr('Help, contact us, legal and app info'),
                   onTap: () => AppRoutes.openSupportAbout(context),
                 ),
               ],
@@ -442,8 +500,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       )
                     : const Icon(Icons.logout_rounded, size: 20),
-                label: const Text(
-                  'Log Out',
+                label: Text(
+                  tr('Log Out'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
@@ -456,8 +514,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: TextButton(
                 onPressed: _loggingOut ? null : _deleteAccount,
                 style: TextButton.styleFrom(foregroundColor: muted),
-                child: const Text(
-                  'Delete account',
+                child: Text(
+                  tr('Delete account'),
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
               ),
@@ -468,9 +526,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // --- FOOTER ---
             Center(
               child: Text(
-                '${Constants.appNameStill} '
-                '${_isLoadingVersion ? '' : 'v$_version ($_buildNumber)'}'
-                '  ·  Made by Kulmiss',
+                trf('{0} {1}  ·  Made by Kulmiss', [Constants.appNameStill, _isLoadingVersion ? '' : 'v$_version ($_buildNumber)']),
                 style: TextStyle(fontSize: 12, color: muted),
               ),
             ),
@@ -572,7 +628,7 @@ Future<bool> _confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
@@ -626,20 +682,18 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         color: Colors.redAccent,
         size: 40,
       ),
-      title: const Text('Delete your account?'),
+      title: Text(tr('Delete your account?')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'This permanently deletes your profile, flashcard sets, posts, '
-            'progress and achievements. Any remaining ${Constants.appNameStill} Plus time is lost. '
-            'This cannot be undone.',
+            trf('This permanently deletes your profile, flashcard sets, posts, progress and achievements. Any remaining {0} Plus time is lost. This cannot be undone.', [Constants.appNameStill]),
             style: TextStyle(color: text.withValues(alpha: 0.7), height: 1.4),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Type DELETE to confirm',
+          Text(
+            tr('Type DELETE to confirm'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -649,7 +703,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             textCapitalization: TextCapitalization.characters,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'DELETE',
+              hintText: tr('DELETE'),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -660,12 +714,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: _confirmed ? () => Navigator.pop(context, true) : null,
           style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-          child: const Text('Delete forever'),
+          child: Text(tr('Delete forever')),
         ),
       ],
     );
@@ -798,17 +852,17 @@ class _EditNameSheetState extends State<_EditNameSheet> {
     final name = _controller.text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
     if (name.length < 2) {
-      setState(() => _error = 'Your name is too short.');
+      setState(() => _error = tr('Your name is too short.'));
       return;
     }
     if (name == user.name) {
-      setState(() => _error = 'This is already your name.');
+      setState(() => _error = tr('This is already your name.'));
       return;
     }
 
     final ok = await _confirm(
       context,
-      title: 'Change your name?',
+      title: tr('Change your name?'),
       message:
           'Your name will be "$name".\n\n'
           "You can only change it once.",
@@ -826,7 +880,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
 
       if (!mounted) return;
       Navigator.pop(context);
-      AppToast.success(context, 'Name updated', description: name);
+      AppToast.success(context, tr('Name updated'), description: name);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -841,10 +895,10 @@ class _EditNameSheetState extends State<_EditNameSheet> {
     final text = Theme.of(context).colorScheme.onSurface;
 
     return _OnceSheetLayout(
-      title: 'Your name',
-      description: 'This is how others see you. You can change it only once.',
+      title: tr('Your name'),
+      description: tr('This is how others see you. You can change it only once.'),
       saving: _saving,
-      buttonLabel: 'Save name',
+      buttonLabel: tr('Save name'),
       onSave: _save,
       field: TextField(
         controller: _controller,
@@ -862,7 +916,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
           fontWeight: FontWeight.w700,
         ),
         decoration: InputDecoration(
-          labelText: 'Name',
+          labelText: tr('Name'),
           errorText: _error,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),
@@ -913,13 +967,13 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
     final phone = _normalize(_controller.text);
 
     if (phone == null) {
-      setState(() => _error = 'Enter a valid number, e.g. 61xxxxxxx');
+      setState(() => _error = tr('Enter a valid number, e.g. 61xxxxxxx'));
       return;
     }
 
     final ok = await _confirm(
       context,
-      title: 'Link this number?',
+      title: tr('Link this number?'),
       message:
           '+252 $phone will be linked to your account and used for '
           "payments.\n\nIt can't be changed later.",
@@ -939,7 +993,7 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
       Navigator.pop(context);
       AppToast.success(
         context,
-        'Phone number linked',
+        tr('Phone number linked'),
         description: '+252 $phone',
       );
     } catch (e) {
@@ -956,12 +1010,11 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
     final text = Theme.of(context).colorScheme.onSurface;
 
     return _OnceSheetLayout(
-      title: 'Phone number',
+      title: tr('Phone number'),
       description:
-          'Your EVC Plus, ZAAD or SAHAL number for payments. '
-          'You can set it only once.',
+          tr('Your EVC Plus, ZAAD or SAHAL number for payments. You can set it only once.'),
       saving: _saving,
-      buttonLabel: 'Save number',
+      buttonLabel: tr('Save number'),
       onSave: _save,
       field: TextField(
         controller: _controller,
@@ -983,7 +1036,7 @@ class _EditPhoneSheetState extends State<_EditPhoneSheet> {
           letterSpacing: 0.5,
         ),
         decoration: InputDecoration(
-          labelText: 'Phone number',
+          labelText: tr('Phone number'),
           hintText: '61xxxxxxx',
           prefixText: '+252 ',
           errorText: _error,

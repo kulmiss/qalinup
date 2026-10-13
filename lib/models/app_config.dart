@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 class AppConfig {
   final String key;
   final String? value;
@@ -44,6 +45,6 @@ class AppConfig {
 
   @override
   String toString() {
-    return 'AppConfig(key: $key, value: $value)';
+    return trf('AppConfig(key: {0}, value: {1})', [key, value]);
   }
 }

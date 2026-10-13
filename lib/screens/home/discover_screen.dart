@@ -27,6 +27,7 @@ import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/app_errors.dart';
+import '../../l10n/l10n.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -640,7 +641,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       AppLogger.e('Home load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted || gen != _gen) return;
       if (refresh && _items.isNotEmpty) {
-        _snack("Couldn't refresh. Try again.");
+        _snack(tr("Couldn't refresh. Try again."));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -735,9 +736,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   static String _greeting() {
     final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return tr('Good morning');
+    if (h < 17) return tr('Good afternoon');
+    return tr('Good evening');
   }
 
   // ---------------- UI ----------------
@@ -776,7 +777,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 const Icon(Icons.wifi_off_rounded, size: 56, color: _accent),
                 const SizedBox(height: 14),
                 Text(
-                  "Couldn't load home",
+                  tr("Couldn't load home"),
                   style: TextStyle(
                     color: c.text,
                     fontSize: 18,
@@ -793,7 +794,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: _accent),
                   onPressed: _load,
-                  child: const Text('Try again'),
+                  child: Text(tr('Try again')),
                 ),
               ],
             ),
@@ -871,9 +872,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SectionTitle(
-                        'From the community',
+                        tr('From the community'),
                         c,
-                        actionLabel: 'See all',
+                        actionLabel: tr('See all'),
                         onAction: _openPostsFeed,
                       ),
                       card,
@@ -946,10 +947,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               const SizedBox(height: 2),
               Text(
                 _streak > 0
-                    ? '🔥 $_streak-day streak. Keep it going!'
+                    ? trf('🔥 {0}-day streak. Keep it going!', [_streak])
                     : inProgress == 0
-                    ? "Here's something good to study today"
-                    : 'You have ${_plural(inProgress, 'set')} in progress',
+                    ? tr("Here's something good to study today")
+                    : trf('You have {0} in progress', [_plural(inProgress, 'set')]),
                 style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
               ),
             ],
@@ -975,7 +976,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         if (!ConfigService.setsEnabled)
           const SizedBox(height: 8)
         else if (_jumpBackIn.isNotEmpty) ...[
-          _SectionTitle('Jump back in', c),
+          _SectionTitle(tr('Jump back in'), c),
           _Carousel(
             height: 252,
             children: [
@@ -1013,7 +1014,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               _SectionTitle(
                 title,
                 c,
-                actionLabel: onSeeAll == null ? null : 'See all',
+                actionLabel: onSeeAll == null ? null : tr('See all'),
                 onAction: onSeeAll,
               ),
               child,
@@ -1022,14 +1023,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         );
 
     String titled(String fallback) =>
-        m == _firstModule ? 'Recommended for you' : fallback;
+        m == _firstModule ? tr('Recommended for you') : fallback;
 
     switch (m) {
       case _Module.match:
         if (_matches.isEmpty) return none;
         final g = _matches.first;
         return section(
-          titled(isNew ? 'Try a quick game' : 'Beat the clock'),
+          titled(isNew ? tr('Try a quick game') : tr('Beat the clock')),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: QuickMatchCard(
@@ -1046,7 +1047,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         if (q == null) return none;
         return section(
           titled(
-            _myQuizzes.isNotEmpty && !isNew ? 'Test yourself' : 'Quick quiz',
+            _myQuizzes.isNotEmpty && !isNew ? tr('Test yourself') : tr('Quick quiz'),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -1063,7 +1064,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         if (_decks.isEmpty) return none;
         final d = _decks.first;
         return section(
-          titled(isNew ? 'Flip some cards' : 'Review your cards'),
+          titled(isNew ? tr('Flip some cards') : tr('Review your cards')),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: MiniFlashcardsCard(
@@ -1079,7 +1080,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         final topic = _topTopic;
         if (topic == null || _topTopicSets.isEmpty) return none;
         return section(
-          'Because you like ${topic.name}',
+          trf('Because you like {0}', [topic.name]),
           onSeeAll: () => _openTopic(topic),
           _Carousel(
             height: 206,
@@ -1097,7 +1098,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       case _Module.othersStudying:
         if (_othersStudying.isEmpty) return none;
         return section(
-          'What others are studying',
+          tr('What others are studying'),
           _Carousel(
             height: 206,
             children: [
@@ -1115,8 +1116,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         if (_popularSets.isEmpty) return none;
         return section(
           _interests.isEmpty
-              ? 'Popular flashcard sets'
-              : 'Popular sets for you',
+              ? tr('Popular flashcard sets')
+              : tr('Popular sets for you'),
           _Carousel(
             height: 206,
             children: [
@@ -1133,7 +1134,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       case _Module.creators:
         if (_creators.isEmpty) return none;
         return section(
-          'Top creators',
+          tr('Top creators'),
           _Carousel(
             height: 120,
             spacing: 6,
@@ -1159,7 +1160,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             const Icon(Icons.travel_explore_rounded, size: 48, color: _accent),
             const SizedBox(height: 10),
             Text(
-              'Public posts and sets from others will show up here.',
+              tr('Public posts and sets from others will show up here.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
             ),
@@ -1175,8 +1176,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             onPressed: _retryLoadMore,
             style: TextButton.styleFrom(foregroundColor: _accent),
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text(
-              "Couldn't load more. Tap to retry",
+            label: Text(
+              tr("Couldn't load more. Tap to retry"),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -1200,7 +1201,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            "You're all caught up",
+            tr("You're all caught up"),
             style: TextStyle(
               color: c.text,
               fontSize: 17,
@@ -1209,7 +1210,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'Pull down for a fresh mix',
+            tr('Pull down for a fresh mix'),
             style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
           ),
           if (ConfigService.postsEnabled) ...[
@@ -1225,8 +1226,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 ),
               ),
               icon: const Icon(Icons.dynamic_feed_rounded),
-              label: const Text(
-                'Browse all posts',
+              label: Text(
+                tr('Browse all posts'),
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -1421,7 +1422,7 @@ class _StartHereCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Let's get you started",
+                        tr("Let's get you started"),
                         style: TextStyle(
                           color: c.text,
                           fontSize: 17,
@@ -1430,7 +1431,7 @@ class _StartHereCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Make your first set, or study one others love.',
+                        tr('Make your first set, or study one others love.'),
                         style: TextStyle(
                           color: c.subtext,
                           fontSize: 13,
@@ -1462,8 +1463,8 @@ class _StartHereCard extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.add_rounded, size: 22),
-                      label: const Text(
-                        'Create a set',
+                      label: Text(
+                        tr('Create a set'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -1487,8 +1488,8 @@ class _StartHereCard extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.explore_rounded, size: 20),
-                        label: const Text(
-                          'Explore',
+                        label: Text(
+                          tr('Explore'),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -1637,11 +1638,11 @@ class _JumpBackTile extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _StatusChip(_masteredGreen, item.mastered, 'Mastered'),
+                        _StatusChip(_masteredGreen, item.mastered, tr('Mastered')),
                         const SizedBox(width: 6),
-                        _StatusChip(_learningOrange, item.learning, 'Learning'),
+                        _StatusChip(_learningOrange, item.learning, tr('Learning')),
                         const SizedBox(width: 6),
-                        _StatusChip(grey, item.notStudied, 'New'),
+                        _StatusChip(grey, item.notStudied, tr('New')),
                       ],
                     ),
                   ),
@@ -1661,8 +1662,8 @@ class _JumpBackTile extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                      label: const Text(
-                        'Continue',
+                      label: Text(
+                        tr('Continue'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -1945,8 +1946,8 @@ class _QuizletSetTile extends StatelessWidget {
                     onTap: onAuthorTap,
                     child: NameWithTick(
                       author == null
-                          ? '$cards cards'
-                          : '$cards cards • by $author',
+                          ? trf('{0} cards', [cards])
+                          : trf('{0} cards • by {1}', [cards, author]),
                       isPremium: author != null && (set.user?.isPremium ?? false),
                       style: TextStyle(
                         color: c.subtext,
@@ -1974,14 +1975,14 @@ class _QuizletSetTile extends StatelessWidget {
                       if (v == 'author') onAuthorTap?.call();
                     },
                     itemBuilder: (_) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'open',
-                        child: Text('Open set'),
+                        child: Text(tr('Open set')),
                       ),
                       if (onAuthorTap != null)
                         PopupMenuItem(
                           value: 'author',
-                          child: Text('View ${author ?? 'author'}'),
+                          child: Text(trf('View {0}', [author ?? 'author'])),
                         ),
                     ],
                   ),
@@ -2104,8 +2105,8 @@ class _BackToTopButton extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: const Tooltip(
-                message: 'Back to top',
+              child: Tooltip(
+                message: tr('Back to top'),
                 child: SizedBox(
                   width: 52,
                   height: 52,

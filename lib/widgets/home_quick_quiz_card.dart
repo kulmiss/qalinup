@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../Utils/app_logger.dart';
 import '../models/study_set.dart';
+import '../l10n/l10n.dart';
 
 /// "Quick quiz" on the Discover tab: 3 multiple-choice questions taken
 /// from one flashcard set (data comes from GET /home → quick_quiz).
@@ -310,7 +311,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
           child: Column(
             children: [
               Text(
-                'What does this mean?',
+                tr('What does this mean?'),
                 style: TextStyle(
                   color: c.subtext,
                   fontSize: 13,
@@ -370,7 +371,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                           ),
                         ),
                         child: Text(
-                          last ? 'See result' : 'Next question',
+                          last ? tr('See result') : tr('Next question'),
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -396,10 +397,10 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
     final pct = total == 0 ? 0.0 : _score / total;
     final perfect = _score == total;
     final (title, msg) = perfect
-        ? ('Perfect score! 🎉', 'You really know this set.')
+        ? (tr('Perfect score! 🎉'), tr('You really know this set.'))
         : _score == 0
-        ? ('Keep going!', 'Practice makes it stick.')
-        : ('Nice work!', 'Study the set to master the rest.');
+        ? (tr('Keep going!'), tr('Practice makes it stick.'))
+        : (tr('Nice work!'), tr('Study the set to master the rest.'));
 
     return Column(
       key: const ValueKey('result'),
@@ -462,12 +463,12 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
               Expanded(
                 child: Column(
                   children: [
-                    _SummaryRow(label: 'Correct', value: _score, color: _green),
+                    _SummaryRow(label: tr('Correct'), value: _score, color: _green),
                     const SizedBox(height: 10),
-                    _SummaryRow(label: 'Wrong', value: wrong, color: c.wrong),
+                    _SummaryRow(label: tr('Wrong'), value: wrong, color: c.wrong),
                     const SizedBox(height: 10),
                     _SummaryRow(
-                      label: 'Questions',
+                      label: tr('Questions'),
                       value: total,
                       color: c.subtext,
                     ),
@@ -490,8 +491,8 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Try again',
+            child: Text(
+              tr('Try again'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
@@ -499,7 +500,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
         TextButton(
           onPressed: widget.onOpenSet,
           child: Text(
-            'Open full set',
+            tr('Open full set'),
             style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
           ),
         ),
@@ -679,8 +680,8 @@ class _FeedbackBar extends StatelessWidget {
           Expanded(
             child: Text(
               right
-                  ? 'Correct! Nice one.'
-                  : 'Not quite. The answer is $answerLetter.',
+                  ? tr('Correct! Nice one.')
+                  : trf('Not quite. The answer is {0}.', [answerLetter]),
               style: TextStyle(
                 color: color,
                 fontSize: 14.5,

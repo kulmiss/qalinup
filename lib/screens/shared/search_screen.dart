@@ -17,6 +17,7 @@ import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/live_course_banner.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
+import '../../l10n/l10n.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -217,7 +218,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (t.setsCount > 0 && ConfigService.setsEnabled)
         '${t.setsCount} ${t.setsCount == 1 ? 'set' : 'sets'}',
     ];
-    return parts.isEmpty ? 'Nothing yet' : parts.join(' · ');
+    return parts.isEmpty ? tr('Nothing yet') : parts.join(' · ');
   }
 
   @override
@@ -237,7 +238,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   // Back button
                   IconButton(
-  tooltip: 'Back',
+  tooltip: tr('Back'),
                     icon: const Icon(Icons.arrow_back_ios_new_rounded),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -264,8 +265,8 @@ class _SearchScreenState extends State<SearchScreen> {
                             child: TextField(
                               controller: _searchController,
                               focusNode: _searchFocusNode,
-                              decoration: const InputDecoration(
-                                hintText: 'Search flashcards, posts, people, #topics...',
+                              decoration: InputDecoration(
+                                hintText: tr('Search flashcards, posts, people, #topics...'),
                                 filled: false,
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
@@ -282,7 +283,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                           if (_searchController.text.isNotEmpty)
                             IconButton(
-  tooltip: 'Clear search',
+  tooltip: tr('Clear search'),
                               icon: const Icon(Icons.clear_rounded, size: 20),
                               onPressed: () {
                                 _searchController.clear();
@@ -333,7 +334,7 @@ class _SearchScreenState extends State<SearchScreen> {
               // Explore topics
               if (_popular.isNotEmpty) ...[
                 Text(
-                  'Explore topics',
+                  tr('Explore topics'),
                   style: TextStyle(
                     color: text,
                     fontSize: 17,
@@ -434,12 +435,12 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_error != null && !_hasResults) {
       return _message(
         Icons.wifi_off_rounded,
-        "Couldn't search",
+        tr("Couldn't search"),
         _error!,
         action: FilledButton(
           style: FilledButton.styleFrom(backgroundColor: accent),
           onPressed: _search,
-          child: const Text('Try again'),
+          child: Text(tr('Try again')),
         ),
       );
     }
@@ -447,8 +448,8 @@ class _SearchScreenState extends State<SearchScreen> {
     if (!_loading && !_hasResults && _lastQuery.isNotEmpty) {
       return _message(
         Icons.search_off_rounded,
-        'No results for "$_lastQuery"',
-        'Try different or fewer words.',
+        trf('No results for "{0}"', [_lastQuery]),
+        tr('Try different or fewer words.'),
       );
     }
 
@@ -471,8 +472,8 @@ class _SearchScreenState extends State<SearchScreen> {
               if (_type == 'all' && count >= (preview ?? _previewLimit))
                 TextButton(
                   onPressed: () => _setType(type),
-                  child: const Text(
-                    'See all',
+                  child: Text(
+                    tr('See all'),
                     style: TextStyle(
                       color: accent,
                       fontWeight: FontWeight.w700,
@@ -496,7 +497,7 @@ class _SearchScreenState extends State<SearchScreen> {
         // Topics
         if (_topics.isNotEmpty) ...[
           if (showAll) ...[
-            header('Topics', 'topics', _topics.length, preview: _topicPreview),
+            header(tr('Topics'), 'topics', _topics.length, preview: _topicPreview),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -570,7 +571,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
         // People
         if (_users.isNotEmpty) ...[
-          if (showAll) header('People', 'users', _users.length),
+          if (showAll) header(tr('People'), 'users', _users.length),
           if (!showAll) const SizedBox(height: 12),
           for (final u in _users)
             Material(
@@ -608,7 +609,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
         // Flashcard sets
         if (_sets.isNotEmpty && ConfigService.setsEnabled) ...[
-          if (showAll) header('Flashcard sets', 'sets', _sets.length),
+          if (showAll) header(tr('Flashcard sets'), 'sets', _sets.length),
           if (!showAll) const SizedBox(height: 12),
           for (final s in _sets)
             Padding(
@@ -622,7 +623,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
         // Posts
         if (_posts.isNotEmpty && ConfigService.postsEnabled) ...[
-          if (showAll) header('Posts', 'posts', _posts.length),
+          if (showAll) header(tr('Posts'), 'posts', _posts.length),
           if (!showAll) const SizedBox(height: 12),
           for (final p in _posts)
             Padding(

@@ -7,6 +7,7 @@ import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
@@ -79,10 +80,10 @@ class PostCard extends StatefulWidget {
   static String ago(DateTime? d) {
     if (d == null) return '';
     final diff = DateTime.now().difference(d.toLocal());
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return tr('Just now');
+    if (diff.inHours < 1) return trf('{0}m ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return trf('{0}h ago', [diff.inHours]);
+    if (diff.inDays < 7) return trf('{0}d ago', [diff.inDays]);
     final l = d.toLocal();
     return '${l.day}/${l.month}/${l.year}';
   }
@@ -176,7 +177,7 @@ class _PostCardState extends State<PostCard> {
         _liked = wasLiked;
         _likes = wasCount;
       });
-      AppToast.error(context, "Couldn't update like", description: 'Check your connection and try again.');
+      AppToast.error(context, tr("Couldn't update like"), description: tr('Check your connection and try again.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -189,7 +190,7 @@ class _PostCardState extends State<PostCard> {
   bool get _canShare => post.visibleTo != 'just_me';
 
   Future<void> _share(BuildContext buttonContext) async {
-    final name = post.user?.name ?? 'Someone';
+    final name = post.user?.name ?? tr('Someone');
     final body = (post.body ?? '').trim();
     final excerpt = body.length > 120 ? '${body.substring(0, 120)}…' : body;
 
@@ -221,7 +222,7 @@ class _PostCardState extends State<PostCard> {
       // Fallback: at least put the link on the clipboard.
       await Clipboard.setData(ClipboardData(text: _shareUrl));
       if (!mounted) return;
-      AppToast.success(context, 'Link copied');
+      AppToast.success(context, tr('Link copied'));
     }
   }
 
@@ -274,7 +275,7 @@ class _PostCardState extends State<PostCard> {
   @override
   Widget build(BuildContext context) {
     final c = _PostColors.of(context);
-    final name = post.user?.name ?? 'You';
+    final name = post.user?.name ?? tr('You');
     final hasText = (post.body ?? '').isNotEmpty;
     final hasImage = post.imageUrls.isNotEmpty;
 
@@ -451,7 +452,7 @@ class _PostCardState extends State<PostCard> {
                   Builder(
                     builder: (btnCtx) => _ActionChip(
                       icon: Icons.ios_share_rounded,
-                      label: 'Share',
+                      label: tr('Share'),
                       onTap: () => _share(btnCtx),
                     ),
                   ),
@@ -725,7 +726,7 @@ class _LikeButton extends StatelessWidget {
                     child: FadeTransition(opacity: anim, child: child),
                   ),
                   child: Text(
-                    count == 0 ? 'Like' : _compact(count),
+                    count == 0 ? tr('Like') : _compact(count),
                     key: ValueKey(count),
                     style: TextStyle(
                       color: fg,
@@ -802,24 +803,24 @@ class _PostMenu extends StatelessWidget {
           case 'copy':
             Clipboard.setData(ClipboardData(text: post.body!));
             AppLogger.i('Copied text of post ${post.id}', 'PostCard');
-            AppToast.success(context, 'Text copied');
+            AppToast.success(context, tr('Text copied'));
         }
       },
       itemBuilder: (_) => [
-        if (onEdit != null) item('edit', Icons.edit_outlined, 'Edit post'),
-        if (hasText) item('copy', Icons.copy_rounded, 'Copy text'),
+        if (onEdit != null) item('edit', Icons.edit_outlined, tr('Edit post')),
+        if (hasText) item('copy', Icons.copy_rounded, tr('Copy text')),
         if (onDelete != null)
           item(
             'delete',
             Icons.delete_outline_rounded,
-            'Delete post',
+            tr('Delete post'),
             color: Colors.redAccent,
           ),
         if (!isMine)
           item(
             'report',
             Icons.flag_outlined,
-            'Report post',
+            tr('Report post'),
             color: Colors.redAccent,
           ),
       ],
@@ -919,7 +920,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    _expanded ? 'Show less' : 'Read more',
+                    _expanded ? tr('Show less') : tr('Read more'),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -1030,7 +1031,7 @@ class _ImageError extends StatelessWidget {
           Icon(Icons.broken_image_outlined, color: c.subtext, size: 32),
           const SizedBox(height: 6),
           Text(
-            "Couldn't load image",
+            tr("Couldn't load image"),
             style: TextStyle(color: c.subtext, fontSize: 13),
           ),
         ],
@@ -1203,7 +1204,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                     color: Colors.black45,
                     shape: const CircleBorder(),
                     child: IconButton(
-  tooltip: 'Close',
+  tooltip: tr('Close'),
                       icon: const Icon(
                         Icons.close_rounded,
                         color: Colors.white,

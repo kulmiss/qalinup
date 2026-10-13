@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../Utils/app_routes.dart';
 import '../../dialogs/quit_game_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -258,9 +259,9 @@ class _TestScreenState extends State<TestScreen> {
         showBackButton: true,
         title: OneTimeHint(
           id: 'game_test',
-          message: "Pick the right answer for each question. You'll see your score at the end.",
+          message: tr("Pick the right answer for each question. You'll see your score at the end."),
           child: Text(
-            _done ? 'Results' : 'Test',
+            _done ? tr('Results') : tr('Test'),
             maxLines: 1,
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
@@ -278,7 +279,7 @@ class _TestScreenState extends State<TestScreen> {
           AppBarCircularButton(
             icon: Icons.tune_rounded,
             iconSize: 20,
-            tooltip: 'Test options',
+            tooltip: tr('Test options'),
             onPressed: _openSettings,
           ),
         ],
@@ -300,14 +301,14 @@ class _TestScreenState extends State<TestScreen> {
           child: Row(
             children: [
               Text(
-                'Question ${_i + 1}',
+                trf('Question {0}', [_i + 1]),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               Text(
-                ' of ${_qs.length}',
+                trf(' of {0}', [_qs.length]),
                 style: TextStyle(color: subtext, fontWeight: FontWeight.w700),
               ),
               const SizedBox(width: 12),
@@ -404,7 +405,7 @@ class _TestScreenState extends State<TestScreen> {
   ];
 
   List<Widget> _multipleChoice(_Question q, Color subtext) => [
-    ..._hint('Choose the matching definition', subtext),
+    ..._hint(tr('Choose the matching definition'), subtext),
     for (var j = 0; j < q.options.length; j++)
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -420,7 +421,7 @@ class _TestScreenState extends State<TestScreen> {
   List<Widget> _trueFalse(_Question q, ThemeData theme) {
     final subtext = subtextOf(theme);
     return [
-      ..._hint('Is this the right definition?', subtext),
+      ..._hint(tr('Is this the right definition?'), subtext),
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
@@ -447,7 +448,7 @@ class _TestScreenState extends State<TestScreen> {
           Expanded(
             child: _OptionTile(
               letter: 'T',
-              text: 'True',
+              text: tr('True'),
               state: _stateFor(q.isTrue, _picked == 0),
               onTap: () => _pickTrueFalse(true),
             ),
@@ -456,7 +457,7 @@ class _TestScreenState extends State<TestScreen> {
           Expanded(
             child: _OptionTile(
               letter: 'F',
-              text: 'False',
+              text: tr('False'),
               state: _stateFor(!q.isTrue, _picked == 1),
               onTap: () => _pickTrueFalse(false),
             ),
@@ -465,7 +466,7 @@ class _TestScreenState extends State<TestScreen> {
       ),
       if (_answered && !q.isTrue) ...[
         const SizedBox(height: 14),
-        _AnswerReveal(label: 'Right definition', text: q.card.definition),
+        _AnswerReveal(label: tr('Right definition'), text: q.card.definition),
       ],
     ];
   }
@@ -480,7 +481,7 @@ class _TestScreenState extends State<TestScreen> {
         : _wrongRed;
 
     return [
-      ..._hint('Type the definition', subtext),
+      ..._hint(tr('Type the definition'), subtext),
       TextField(
         controller: _written,
         enabled: !_answered,
@@ -496,7 +497,7 @@ class _TestScreenState extends State<TestScreen> {
           fontWeight: FontWeight.w600,
         ),
         decoration: InputDecoration(
-          hintText: 'Your answer…',
+          hintText: tr('Your answer…'),
           filled: true,
           fillColor: _answered
               ? color.withValues(alpha: 0.08)
@@ -522,7 +523,7 @@ class _TestScreenState extends State<TestScreen> {
           children: [
             TextButton(
               onPressed: () => _grade(false), // "Don't know"
-              child: const Text("Don't know"),
+              child: Text(tr("Don't know")),
             ),
             const Spacer(),
             FilledButton(
@@ -533,15 +534,15 @@ class _TestScreenState extends State<TestScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text(
-                'Check',
+              child: Text(
+                tr('Check'),
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
           ],
         )
       else if (!_right)
-        _AnswerReveal(label: 'Right answer', text: q.card.definition),
+        _AnswerReveal(label: tr('Right answer'), text: q.card.definition),
     ];
   }
 
@@ -557,12 +558,12 @@ class _TestScreenState extends State<TestScreen> {
         ? learningOrange
         : _wrongRed;
     final headline = pct == 1
-        ? 'Perfect score! 🎉'
+        ? tr('Perfect score! 🎉')
         : pct >= 0.8
-        ? 'Great job! 💪'
+        ? tr('Great job! 💪')
         : pct >= 0.5
-        ? 'Getting there!'
-        : 'Keep practising';
+        ? tr('Getting there!')
+        : tr('Keep practising');
 
     return Column(
       children: [
@@ -635,7 +636,7 @@ class _TestScreenState extends State<TestScreen> {
                       icon: Icons.check_circle_rounded,
                       color: masteredGreen,
                       value: '$_correct',
-                      label: 'Correct',
+                      label: tr('Correct'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -644,7 +645,7 @@ class _TestScreenState extends State<TestScreen> {
                       icon: Icons.cancel_rounded,
                       color: _wrongRed,
                       value: '${total - _correct}',
-                      label: 'Wrong',
+                      label: tr('Wrong'),
                     ),
                   ),
                 ],
@@ -652,7 +653,7 @@ class _TestScreenState extends State<TestScreen> {
               if (_missed.isNotEmpty) ...[
                 const SizedBox(height: 26),
                 Text(
-                  'Review your mistakes',
+                  tr('Review your mistakes'),
                   style: TextStyle(
                     color: scheme.onSurface,
                     fontSize: 18,
@@ -820,7 +821,7 @@ class _TermCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  'TERM',
+                  tr('TERM'),
                   style: TextStyle(
                     color: scheme.primary,
                     fontSize: 11,
@@ -898,8 +899,8 @@ class _FeedbackBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   right
-                      ? 'Correct! Nice one.'
-                      : 'Not quite — see the right answer',
+                      ? tr('Correct! Nice one.')
+                      : tr('Not quite — see the right answer'),
                   style: TextStyle(
                     color: color,
                     fontSize: 16,
@@ -911,8 +912,8 @@ class _FeedbackBar extends StatelessWidget {
                 TextButton(
                   onPressed: onOverride,
                   style: TextButton.styleFrom(foregroundColor: color),
-                  child: const Text(
-                    'I was right',
+                  child: Text(
+                    tr('I was right'),
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -931,7 +932,7 @@ class _FeedbackBar extends StatelessWidget {
                 ),
               ),
               child: Text(
-                last ? 'See results' : 'Continue',
+                last ? tr('See results') : tr('Continue'),
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -1069,8 +1070,8 @@ class _BottomButtons extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: onDone,
                 style: OutlinedButton.styleFrom(shape: shape),
-                child: const Text(
-                  'Done',
+                child: Text(
+                  tr('Done'),
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),

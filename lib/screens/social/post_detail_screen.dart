@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../l10n/l10n.dart';
 import '../../models/post.dart';
 import '../../services/api_service.dart';
 import '../../widgets/ad_widgets.dart';
@@ -78,7 +79,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               Icon(Icons.hide_source_rounded, size: 56, color: scheme.primary),
               const SizedBox(height: 12),
               Text(
-                "This post isn't available",
+                tr("This post isn't available"),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -87,13 +88,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'It may have been deleted or made private.',
+                tr('It may have been deleted or made private.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: subtext),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 16),
-                TextButton(onPressed: _load, child: const Text('Try again')),
+                TextButton(onPressed: _load, child: Text(tr('Try again'))),
               ],
             ],
           ),
@@ -126,7 +127,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: const Text('Post'),
+        title: Text(tr('Post')),
       ),
       body: body,
     );

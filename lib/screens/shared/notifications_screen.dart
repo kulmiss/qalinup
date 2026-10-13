@@ -10,6 +10,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../Utils/app_errors.dart';
+import '../../l10n/l10n.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -170,16 +171,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  heading('Sort by date'),
-                  option('Newest first', Icons.south_rounded, !oldest,
+                  heading(tr('Sort by date')),
+                  option(tr('Newest first'), Icons.south_rounded, !oldest,
                       () => oldest = false),
-                  option('Oldest first', Icons.north_rounded, oldest,
+                  option(tr('Oldest first'), Icons.north_rounded, oldest,
                       () => oldest = true),
                   const Divider(height: 16),
-                  heading('Show'),
-                  option('All notifications', Icons.notifications_none_rounded,
+                  heading(tr('Show')),
+                  option(tr('All notifications'), Icons.notifications_none_rounded,
                       !unread, () => unread = false),
-                  option('Unread only', Icons.mark_email_unread_outlined,
+                  option(tr('Unread only'), Icons.mark_email_unread_outlined,
                       unread, () => unread = true),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -190,7 +191,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ctx,
                           (oldest: oldest, unread: unread),
                         ),
-                        child: const Text('Apply'),
+                        child: Text(tr('Apply')),
                       ),
                     ),
                   ),
@@ -261,10 +262,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              "Couldn't load notifications",
+              tr("Couldn't load notifications"),
               style: TextStyle(color: scheme.onSurface),
             ),
-            TextButton(onPressed: _load, child: const Text('Try again')),
+            TextButton(onPressed: _load, child: Text(tr('Try again'))),
           ],
         ),
       );
@@ -282,7 +283,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SizedBox(height: 12),
             Center(
               child: Text(
-                _unreadOnly ? "You're all caught up" : 'No notifications yet',
+                _unreadOnly ? tr("You're all caught up") : tr('No notifications yet'),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -294,8 +295,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             Center(
               child: Text(
                 _unreadOnly
-                    ? 'No unread notifications.'
-                    : "When someone likes your post, you'll see it here.",
+                    ? tr('No unread notifications.')
+                    : tr("When someone likes your post, you'll see it here."),
                 style: TextStyle(color: subtext),
               ),
             ),
@@ -334,20 +335,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: const Text('Notifications'),
+        title: Text(tr('Notifications')),
         trailing: [
           // Sort / filter; filled when not on the default view.
           AppBarCircularButton(
             icon: _filtered ? Icons.filter_alt_rounded : Icons.filter_list_rounded,
             iconSize: 20,
-            tooltip: 'Sort & filter',
+            tooltip: tr('Sort & filter'),
             onPressed: _openSortFilter,
           ),
           if (_items.any((n) => !n.read))
             AppBarCircularButton(
               icon: Icons.done_all_rounded,
               iconSize: 20,
-              tooltip: 'Mark all as read',
+              tooltip: tr('Mark all as read'),
               onPressed: _markAllRead,
             ),
         ],
@@ -520,7 +521,7 @@ class _NotificationTile extends StatelessWidget {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: n.actor?.name ?? 'Someone',
+                            text: n.actor?.name ?? tr('Someone'),
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           if (n.actor?.isPremium ?? false)

@@ -6,16 +6,17 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../Utils/app_logger.dart';
+import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
+import '../../dialogs/quit_game_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../../Utils/app_toast.dart';
-import '../../dialogs/quit_game_dialog.dart';
-import '../../widgets/one_time_hint.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -144,7 +145,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   static String _label(int s) => s < 60
       ? '${s}s'
       : s % 60 == 0
-      ? '${s ~/ 60} min'
+      ? trf('{0} min', [s ~/ 60])
       : '${s}s';
 
   // ------------------------------------------------------------ game
@@ -251,8 +252,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
 
   Future<void> _challenge() async {
     final text = [
-      '⚡ I scored $_score points in a ${_label(_seconds)} Speed Round on '
-          '"${widget.title}" on ${Constants.appNameStill}.',
+      '⚡ I scored $_score points in a ${_label(_seconds)} Speed Round on "${widget.title}" on ${Constants.appNameStill}.',
       _myRank == null ? 'Can you beat me?' : "I'm #$_myRank. Can you beat me?",
       _challengeLink,
     ].join('\n');
@@ -266,7 +266,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       AppLogger.e('Challenge share failed: $e', tag: _tag);
       await Clipboard.setData(ClipboardData(text: _challengeLink));
       if (!mounted) return;
-      AppToast.success(context, 'Challenge link copied');
+      AppToast.success(context, tr('Challenge link copied'));
     }
   }
 
@@ -365,7 +365,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
           title: OneTimeHint(
             id: 'game_speed',
             message:
-                'Answer as many as you can before time runs out. Quick answers build combos!',
+                tr('Answer as many as you can before time runs out. Quick answers build combos!'),
             child: Text(
               widget.title,
               maxLines: 1,
@@ -420,7 +420,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Speed Round',
+                  tr('Speed Round'),
                   style: TextStyle(
                     color: text,
                     fontSize: 26,
@@ -429,9 +429,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Pick the right term for each definition.\n'
-                  'Get 3 in a row for a combo. Wrong answers cost '
-                  '$_penaltySeconds seconds.',
+                  trf('Pick the right term for each definition.\nGet 3 in a row for a combo. Wrong answers cost {0} seconds.', [_penaltySeconds]),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
                 ),
@@ -441,7 +439,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Round length',
+                    tr('Round length'),
                     style: TextStyle(
                       color: text,
                       fontSize: 16,
@@ -476,8 +474,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                     key: ValueKey(_bestKey),
                     icon: Icons.emoji_events_rounded,
                     text: best == null
-                        ? 'No best yet for ${_label(_seconds)}'
-                        : 'Best for ${_label(_seconds)}: $best',
+                        ? trf('No best yet for {0}', [_label(_seconds)])
+                        : trf('Best for {0}: {1}', [_label(_seconds), best]),
                     color: _gold,
                   ),
                 ),
@@ -498,7 +496,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               ),
             ),
             child: Text(
-              'Start · ${_label(_seconds)}',
+              trf('Start · {0}', [_label(_seconds)]),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
           ),
@@ -644,7 +642,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                _newBest ? 'New best score! 🎉' : "Time's up!",
+                _newBest ? tr('New best score! 🎉') : tr("Time's up!"),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: text,
@@ -654,7 +652,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${_label(_seconds)} round',
+                trf('{0} round', [_label(_seconds)]),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: sub, fontWeight: FontWeight.w600),
               ),
@@ -683,7 +681,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               if (_myRank != null) ...[
                 const SizedBox(height: 10),
                 Text(
-                  '🏆 #$_myRank of $_players ${_players == 1 ? 'player' : 'players'}',
+                  trf('🏆 #{0} of {1} {2}', [_myRank, _players, _players == 1 ? 'player' : 'players']),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: _gold,
@@ -697,7 +695,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 children: [
                   Expanded(
                     child: _StatBox(
-                      label: 'Correct',
+                      label: tr('Correct'),
                       value: '$_correct',
                       color: _green,
                     ),
@@ -705,7 +703,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatBox(
-                      label: 'Accuracy',
+                      label: tr('Accuracy'),
                       value: '$accuracy%',
                       color: _indigo,
                     ),
@@ -713,7 +711,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatBox(
-                      label: 'Best combo',
+                      label: tr('Best combo'),
                       value: '$_bestStreak',
                       color: _gold,
                     ),
@@ -723,7 +721,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               if (!_newBest && _bestScore != null) ...[
                 const SizedBox(height: 14),
                 Text(
-                  'Your best for ${_label(_seconds)}: $_bestScore',
+                  trf('Your best for {0}: {1}', [_label(_seconds), _bestScore]),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: sub, fontWeight: FontWeight.w700),
                 ),
@@ -743,8 +741,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             child: OutlinedButton.icon(
               onPressed: _challenge,
               icon: const Icon(Icons.emoji_events_outlined),
-              label: const Text(
-                'Challenge a friend',
+              label: Text(
+                tr('Challenge a friend'),
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
               style: OutlinedButton.styleFrom(
@@ -769,8 +767,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Play again',
+            child: Text(
+              tr('Play again'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
           ),
@@ -778,8 +776,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         TextButton(
           // Back to the options to pick another length.
           onPressed: () => setState(() => _phase = _Phase.ready),
-          child: const Text(
-            'Change time',
+          child: Text(
+            tr('Change time'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
@@ -799,7 +797,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         children: [
           Text(msg, textAlign: TextAlign.center, style: TextStyle(color: sub)),
           if (retry != null)
-            TextButton(onPressed: retry, child: const Text('Try again')),
+            TextButton(onPressed: retry, child: Text(tr('Try again'))),
         ],
       ),
     );
@@ -810,7 +808,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         Row(
           children: [
             Text(
-              'Leaderboard',
+              tr('Leaderboard'),
               style: TextStyle(
                 color: text,
                 fontSize: 18,
@@ -819,7 +817,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             ),
             const SizedBox(width: 8),
             Text(
-              '${_label(_seconds)} rounds',
+              trf('{0} rounds', [_label(_seconds)]),
               style: TextStyle(color: sub, fontWeight: FontWeight.w600),
             ),
             const Spacer(),
@@ -838,9 +836,9 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         ),
         const SizedBox(height: 10),
         if (_boardError && _board.isEmpty)
-          message("Couldn't load the leaderboard", retry: _loadBoard)
+          message(tr("Couldn't load the leaderboard"), retry: _loadBoard)
         else if (!_boardLoading && _board.isEmpty)
-          message('No scores yet. Finish a full round to get on the board!')
+          message(tr('No scores yet. Finish a full round to get on the board!'))
         else
           for (final (i, e) in _board.indexed) ...[
             if (i > 0)
@@ -1115,7 +1113,7 @@ class _EntryRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: NameWithTick(
-              me ? 'You' : entry.user.name,
+              me ? tr('You') : entry.user.name,
               isPremium: entry.user.isPremium,
               style: TextStyle(
                 color: me ? scheme.primary : scheme.onSurface,
@@ -1124,7 +1122,7 @@ class _EntryRow extends StatelessWidget {
             ),
           ),
           Text(
-            '${entry.score} pts',
+            trf('{0} pts', [entry.score]),
             style: TextStyle(
               color: me ? scheme.primary : subtextOf(theme),
               fontWeight: FontWeight.w700,

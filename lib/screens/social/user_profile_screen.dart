@@ -16,6 +16,7 @@ import '../../widgets/post_card.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/app_errors.dart';
+import '../../l10n/l10n.dart';
 
 /// Quizlet-style public profile: flat header, underline tabs,
 /// name fades into the app bar, share + menu actions.
@@ -107,17 +108,17 @@ class _UserProfileScreenState extends State<UserProfileScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete post?'),
-        content: const Text("This can't be undone."),
+        title: Text(tr('Delete post?')),
+        content: Text(tr("This can't be undone.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -132,23 +133,23 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       setState(() {
         if (_postsCount != null && _postsCount! > 0) _postsCount = _postsCount! - 1;
       });
-      AppToast.success(context, 'Post deleted');
+      AppToast.success(context, tr('Post deleted'));
     } catch (e) {
       AppLogger.e('Delete post ${post.id} failed: $e', tag: 'UserProfileScreen');
       if (!mounted) return;
-      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
 
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _profileLink));
     if (!mounted) return;
-    AppToast.success(context, 'Profile link copied');
+    AppToast.success(context, tr('Profile link copied'));
   }
 
   /// Share sheet with a short message + the profile link.
   Future<void> _share(BuildContext buttonContext) async {
-    final name = _user?.name ?? 'Someone';
+    final name = _user?.name ?? tr('Someone');
     final sets = _setsCount ?? 0;
 
     final text = [
@@ -224,7 +225,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           // Builder: gives the share sheet this button's position.
           Builder(
             builder: (btnCtx) => IconButton(
-              tooltip: 'Share profile',
+              tooltip: tr('Share profile'),
               icon: const Icon(Icons.ios_share_rounded),
               onPressed: () => _share(btnCtx),
             ),
@@ -242,13 +243,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               _menuItem(
                 'copy',
                 Icons.link_rounded,
-                'Copy profile link',
+                tr('Copy profile link'),
                 scheme.onSurface,
               ),
               _menuItem(
                 'refresh',
                 Icons.refresh_rounded,
-                'Refresh',
+                tr('Refresh'),
                 scheme.onSurface,
               ),
             ],
@@ -277,10 +278,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                   labels: [
                     if (_setsOn)
                       _setsCount == null
-                          ? 'Flashcard sets'
-                          : 'Flashcard sets ($_setsCount)',
+                          ? tr('Flashcard sets')
+                          : trf('Flashcard sets ({0})', [_setsCount]),
                     if (_postsOn)
-                      _postsCount == null ? 'Posts' : 'Posts ($_postsCount)',
+                      _postsCount == null ? tr('Posts') : trf('Posts ({0})', [_postsCount]),
                   ],
                 ),
               ),
@@ -295,10 +296,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 endpoint: 'users/${widget.userId}/sets',
                 fromJson: StudySet.fromJson,
                 emptyIcon: Icons.style_outlined,
-                emptyTitle: _isMe ? "You haven't made any sets" : 'No sets yet',
+                emptyTitle: _isMe ? tr("You haven't made any sets") : tr('No sets yet'),
                 emptyText: _isMe
-                    ? 'Your flashcard sets will show up here'
-                    : "This user hasn't shared any public sets",
+                    ? tr('Your flashcard sets will show up here')
+                    : tr("This user hasn't shared any public sets"),
                 itemBuilder: (s, _) => FeedSetCard(set: s, showAuthor: false),
               ),
             if (_postsOn)
@@ -307,10 +308,10 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 endpoint: 'users/${widget.userId}/posts',
                 fromJson: Post.fromJson,
                 emptyIcon: Icons.article_outlined,
-                emptyTitle: _isMe ? "You haven't posted yet" : 'No posts yet',
+                emptyTitle: _isMe ? tr("You haven't posted yet") : tr('No posts yet'),
                 emptyText: _isMe
-                    ? 'Your posts will show up here'
-                    : "This user hasn't shared any public posts",
+                    ? tr('Your posts will show up here')
+                    : tr("This user hasn't shared any public posts"),
                 // Your own profile: the ⋮ menu gets Edit and Delete.
                 itemBuilder: (p, update) => PostCard(
                   key: ValueKey(p.id),
@@ -406,13 +407,13 @@ class _Header extends StatelessWidget {
                     if (isMe)
                       _Badge(
                         icon: Icons.person_rounded,
-                        text: 'Your profile',
+                        text: tr('Your profile'),
                         color: scheme.primary,
                       )
                     else
                       _Badge(
                         icon: Icons.public_rounded,
-                        text: 'Public profile',
+                        text: tr('Public profile'),
                         color: subtext,
                       ),
                   ],
@@ -427,12 +428,12 @@ class _Header extends StatelessWidget {
             children: [
               if (ConfigService.setsEnabled)
                 Expanded(
-                  child: _StatBox(value: setsCount, label: 'Flashcard sets'),
+                  child: _StatBox(value: setsCount, label: tr('Flashcard sets')),
                 ),
               if (ConfigService.postsEnabled) ...[
                 if (ConfigService.setsEnabled) const SizedBox(width: 12),
                 Expanded(
-                  child: _StatBox(value: postsCount, label: 'Posts'),
+                  child: _StatBox(value: postsCount, label: tr('Posts')),
                 ),
               ],
             ],
@@ -712,11 +713,11 @@ class _UserListState<T> extends State<_UserList<T>>
           if (_error != null)
             _EmptyState(
               icon: Icons.wifi_off_rounded,
-              title: "Couldn't load",
-              text: 'Check your connection and try again',
+              title: tr("Couldn't load"),
+              text: tr('Check your connection and try again'),
               action: OutlinedButton(
                 onPressed: _retry,
-                child: const Text('Try again'),
+                child: Text(tr('Try again')),
               ),
             )
           else if (_items.isEmpty)

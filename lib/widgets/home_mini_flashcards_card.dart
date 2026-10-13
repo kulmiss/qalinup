@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../Utils/app_logger.dart';
+import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import 'flip_card.dart';
 
@@ -202,7 +203,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
             ),
             if (_index > 0)
               IconButton(
-                tooltip: 'Undo',
+                tooltip: tr('Undo'),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -246,13 +247,13 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
             _CountBubble(
               value: _learning.length,
               color: _learnOrange,
-              label: 'Still learning',
+              label: tr('Still learning'),
             ),
             const Spacer(),
             _CountBubble(
               value: _know.length,
               color: _knowGreen,
-              label: 'Know',
+              label: tr('Know'),
               alignEnd: true,
             ),
           ],
@@ -294,7 +295,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
 
         // Hint
         Text(
-          'Tap to flip · swipe right if you know it',
+          tr('Tap to flip · swipe right if you know it'),
           textAlign: TextAlign.center,
           style: TextStyle(color: c.subtext, fontSize: 12),
         ),
@@ -317,8 +318,8 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
       children: [
         Text(
           allKnown
-              ? 'Way to go! You know everything 🎉'
-              : "You're doing brilliantly!",
+              ? tr('Way to go! You know everything 🎉')
+              : tr("You're doing brilliantly!"),
           style: TextStyle(
             color: c.text,
             fontSize: 20,
@@ -329,8 +330,8 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
         const SizedBox(height: 4),
         Text(
           allKnown
-              ? 'Try another round to lock it in.'
-              : 'Keep focusing on the tough terms.',
+              ? tr('Try another round to lock it in.')
+              : tr('Keep focusing on the tough terms.'),
           style: TextStyle(color: c.subtext, fontSize: 14),
         ),
         const SizedBox(height: 16),
@@ -379,15 +380,15 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
               Expanded(
                 child: Column(
                   children: [
-                    _SummaryRow(label: 'Know', value: known, color: _knowGreen),
+                    _SummaryRow(label: tr('Know'), value: known, color: _knowGreen),
                     const SizedBox(height: 10),
                     _SummaryRow(
-                      label: 'Still learning',
+                      label: tr('Still learning'),
                       value: learning,
                       color: _learnOrange,
                     ),
                     const SizedBox(height: 10),
-                    _SummaryRow(label: 'Cards', value: total, color: c.subtext),
+                    _SummaryRow(label: tr('Cards'), value: total, color: c.subtext),
                   ],
                 ),
               ),
@@ -408,7 +409,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                 ),
               ),
               child: Text(
-                'Keep reviewing ${_plural(learning, 'term')}',
+                trf('Keep reviewing {0}', [_plural(learning, 'term')]),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -426,16 +427,16 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Restart flashcards',
+            child: Text(
+              tr('Restart flashcards'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
         ),
         TextButton(
           onPressed: widget.onOpenSet,
-          child: const Text(
-            'Open full set',
+          child: Text(
+            tr('Open full set'),
             style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
           ),
         ),
@@ -595,7 +596,7 @@ class _MiniSwipeCardState extends State<_MiniSwipeCard>
                       child: Opacity(
                         opacity: strength,
                         child: Text(
-                          knowing ? 'Know' : 'Still learning',
+                          knowing ? tr('Know') : tr('Still learning'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: tint,

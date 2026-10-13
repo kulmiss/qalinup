@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../providers/user_provider.dart';
 
 class LogoutDialog extends StatelessWidget {
@@ -104,7 +105,7 @@ class LogoutDialog extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   Text(
-                    'Log out?',
+                    tr('Log out?'),
                     style: TextStyle(
                       color: text,
                       fontSize: 22,
@@ -113,7 +114,7 @@ class LogoutDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    "You'll need to sign in again to keep studying.",
+                    tr("You'll need to sign in again to keep studying."),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: text.withValues(alpha: 0.6),
@@ -142,7 +143,7 @@ class LogoutDialog extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user.name.isEmpty ? 'Your account' : user.name,
+                                user.name.isEmpty ? tr('Your account') : user.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -183,8 +184,8 @@ class LogoutDialog extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
-                        'Log out',
+                      child: Text(
+                        tr('Log out'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -206,8 +207,8 @@ class LogoutDialog extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
-                        'Stay signed in',
+                      child: Text(
+                        tr('Stay signed in'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,

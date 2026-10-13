@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ilays_flutter/main.dart'; // Matches your package structure in main.dart
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 
 class ThemeBottomSheet {
   /// Helper to show the theme bottom sheet cleanly
@@ -68,7 +69,7 @@ class _ThemeBottomSheetContentState extends State<_ThemeBottomSheetContent> {
                 Icon(Icons.palette_outlined, color: theme.colorScheme.primary),
                 const SizedBox(width: 10),
                 Text(
-                  'Appearance',
+                  tr('Appearance'),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -79,7 +80,7 @@ class _ThemeBottomSheetContentState extends State<_ThemeBottomSheetContent> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Choose how ${Constants.appNameStill} looks on your device',
+                trf('Choose how {0} looks on your device', [Constants.appNameStill]),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
@@ -89,8 +90,8 @@ class _ThemeBottomSheetContentState extends State<_ThemeBottomSheetContent> {
 
             _ThemeOption(
               icon: Icons.light_mode_rounded,
-              label: 'Light',
-              subtitle: 'Always use light theme',
+              label: tr('Light'),
+              subtitle: tr('Always use light theme'),
               selected: currentMode == ThemeMode.light,
               onTap: () async {
                 await appState?.setThemeMode(ThemeMode.light);
@@ -100,8 +101,8 @@ class _ThemeBottomSheetContentState extends State<_ThemeBottomSheetContent> {
             const SizedBox(height: 10),
             _ThemeOption(
               icon: Icons.dark_mode_rounded,
-              label: 'Dark',
-              subtitle: 'Always use dark theme',
+              label: tr('Dark'),
+              subtitle: tr('Always use dark theme'),
               selected: currentMode == ThemeMode.dark,
               onTap: () async {
                 await appState?.setThemeMode(ThemeMode.dark);
@@ -111,8 +112,8 @@ class _ThemeBottomSheetContentState extends State<_ThemeBottomSheetContent> {
             const SizedBox(height: 10),
             _ThemeOption(
               icon: Icons.brightness_auto_rounded,
-              label: 'System',
-              subtitle: 'Match device settings',
+              label: tr('System'),
+              subtitle: tr('Match device settings'),
               selected: currentMode == ThemeMode.system,
               onTap: () async {
                 await appState?.setThemeMode(ThemeMode.system);

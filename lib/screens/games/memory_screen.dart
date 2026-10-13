@@ -4,9 +4,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../dialogs/quit_game_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
-import '../../dialogs/quit_game_dialog.dart';
 import '../../widgets/one_time_hint.dart';
 
 const _indigo = Color(0xFF4255FF);
@@ -184,7 +185,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
       appBar: AppBar(
         title: OneTimeHint(
           id: 'game_memory',
-          message: 'Flip two cards at a time. Find each term and its matching definition.',
+          message: tr('Flip two cards at a time. Find each term and its matching definition.'),
           child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ),
@@ -210,7 +211,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
           children: [
             _Stat(icon: Icons.timer_outlined, value: _time),
             const SizedBox(width: 10),
-            _Stat(icon: Icons.touch_app_outlined, value: '$_moves moves'),
+            _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
             const Spacer(),
             Text(
               '${_matched.length} / ${_tiles.length ~/ 2}',
@@ -246,7 +247,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Find each term and its definition',
+          tr('Find each term and its definition'),
           style: TextStyle(color: sub, fontSize: 13),
         ),
       ],
@@ -349,7 +350,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
         ),
         const SizedBox(height: 24),
         Text(
-          perfect ? 'Perfect memory! 🎉' : 'All pairs found!',
+          perfect ? tr('Perfect memory! 🎉') : tr('All pairs found!'),
           style: TextStyle(
             color: text,
             fontSize: 24,
@@ -362,12 +363,12 @@ class _MemoryScreenState extends State<MemoryScreen> {
           children: [
             _Stat(icon: Icons.timer_outlined, value: _time),
             const SizedBox(width: 10),
-            _Stat(icon: Icons.touch_app_outlined, value: '$_moves moves'),
+            _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          'Best possible: $pairs moves',
+          trf('Best possible: {0} moves', [pairs]),
           style: TextStyle(color: sub, fontSize: 13),
         ),
         const SizedBox(height: 32),
@@ -382,16 +383,16 @@ class _MemoryScreenState extends State<MemoryScreen> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Play again',
+            child: Text(
+              tr('Play again'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
           ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
-            'Done',
+          child: Text(
+            tr('Done'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),

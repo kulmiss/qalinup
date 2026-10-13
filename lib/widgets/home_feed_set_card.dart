@@ -5,6 +5,7 @@ import '../Utils/app_routes.dart';
 import '../models/study_set.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
+import '../l10n/l10n.dart';
 
 /// A flashcard set as it appears in the Discover feed and on profiles.
 /// Every colour comes from AppTheme, so it matches the other cards.
@@ -88,7 +89,7 @@ class FeedSetCard extends StatelessWidget {
                         const SizedBox(height: 5),
                         // Meta line: coloured in light mode, quiet in dark.
                         Text(
-                          'Flashcard set · $terms',
+                          trf('Flashcard set · {0}', [terms]),
                           style: TextStyle(
                             color: meta,
                             fontSize: 13.5,
@@ -137,7 +138,7 @@ class FeedSetCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: NameWithTick(
-                          set.authorName ?? 'Unknown',
+                          set.authorName ?? tr('Unknown'),
                           isPremium: set.user?.isPremium ?? false,
                           style: TextStyle(
                             color: text,

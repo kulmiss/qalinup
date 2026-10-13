@@ -9,6 +9,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/constants.dart';
 import '../../Utils/shared_prefs_keys.dart';
+import '../../l10n/l10n.dart';
 import '../../widgets/custom_app_bar.dart';
 
 class HtmlViewerPage extends StatefulWidget {
@@ -420,7 +421,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
       );
 
       if (statusCode >= 200 && statusCode < 300) {
-        await _showServerMessage('No content is available at the moment.');
+        await _showServerMessage(tr('No content is available at the moment.'));
 
         return;
       }
@@ -448,7 +449,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
     if (statusCode == 403) {
       AppLogger.e('Server returned HTTP 403.', tag: 'HTML_VIEWER_AUTH');
 
-      await _showServerMessage('You do not have permission to view this page.');
+      await _showServerMessage(tr('You do not have permission to view this page.'));
 
       return;
     }
@@ -468,7 +469,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
        * Do NOT attempt to render that Laravel error page inside
        * the WebView.
        */
-      await _showServerMessage('The requested page could not be found.');
+      await _showServerMessage(tr('The requested page could not be found.'));
 
       return;
     }
@@ -865,7 +866,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
           child: _showMessage
             ? _buildServerMessage(
                 colorScheme,
-                _serverMessage ?? 'No content is available at the moment.',
+                _serverMessage ?? tr('No content is available at the moment.'),
               )
             : controller == null
             ? Center(
@@ -928,7 +929,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
             const SizedBox(height: 20),
 
             Text(
-              isNotFound ? 'Page not found' : 'Nothing to show',
+              isNotFound ? tr('Page not found') : tr('Nothing to show'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
@@ -954,7 +955,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
             FilledButton.icon(
               onPressed: _retry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
+              label: Text(tr('Try again')),
             ),
           ],
         ),
@@ -991,7 +992,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
           const SizedBox(height: 18),
 
           Text(
-            'Unable to open this page',
+            tr('Unable to open this page'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 18,
@@ -1003,8 +1004,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
           const SizedBox(height: 8),
 
           Text(
-            'The page could not be loaded. '
-            'Please check your connection and try again.',
+            tr('The page could not be loaded. Please check your connection and try again.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: colorScheme.onSurfaceVariant, height: 1.4),
           ),
@@ -1014,7 +1014,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
           FilledButton.icon(
             onPressed: _retry,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
+            label: Text(tr('Try again')),
           ),
         ],
       ),

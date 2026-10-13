@@ -21,6 +21,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../l10n/l10n.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 const _silver = Color(0xFF9AA3B5);
@@ -350,8 +351,7 @@ class _MatchScreenState extends State<MatchScreen> {
       }
       if (b.timeMs < a.timeMs) {
         problems.add(
-          'faster time below slower: #${a.rank} ${a.timeMs}ms, '
-          '#${b.rank} ${b.timeMs}ms',
+          'faster time below slower: #${a.rank} ${a.timeMs}ms, #${b.rank} ${b.timeMs}ms',
         );
       }
     }
@@ -402,7 +402,7 @@ class _MatchScreenState extends State<MatchScreen> {
       AppLogger.e('Challenge share failed: $e', tag: _tag);
       await Clipboard.setData(ClipboardData(text: _challengeLink));
       if (!mounted) return;
-      AppToast.success(context, 'Challenge link copied');
+      AppToast.success(context, tr('Challenge link copied'));
     }
   }
 
@@ -411,7 +411,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final p = context.read<UserProvider>();
     final me = UserSummary(
       id: 0,
-      name: p.name.isEmpty ? 'You' : p.name,
+      name: p.name.isEmpty ? tr('You') : p.name,
       photo: p.photo.isEmpty ? null : p.photo,
     );
 
@@ -453,12 +453,12 @@ class _MatchScreenState extends State<MatchScreen> {
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: const OneTimeHint(
+        title: OneTimeHint(
           id: 'game_match',
           message:
-              'Tap a term, then tap its matching definition. Clear the board as fast as you can!',
+              tr('Tap a term, then tap its matching definition. Clear the board as fast as you can!'),
           child: Text(
-            'Match',
+            tr('Match'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
@@ -490,7 +490,7 @@ class _MatchScreenState extends State<MatchScreen> {
           child: Row(
             children: [
               Text(
-                '$done / $pairs matched',
+                trf('{0} / {1} matched', [done, pairs]),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontWeight: FontWeight.w800,
@@ -521,7 +521,7 @@ class _MatchScreenState extends State<MatchScreen> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Tap a term, then its definition',
+              tr('Tap a term, then its definition'),
               style: TextStyle(
                 color: subtextOf(theme),
                 fontSize: 13,
@@ -592,7 +592,7 @@ class _MatchScreenState extends State<MatchScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        _newBest ? 'New best time! 🔥' : 'All matched!',
+                        _newBest ? tr('New best time! 🔥') : tr('All matched!'),
                         style: TextStyle(
                           color: scheme.onSurface,
                           fontSize: 24,
@@ -607,7 +607,7 @@ class _MatchScreenState extends State<MatchScreen> {
                               icon: Icons.timer_outlined,
                               color: scheme.primary,
                               value: _fmt(_lastMs),
-                              label: 'Your time',
+                              label: tr('Your time'),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -617,8 +617,8 @@ class _MatchScreenState extends State<MatchScreen> {
                               color: starGold,
                               value: _myRank == null ? '—' : '#$_myRank',
                               label: _players > 0
-                                  ? 'of $_players players'
-                                  : 'Your rank',
+                                  ? trf('of {0} players', [_players])
+                                  : tr('Your rank'),
                             ),
                           ),
                         ],
@@ -626,7 +626,7 @@ class _MatchScreenState extends State<MatchScreen> {
                       if (_bestMs != null && _bestMs != _lastMs) ...[
                         const SizedBox(height: 10),
                         Text(
-                          'Your best: ${_fmt(_bestMs!)}',
+                          trf('Your best: {0}', [_fmt(_bestMs!)]),
                           style: TextStyle(
                             color: subtext,
                             fontWeight: FontWeight.w700,
@@ -637,7 +637,7 @@ class _MatchScreenState extends State<MatchScreen> {
                       Row(
                         children: [
                           Text(
-                            'Leaderboard',
+                            tr('Leaderboard'),
                             style: TextStyle(
                               color: scheme.onSurface,
                               fontSize: 18,
@@ -667,12 +667,12 @@ class _MatchScreenState extends State<MatchScreen> {
                     child: Column(
                       children: [
                         Text(
-                          "Couldn't load the leaderboard",
+                          tr("Couldn't load the leaderboard"),
                           style: TextStyle(color: subtext),
                         ),
                         TextButton(
                           onPressed: _submitScore,
-                          child: const Text('Try again'),
+                          child: Text(tr('Try again')),
                         ),
                       ],
                     ),
@@ -804,7 +804,7 @@ class _ChallengeDialog extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Text(
-              'Nice one, ${me.name.split(' ').first}!',
+              trf('Nice one, {0}!', [me.name.split(' ').first]),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: scheme.onSurface,
@@ -814,8 +814,7 @@ class _ChallengeDialog extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'You matched everything in $time.\n'
-              'Challenge a friend to beat your time!',
+              trf('You matched everything in {0}.\nChallenge a friend to beat your time!', [time]),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: subtextOf(theme),
@@ -835,8 +834,8 @@ class _ChallengeDialog extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.bolt_rounded),
-                label: const Text(
-                  'Challenge a friend',
+                label: Text(
+                  tr('Challenge a friend'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -845,7 +844,7 @@ class _ChallengeDialog extends StatelessWidget {
             TextButton(
               onPressed: onSkip,
               child: Text(
-                'Not now',
+                tr('Not now'),
                 style: TextStyle(
                   color: subtextOf(theme),
                   fontWeight: FontWeight.w700,
@@ -911,7 +910,7 @@ class _ScoreRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: NameWithTick(
-              me ? 'You' : score.user.name,
+              me ? tr('You') : score.user.name,
               isPremium: score.user.isPremium,
               style: TextStyle(
                 color: me ? scheme.primary : scheme.onSurface,
@@ -1021,7 +1020,7 @@ class _MatchTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    tile.isTerm ? 'TERM' : 'DEF',
+                    tile.isTerm ? tr('TERM') : tr('DEF'),
                     style: TextStyle(
                       color:
                           activeColor ??
@@ -1112,8 +1111,8 @@ class _BottomButtons extends StatelessWidget {
                 onPressed: onChallenge,
                 style: OutlinedButton.styleFrom(shape: shape),
                 icon: const Icon(Icons.bolt_rounded),
-                label: const Text(
-                  'Challenge',
+                label: Text(
+                  tr('Challenge'),
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -1127,8 +1126,8 @@ class _BottomButtons extends StatelessWidget {
                 onPressed: onPlayAgain,
                 style: FilledButton.styleFrom(shape: shape),
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text(
-                  'Play again',
+                label: Text(
+                  tr('Play again'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ),

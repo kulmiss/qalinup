@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'appearance_bottom_sheet.dart';
+import '../l10n/l10n.dart';
 
 class MoreOptionsBottomSheet extends StatelessWidget {
   final ThemeMode currentThemeMode;
@@ -67,11 +68,11 @@ class MoreOptionsBottomSheet extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
               ),
-              title: const Text(
-                'Appearance',
+              title: Text(
+                tr('Appearance'),
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text('Light, Dark or System'),
+              subtitle: Text(tr('Light, Dark or System')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () {
                 Navigator.pop(context);

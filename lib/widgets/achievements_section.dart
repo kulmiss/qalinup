@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
+import '../l10n/l10n.dart';
 import '../models/achievement.dart';
 import '../services/api_service.dart';
 import 'custom_app_bar.dart';
@@ -191,7 +192,7 @@ class _Category {
   ];
 
   static _Category of(String metric) =>
-      _map[metric] ?? const _Category('Other', Color(0xFF586380));
+      _map[metric] ?? _Category(tr('Other'), Color(0xFF586380));
 }
 
 Future<List<Achievement>> _fetchAchievements() async {
@@ -267,7 +268,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
     final header = Row(
       children: [
         Text(
-          'Achievements',
+          tr('Achievements'),
           style: TextStyle(
             color: _Q.text(context),
             fontSize: 20,
@@ -279,8 +280,8 @@ class _AchievementsSectionState extends State<AchievementsSection> {
           TextButton(
             onPressed: _openAll,
             style: TextButton.styleFrom(foregroundColor: _Q.indigo),
-            child: const Text(
-              'View all',
+            child: Text(
+              tr('View all'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
@@ -317,7 +318,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    "Achievements didn't load. Tap to retry.",
+                    tr("Achievements didn't load. Tap to retry."),
                     style: TextStyle(
                       color: _Q.text(context),
                       fontWeight: FontWeight.w700,
@@ -369,7 +370,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Study a set or share a post to earn your first badge.',
+              tr('Study a set or share a post to earn your first badge.'),
               style: TextStyle(
                 color: _Q.sub(context),
                 fontWeight: FontWeight.w600,
@@ -408,7 +409,7 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '$done of $total badges',
+                  trf('{0} of {1} badges', [done, total]),
                   style: TextStyle(
                     color: _Q.text(context),
                     fontSize: 16,
@@ -472,8 +473,8 @@ class _MedalTile extends StatelessWidget {
                         color: _Q.yellow,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        'New',
+                      child: Text(
+                        tr('New'),
                         style: TextStyle(
                           color: Color(0xFF282E3E),
                           fontSize: 11,
@@ -634,7 +635,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: const Text('Achievements'),
+        title: Text(tr('Achievements')),
       ),
       body: SafeArea(
         top: false,
@@ -646,7 +647,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                   onPressed: _load,
                   style: TextButton.styleFrom(foregroundColor: _Q.indigo),
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Try again'),
+                  label: Text(tr('Try again')),
                 ),
               )
             : RefreshIndicator(
@@ -665,7 +666,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '$unlocked of ${_items.length} earned',
+                                  trf('{0} of {1} earned', [unlocked, _items.length]),
                                   style: TextStyle(
                                     color: _Q.text(context),
                                     fontSize: 20,
@@ -674,7 +675,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Tap a badge to see how to earn it',
+                                  tr('Tap a badge to see how to earn it'),
                                   style: TextStyle(color: _Q.sub(context)),
                                 ),
                               ],
@@ -685,7 +686,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                     ),
                     const SizedBox(height: 18),
                     _FilterTabs(
-                      labels: _filters,
+                      labels: [for (final f in _filters) tr(f)],
                       selected: _filter,
                       onChanged: (i) => setState(() => _filter = i),
                     ),
@@ -695,8 +696,8 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                         child: Center(
                           child: Text(
                             _filter == 1
-                                ? 'No badges yet. Study a set to earn one.'
-                                : 'Every badge is unlocked.',
+                                ? tr('No badges yet. Study a set to earn one.')
+                                : tr('Every badge is unlocked.'),
                             style: TextStyle(
                               color: _Q.sub(context),
                               fontWeight: FontWeight.w700,
@@ -834,7 +835,7 @@ class _CategorySection extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    category.name,
+                    tr(category.name),
                     style: TextStyle(
                       color: _Q.text(context),
                       fontSize: 17,
@@ -907,7 +908,7 @@ class _GridTile extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            a.unlocked ? 'Earned' : a.progressLabel,
+            a.unlocked ? tr('Earned') : a.progressLabel,
             style: TextStyle(
               color: a.unlocked ? _Category.of(a.metric).color : sub,
               fontSize: 12.5,
@@ -1184,7 +1185,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  cat.name,
+                  tr(cat.name),
                   style: TextStyle(
                     color: cat.color,
                     fontSize: 12.5,
@@ -1220,7 +1221,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Earned ${PostCard.ago(a.unlockedAt)}',
+                      trf('Earned {0}', [PostCard.ago(a.unlockedAt)]),
                       style: TextStyle(
                         color: text,
                         fontWeight: FontWeight.w800,
@@ -1232,7 +1233,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                 Row(
                   children: [
                     Text(
-                      'Progress',
+                      tr('Progress'),
                       style: TextStyle(color: sub, fontWeight: FontWeight.w700),
                     ),
                     const Spacer(),
@@ -1256,9 +1257,9 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                   color: _Q.indigo,
                   edge: _Q.indigoDark,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: const Center(
+                  child: Center(
                     child: Text(
-                      'Got it',
+                      tr('Got it'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,

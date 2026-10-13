@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../Utils/app_toast.dart';
+import '../../l10n/l10n.dart';
 import '../../services/api_service.dart';
 import '../../services/diagnostics_service.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -51,8 +52,8 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
   Future<void> _send() async {
     final note = _note.text.trim();
     if (note.length < 5) {
-      AppToast.info(context, 'Tell us what happened',
-          description: 'A short description helps us fix it.');
+      AppToast.info(context, tr('Tell us what happened'),
+          description: tr('A short description helps us fix it.'));
       return;
     }
     if (_report == null) return;
@@ -66,13 +67,13 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
 
       if (!mounted) return;
       Navigator.pop(context);
-      AppToast.success(context, 'Report sent',
-          description: "Thanks! We'll look into it.");
+      AppToast.success(context, tr('Report sent'),
+          description: tr("Thanks! We'll look into it."));
     } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
-      AppToast.info(context, "Couldn't send",
-          description: 'Check your connection and try again.');
+      AppToast.info(context, tr("Couldn't send"),
+          description: tr('Check your connection and try again.'));
     }
   }
 
@@ -80,7 +81,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     final text = await DiagnosticsService.asText();
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    AppToast.info(context, 'Diagnostics copied');
+    AppToast.info(context, tr('Diagnostics copied'));
   }
 
   @override
@@ -99,7 +100,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       appBar: CustomAppBar(
         customHeight: 70,
         showBackButton: true,
-        title: const Text('Report a problem'),
+        title: Text(tr('Report a problem')),
         trailing: const [],
       ),
       body: SafeArea(
@@ -107,7 +108,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(
-              'What went wrong?',
+              tr('What went wrong?'),
               style: TextStyle(
                 color: text,
                 fontSize: 20,
@@ -130,7 +131,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
               maxLength: 1000,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'For example: the app froze when I opened a set...',
+                hintText: tr('For example: the app froze when I opened a set...'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -158,7 +159,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                     leading: const Icon(Icons.info_outline_rounded,
                         color: _accent),
                     title: Text(
-                      'Technical details',
+                      tr('Technical details'),
                       style: TextStyle(
                         color: text,
                         fontWeight: FontWeight.w700,
@@ -166,7 +167,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      'Phone, app version, settings and recent logs',
+                      tr('Phone, app version, settings and recent logs'),
                       style: TextStyle(
                         color: text.withValues(alpha: 0.55),
                         fontSize: 12,
@@ -235,7 +236,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                 )
                     : const Icon(Icons.send_rounded),
                 label: Text(
-                  _sending ? 'Sending...' : 'Send report',
+                  _sending ? tr('Sending...') : tr('Send report'),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -250,7 +251,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
               TextButton.icon(
                 onPressed: _loading ? null : _copy,
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Copy diagnostics (debug)'),
+                label: Text(tr('Copy diagnostics (debug)')),
               ),
             ],
           ],

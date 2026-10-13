@@ -15,6 +15,7 @@ import 'package:ilays_flutter/widgets/plus_tick.dart';
 import 'package:ilays_flutter/widgets/avatar_picker_sheet.dart';
 import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/l10n.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -25,7 +26,7 @@ class ProfileScreen extends StatelessWidget {
     final link = user.id > 0
         ? '${Constants.baseUrl}/u/${user.id}'
         : Constants.baseUrl;
-    final text = 'Study with me on ${Constants.appNameStill}! Check out my flashcard sets:\n$link';
+    final text = trf('Study with me on {0}! Check out my flashcard sets:\n{1}', [Constants.appNameStill, link]);
 
     // iPad needs to know where the share popover should point.
     final box = buttonContext.findRenderObject() as RenderBox?;
@@ -45,16 +46,16 @@ class ProfileScreen extends StatelessWidget {
       // Fallback: copy the link.
       await Clipboard.setData(ClipboardData(text: link));
       if (buttonContext.mounted) {
-        AppToast.info(buttonContext, 'Link copied');
+        AppToast.info(buttonContext, tr('Link copied'));
       }
     }
   }
 
   /// "Your sets & posts", or just one of them if the other is turned off.
   static String _contentLabel() {
-    if (!ConfigService.postsEnabled) return 'Your flashcard sets';
-    if (!ConfigService.setsEnabled) return 'Your posts';
-    return 'Your sets & posts';
+    if (!ConfigService.postsEnabled) return tr('Your flashcard sets');
+    if (!ConfigService.setsEnabled) return tr('Your posts');
+    return tr('Your sets & posts');
   }
 
   Future<void> _openNotifications(BuildContext context) async {
@@ -120,7 +121,7 @@ class ProfileScreen extends StatelessWidget {
       appBar: CustomAppBar(
         customHeight: 70.0,
         showBackButton: true,
-        title: const Text('Profile'),
+        title: Text(tr('Profile')),
         trailing: [
           isPremium ? const PlusBadge() : const FreeTrialButton(),
           const SizedBox(width: 6),
@@ -129,7 +130,7 @@ class ProfileScreen extends StatelessWidget {
             builder: (btnCtx) => AppBarCircularButton(
               icon: Icons.ios_share_rounded,
               iconSize: 20,
-              tooltip: 'Share profile',
+              tooltip: tr('Share profile'),
               onPressed: () => _shareProfile(btnCtx),
             ),
           ),
@@ -209,7 +210,7 @@ class ProfileScreen extends StatelessWidget {
               // 4. Very Big Vertical Action Buttons
               _ProfileActionButton(
                 icon: Icons.settings_outlined,
-                label: 'Your Settings',
+                label: tr('Your Settings'),
                 onTap: () {
                   AppRoutes.openSettings(context);
                 },
@@ -223,7 +224,7 @@ class ProfileScreen extends StatelessWidget {
                   icon: unread > 0
                       ? Icons.notifications_active_outlined
                       : Icons.notifications_outlined,
-                  label: 'Notifications',
+                  label: tr('Notifications'),
                   badge: unread,
                   onTap: () => _openNotifications(context),
                 ),

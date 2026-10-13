@@ -21,6 +21,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/topic_picker.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/app_errors.dart';
+import '../../l10n/l10n.dart';
 
 /// Returned via Navigator.pop when a set was deleted from the editor.
 class SetDeleted {
@@ -213,7 +214,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     } catch (e) {
       AppLogger.e('Loading cards for set $id failed: $e', tag: _tag);
       if (!mounted) return;
-      AppToast.error(context, "Couldn't load the cards", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't load the cards"), description: AppErrors.friendly(e));
       Navigator.pop(context);
     }
   }
@@ -350,9 +351,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _isEdit ? 'Unsaved changes restored' : 'Unsaved set restored',
+            _isEdit ? tr('Unsaved changes restored') : tr('Unsaved set restored'),
           ),
-          action: SnackBarAction(label: 'Discard', onPressed: _discardDraft),
+          action: SnackBarAction(label: tr('Discard'), onPressed: _discardDraft),
         ),
       );
     } catch (e) {
@@ -402,19 +403,19 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear everything?'),
-        content: const Text(
-          'The title, description, topics and all cards will be cleared.',
+        title: Text(tr('Clear everything?')),
+        content: Text(
+          tr('The title, description, topics and all cards will be cleared.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
-            child: const Text('Clear'),
+            child: Text(tr('Clear')),
           ),
         ],
       ),
@@ -448,7 +449,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
   void _removeCard(int index) {
     if (_cards.length <= 2) {
-      AppToast.warning(context, 'A set needs at least 2 flashcards');
+      AppToast.warning(context, tr('A set needs at least 2 flashcards'));
       return;
     }
 
@@ -485,12 +486,12 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: Text(tr('Choose from gallery')),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: Text(tr('Take a photo')),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             if (card.hasImage)
@@ -499,8 +500,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                   Icons.delete_outline,
                   color: Colors.redAccent,
                 ),
-                title: const Text(
-                  'Remove image',
+                title: Text(
+                  tr('Remove image'),
                   style: TextStyle(color: Colors.redAccent),
                 ),
                 onTap: () {
@@ -557,7 +558,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         card.localImage = null;
         card.uploading = false;
       });
-      AppToast.error(context, "Couldn't upload the image", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't upload the image"), description: AppErrors.friendly(e));
     }
   }
 
@@ -589,7 +590,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   Future<void> _saveSet() async {
     if (_loadingCards) return;
     if (_uploading) {
-      AppToast.warning(context, 'Images are still uploading', description: 'Wait a moment, then save again.');
+      AppToast.warning(context, tr('Images are still uploading'), description: tr('Wait a moment, then save again.'));
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -607,7 +608,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }).toList();
 
     if (flashcards.length < 2) {
-      AppToast.warning(context, 'A set needs at least 2 flashcards');
+      AppToast.warning(context, tr('A set needs at least 2 flashcards'));
       return;
     }
 
@@ -660,7 +661,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       if (!mounted) return;
       Navigator.pop(context); // close loading
 
-      AppToast.success(context, _isEdit ? 'Set updated' : 'Set created', description: saved.title);
+      AppToast.success(context, _isEdit ? tr('Set updated') : tr('Set created'), description: saved.title);
 
       Navigator.pop(context, saved); // go back with the saved set
     } on ApiException catch (e) {
@@ -668,13 +669,13 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       if (!mounted) return;
       Navigator.pop(context); // close loading
 
-      AppToast.error(context, "Couldn't save the set", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't save the set"), description: AppErrors.friendly(e));
     } catch (e) {
       AppLogger.e('Save set failed: $e', tag: _tag);
       if (!mounted) return;
       Navigator.pop(context);
 
-      AppToast.error(context, "Couldn't save the set", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't save the set"), description: AppErrors.friendly(e));
     }
   }
 
@@ -706,16 +707,16 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(_isEdit ? 'Delete Set?' : 'Discard Set?'),
+        title: Text(_isEdit ? tr('Delete Set?') : tr('Discard Set?')),
         content: Text(
           _isEdit
-              ? 'This set and all its flashcards will be deleted. This can\'t be undone.'
-              : 'Are you sure you want to discard this set? All progress will be lost.',
+              ? tr('This set and all its flashcards will be deleted. This can\'t be undone.')
+              : tr('Are you sure you want to discard this set? All progress will be lost.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () {
@@ -729,7 +730,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               }
             },
             style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -757,7 +758,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       AppLogger.e('Delete set $id failed: $e', tag: _tag);
       if (!mounted) return;
       Navigator.pop(context); // close loading
-      AppToast.error(context, "Couldn't delete", description: AppErrors.friendly(e));
+      AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
 
@@ -776,26 +777,26 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       appBar: CustomAppBar(
         backgroundColor: bg,
         showBackButton: true,
-        title: Text(_isEdit ? 'Edit Study Set' : 'Create Set'),
+        title: Text(_isEdit ? tr('Edit Study Set') : tr('Create Set')),
         trailing: [
           // Nothing to clear on an empty form.
           if (!_shownBlank)
             AppBarCircularButton(
               icon: Icons.cleaning_services_outlined,
               iconSize: 20,
-              tooltip: 'Clear',
+              tooltip: tr('Clear'),
               onPressed: _loadingCards ? null : _confirmClear,
             ),
           AppBarCircularButton(
             icon: Icons.settings_outlined,
             iconSize: 20,
-            tooltip: 'Set Options',
+            tooltip: tr('Set Options'),
             onPressed: _loadingCards ? null : _openSetOptionsDialog,
           ),
           AppBarCircularButton(
             icon: Icons.check_rounded,
             iconSize: 22,
-            tooltip: 'Save Set',
+            tooltip: tr('Save Set'),
             // Save stands out in the brand colour.
             color: scheme.primary,
             dim: 0.12,
@@ -836,14 +837,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                           children: [
                             TextFormField(
                               controller: _titleController,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 labelText:
-                                    'Title (e.g., Chapter 1: Vocabulary)',
+                                    tr('Title (e.g., Chapter 1: Vocabulary)'),
                                 border: OutlineInputBorder(),
                               ),
                               validator: (value) =>
                                   value == null || value.isEmpty
-                                  ? 'Please enter a title'
+                                  ? tr('Please enter a title')
                                   : null,
                             ),
                             const SizedBox(height: 12),
@@ -852,7 +853,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                 onPressed: () =>
                                     setState(() => _showDescription = true),
                                 icon: const Icon(Icons.add_rounded, size: 18),
-                                label: const Text('Add description'),
+                                label: Text(tr('Add description')),
                                 style: TextButton.styleFrom(
                                   foregroundColor: accent,
                                   padding: EdgeInsets.zero,
@@ -864,14 +865,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                               TextFormField(
                                 controller: _descriptionController,
                                 decoration: InputDecoration(
-                                  labelText: 'Description (optional)',
+                                  labelText: tr('Description (optional)'),
                                   border: const OutlineInputBorder(),
                                   suffixIcon: IconButton(
                                     icon: const Icon(
                                       Icons.close_rounded,
                                       size: 18,
                                     ),
-                                    tooltip: 'Remove description',
+                                    tooltip: tr('Remove description'),
                                     onPressed: () {
                                       setState(() {
                                         _descriptionController.clear();
@@ -906,7 +907,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                     color: scheme.primary,
                                   ),
                                   label: Text(
-                                    _topics.isEmpty ? 'Add topics' : 'Edit',
+                                    _topics.isEmpty ? tr('Add topics') : tr('Edit'),
                                   ),
                                   labelStyle: TextStyle(
                                     color: scheme.onSurface,
@@ -934,7 +935,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
                     sliver: SliverToBoxAdapter(
                       child: Text(
-                        'Flashcards',
+                        tr('Flashcards'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -964,7 +965,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                   backgroundColor: Colors.redAccent,
                                   foregroundColor: Colors.white,
                                   icon: Icons.delete_rounded,
-                                  label: 'Delete',
+                                  label: tr('Delete'),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ],
@@ -986,7 +987,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          'Card ${index + 1}',
+                                          trf('Card {0}', [index + 1]),
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: theme.hintColor,
@@ -1004,8 +1005,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                 color: scheme.primary,
                                               ),
                                               tooltip: cardItem.hasImage
-                                                  ? 'Change image'
-                                                  : 'Add image',
+                                                  ? tr('Change image')
+                                                  : tr('Add image'),
                                               onPressed: cardItem.uploading
                                                   ? null
                                                   : () => _pickImage(cardItem),
@@ -1013,7 +1014,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                   VisualDensity.compact,
                                             ),
                                             IconButton(
-  tooltip: 'Delete card',
+  tooltip: tr('Delete card'),
                                               icon: const Icon(
                                                 Icons.delete_outline,
                                                 color: Colors.redAccent,
@@ -1030,23 +1031,23 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                     const SizedBox(height: 8),
                                     TextFormField(
                                       controller: cardItem.termController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Term',
+                                      decoration: InputDecoration(
+                                        labelText: tr('Term'),
                                         border: OutlineInputBorder(),
                                       ),
                                       validator: (v) => v == null || v.isEmpty
-                                          ? 'Required'
+                                          ? tr('Required')
                                           : null,
                                     ),
                                     const SizedBox(height: 12),
                                     TextFormField(
                                       controller: cardItem.definitionController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Definition',
+                                      decoration: InputDecoration(
+                                        labelText: tr('Definition'),
                                         border: OutlineInputBorder(),
                                       ),
                                       validator: (v) => v == null || v.isEmpty
-                                          ? 'Required'
+                                          ? tr('Required')
                                           : null,
                                     ),
                                     if (cardItem.hasImage) ...[
@@ -1080,7 +1081,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               backgroundColor: scheme.primary,
               foregroundColor: scheme.onPrimary,
               elevation: 4,
-              tooltip: 'Add Card',
+              tooltip: tr('Add Card'),
               child: const Icon(Icons.add_rounded, size: 28),
             ),
     );

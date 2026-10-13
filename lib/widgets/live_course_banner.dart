@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../Utils/constants.dart';
+import '../l10n/l10n.dart';
 
 
 class LiveCourseBanner extends StatelessWidget {
@@ -51,7 +52,7 @@ class LiveCourseBanner extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Play ${Constants.appNameStill} live or blast',
+                        trf('Play {0} live or blast', [Constants.appNameStill]),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -60,7 +61,7 @@ class LiveCourseBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Join now and boost your learning journey!',
+                        tr('Join now and boost your learning journey!'),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 12.5,

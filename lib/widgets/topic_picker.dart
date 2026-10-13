@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/topic.dart';
 import '../services/topic_service.dart';
+import '../l10n/l10n.dart';
 
 /// Bottom sheet to choose up to [max] topics: pick popular ones, search,
 /// or create a new one by typing it. Returns the selection, or null.
@@ -133,7 +134,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Topics',
+                        tr('Topics'),
                         style: TextStyle(
                           color: scheme.onSurface,
                           fontSize: 20,
@@ -152,7 +153,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Add topics so people interested in them find your post.',
+                  tr('Add topics so people interested in them find your post.'),
                   style: TextStyle(color: subtext),
                 ),
                 const SizedBox(height: 12),
@@ -184,8 +185,8 @@ class _TopicPickerState extends State<_TopicPicker> {
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
                     hintText: _full
-                        ? 'Limit reached — remove one to add another'
-                        : 'Search or create a topic',
+                        ? tr('Limit reached — remove one to add another')
+                        : tr('Search or create a topic'),
                     prefixIcon: const Icon(Icons.tag_rounded),
                     counterText: '',
                     enabled: !_full,
@@ -194,7 +195,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                 const SizedBox(height: 12),
 
                 Text(
-                  _query.isEmpty ? 'Popular topics' : 'Results',
+                  _query.isEmpty ? tr('Popular topics') : tr('Results'),
                   style: TextStyle(
                     color: subtext,
                     fontWeight: FontWeight.w700,
@@ -220,7 +221,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                                     color: scheme.primary,
                                   ),
                                   label: Text(
-                                    'Create ${Topic.draft(newName).hashtag}',
+                                    trf('Create {0}', [Topic.draft(newName).hashtag]),
                                   ),
                                   labelStyle: TextStyle(
                                     color: scheme.primary,
@@ -240,8 +241,8 @@ class _TopicPickerState extends State<_TopicPicker> {
                               if (results.isEmpty && !canCreate)
                                 Text(
                                   _query.isEmpty
-                                      ? 'No topics yet — type one to create it.'
-                                      : 'Use letters and numbers only (2–${TopicService.maxLength}).',
+                                      ? tr('No topics yet — type one to create it.')
+                                      : trf('Use letters and numbers only (2–{0}).', [TopicService.maxLength]),
                                   style: TextStyle(color: subtext),
                                 ),
                             ],
@@ -257,8 +258,8 @@ class _TopicPickerState extends State<_TopicPicker> {
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: const Text(
-                      'Done',
+                    child: Text(
+                      tr('Done'),
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -332,7 +333,7 @@ class TopicChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  t == null ? 'All' : '${t.hashtag}$count',
+                  t == null ? tr('All') : '${t.hashtag}$count',
                   style: TextStyle(
                     color: fg,
                     fontWeight: FontWeight.w700,

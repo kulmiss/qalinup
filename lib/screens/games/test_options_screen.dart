@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../l10n/l10n.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 
@@ -110,11 +111,11 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
         leading: AppBarCircularButton(
           icon: Icons.close_rounded,
           iconSize: 20,
-          tooltip: 'Close',
+          tooltip: tr('Close'),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Test options',
+        title: Text(
+          tr('Test options'),
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
@@ -127,7 +128,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   Text(
-                    'Set up your test',
+                    tr('Set up your test'),
                     style: TextStyle(
                       color: scheme.onSurface,
                       fontSize: 28,
@@ -137,13 +138,13 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Choose how many questions and which kinds.',
+                    tr('Choose how many questions and which kinds.'),
                     style: TextStyle(color: subtext, fontSize: 15),
                   ),
                   const SizedBox(height: 28),
 
                   // ---- Number of questions ----
-                  _SectionLabel('Questions', subtext),
+                  _SectionLabel(tr('Questions'), subtext),
                   _Panel(
                     child: Column(
                       children: [
@@ -156,7 +157,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Number of questions',
+                                      tr('Number of questions'),
                                       style: TextStyle(
                                         color: scheme.onSurface,
                                         fontSize: 16,
@@ -165,8 +166,8 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                     ),
                                     Text(
                                       _capped
-                                          ? 'max $_max per test'
-                                          : 'max $_max',
+                                          ? trf('max {0} per test', [_max])
+                                          : trf('max {0}', [_max]),
                                       style: TextStyle(
                                         color: subtext,
                                         fontSize: 13,
@@ -176,7 +177,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                 ),
                               ),
                               IconButton.filledTonal(
-  tooltip: 'Fewer questions',
+  tooltip: tr('Fewer questions'),
                                 onPressed: _count > 1
                                     ? () => _setCount(_count - 1)
                                     : null,
@@ -201,7 +202,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                 ),
                               ),
                               IconButton.filledTonal(
-  tooltip: 'More questions',
+  tooltip: tr('More questions'),
                                 onPressed: _count < _max
                                     ? () => _setCount(_count + 1)
                                     : null,
@@ -220,7 +221,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                   const SizedBox(width: 8),
                                 Expanded(
                                   child: _CountChip(
-                                    label: n == _max && !_capped ? 'All' : '$n',
+                                    label: n == _max && !_capped ? tr('All') : '$n',
                                     selected: _count == n,
                                     onTap: () => _setCount(n),
                                   ),
@@ -235,7 +236,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                   const SizedBox(height: 28),
 
                   // ---- Question types ----
-                  _SectionLabel('Question types', subtext),
+                  _SectionLabel(tr('Question types'), subtext),
                   _Panel(
                     child: Column(
                       children: [
@@ -258,7 +259,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                   AnimatedSize(
                     duration: const Duration(milliseconds: 200),
                     child: _types.isEmpty
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.only(top: 10, left: 4),
                             child: Row(
                               children: [
@@ -269,7 +270,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                 ),
                                 SizedBox(width: 6),
                                 Text(
-                                  'Turn on at least one question type',
+                                  tr('Turn on at least one question type'),
                                   style: TextStyle(
                                     color: _wrongRed,
                                     fontSize: 13,
@@ -299,7 +300,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                     ),
                   ),
                   child: Text(
-                    'Start test · ${_count == 1 ? '1 question' : '$_count questions'}',
+                    trf('Start test · {0}', [_count == 1 ? '1 question' : '$_count questions']),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -446,7 +447,7 @@ class _TypeSwitch extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    type.label,
+                    tr(type.label),
                     style: TextStyle(
                       color: scheme.onSurface,
                       fontSize: 16,
@@ -454,7 +455,7 @@ class _TypeSwitch extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    type.subtitle,
+                    tr(type.subtitle),
                     style: TextStyle(color: subtextOf(theme), fontSize: 13),
                   ),
                 ],
