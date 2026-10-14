@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppOpenController;
 use App\Http\Controllers\EmailUnsubscribeController;
 use App\Http\Controllers\PostShareController;
 use App\Http\Controllers\SetShareController;
@@ -51,3 +52,8 @@ Route::match(['get', 'post'], '/email/unsubscribe/{user}', EmailUnsubscribeContr
     ->whereNumber('user')
     ->middleware(['signed', 'throttle:30,1'])
     ->name('email.unsubscribe');
+
+// Button in emails: opens the app (Android App Link), else Google Play.
+Route::get('/open/{target?}', AppOpenController::class)
+    ->where('target', '[a-z]+')
+    ->name('app.open');

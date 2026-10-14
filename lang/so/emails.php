@@ -69,4 +69,11 @@ return [
         'title' => 'Waad ka baxday',
         'body'  => 'Mar dambe email-ada xasuusinta ah kaama heli doontid :app. Weli waxaad heli doontaa email-ada muhiimka ah ee ku saabsan akoonkaaga iyo lacag-bixinta.',
     ],
+    // Bogga badhanka email-ka (/open), haddii app-ku iskiis u furmin.
+    'open' => [
+        'title'  => 'Fur :app',
+        'body'   => ':app ayaa furmaya… Haddii uusan furmin, riix badhanka hoose.',
+        'button' => 'Fur :app',
+        'store'  => 'Ka soo deji :app Google Play',
+    ],
 ];

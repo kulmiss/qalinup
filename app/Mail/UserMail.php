@@ -45,6 +45,24 @@ abstract class UserMail extends Mailable
         return __("emails.{$this->key()}.intro", $this->replace());
     }
 
+    /** Where the button opens in the app: '' = home, 'plus' = Plus. */
+    protected function target(): string
+    {
+        return '';
+    }
+
+    /**
+     * Button link: https://…/open[/target]. With the app installed Android
+     * opens it straight in the app; otherwise the /open page sends the
+     * user to the app or to Google Play.
+     */
+    protected function buttonUrl(): string
+    {
+        $path = '/open' . ($this->target() !== '' ? '/' . $this->target() : '');
+
+        return rtrim((string) config('app.url'), '/') . $path . '?lang=' . app()->getLocale();
+    }
+
     /** Small grey line under the button, e.g. a receipt. */
     protected function note(): ?string
     {
@@ -70,7 +88,7 @@ abstract class UserMail extends Mailable
                 'intro'       => $this->intro(),
                 'points'      => (array) __("$k.points", [], app()->getLocale()),
                 'button'      => __("$k.button", $r),
-                'url'         => rtrim((string) config('app.url'), '/'),
+                'url'         => $this->buttonUrl(),
                 'note'        => $this->note(),
                 'outro'       => __("$k.outro", $r),
                 'thanks'      => __('emails.thanks', $r),

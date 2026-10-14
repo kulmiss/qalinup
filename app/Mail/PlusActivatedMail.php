@@ -28,6 +28,12 @@ class PlusActivatedMail extends UserMail
         ];
     }
 
+    /** Button opens the Plus membership in the app. */
+    protected function target(): string
+    {
+        return 'plus';
+    }
+
     protected function intro(): string
     {
         return $this->user->premium_until

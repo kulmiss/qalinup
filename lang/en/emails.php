@@ -69,4 +69,11 @@ return [
         'title' => 'You are unsubscribed',
         'body'  => "You won't get reminder emails from :app anymore. You'll still get important emails about your account and payments.",
     ],
+    // The page behind the email button (/open), if the app didn't open by itself.
+    'open' => [
+        'title'  => 'Open :app',
+        'body'   => "Opening :app… If it doesn't open, tap the button below.",
+        'button' => 'Open :app',
+        'store'  => 'Get :app on Google Play',
+    ],
 ];
