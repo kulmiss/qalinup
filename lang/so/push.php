@@ -10,13 +10,13 @@ return [
     'like_photo' => 'sawirkaaga',
 
     // Achievements
-    'achievement_one'  => '🏆 Abaalmarin cusub: :title',
-    'achievement_many' => '🏆 :title iyo :count kale ayaad heshay!',
+    'achievement_one'  => '🏆 Guul cusub: :title',
+    'achievement_many' => '🏆 :title iyo :count guul kale ayaad heshay!',
 
     // Leaderboards (someone passed you)
-    'match_title' => '⚡ :name ayaa kaaga dhaqsi badnaaday Match-ka!',
+    'match_title' => '⚡ :name ayaa waqtigaaga Isku aadi jabiyay!',
     'match_body'  => 'Waxay dhammeeyeen ":title" :time gudahood. Kaalintaada dib u qaado!',
-    'speed_title' => '⚡ :name ayaa dhibcahaaga Speed Round dhaafay!',
+    'speed_title' => '⚡ :name ayaa dhibcahaaga Tartanka Xawaaraha dhaafay!',
     'speed_body'  => ':score dhibcood ayay ka heleen ":title" (:length). Kaalintaada dib u qaado!',
     'minutes'     => ':n daqiiqo',
     'seconds'     => ':n ilbiriqsi',

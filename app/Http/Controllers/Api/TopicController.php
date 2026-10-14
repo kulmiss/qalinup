@@ -39,9 +39,16 @@ class TopicController extends Controller
                 $like = addcslashes($q, '%_\\');
                 $slug = Str::slug($q);
 
+                // Starter topics also match their Somali name ("bayo" → Biology).
+                $translated = $slug === '' ? [] : array_keys(array_filter(
+                    Topic::translations('so'),
+                    fn($name) => str_contains(Str::slug($name), $slug),
+                ));
+
                 $topics = Topic::active()
                     ->where(fn($w) => $w->where('name', 'like', "%{$like}%")
-                        ->when($slug !== '', fn($x) => $x->orWhere('slug', 'like', "{$slug}%")))
+                        ->when($slug !== '', fn($x) => $x->orWhere('slug', 'like', "{$slug}%"))
+                        ->when($translated, fn($x) => $x->orWhereIn('slug', $translated)))
                     ->withCount($countVisible)
                     ->orderByDesc('posts_count')
                     ->orderBy('name')

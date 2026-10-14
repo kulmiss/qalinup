@@ -29,8 +29,9 @@ class CheckMaintenanceMode
                 return response()->json([
                     'status'      => false,
                     'maintenance' => true,
-                    'title'       => $config['title'] ?? 'Under Maintenance',
-                    'message'     => $config['message'] ?? 'The app is currently under maintenance. Please try again later.',
+                    // "title_so" / "message_so" in the config are used for Somali users.
+                    'title'       => $this->text($config, 'title') ?? 'Under Maintenance',
+                    'message'     => $this->text($config, 'message') ?? 'The app is currently under maintenance. Please try again later.',
                     // Optional end time, e.g. "2026-10-11 15:00". The app
                     // counts down to it. Sent as ISO 8601 with offset.
                     'until'       => $this->until($config['until'] ?? null),
@@ -41,6 +42,14 @@ class CheckMaintenanceMode
         }
 
         return $next($request);
+    }
+
+    /** $config[$key] in the request's language ("{$key}_so" for Somali), else English. */
+    private function text(array $config, string $key): ?string
+    {
+        $local = $config[$key . '_' . app()->getLocale()] ?? null;
+
+        return filled($local) ? (string) $local : ($config[$key] ?? null);
     }
 
     private function until(mixed $value): ?string

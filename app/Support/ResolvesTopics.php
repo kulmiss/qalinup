@@ -33,10 +33,10 @@ trait ResolvesTopics
                 'topics.*' => ['string', 'min:2', "max:{$len}", 'regex:/^[\pL\pN ]+$/u'],
             ],
             [
-                'topics.max'     => "You can add up to {$max} topics.",
-                'topics.*.regex' => 'Topics can only use letters, numbers and spaces.',
-                'topics.*.min'   => 'Topics need at least 2 characters.',
-                'topics.*.max'   => "Topics can be at most {$len} characters.",
+                'topics.max'     => __('You can add up to :count topics.', ['count' => $max]),
+                'topics.*.regex' => __('Topics can only use letters, numbers and spaces.'),
+                'topics.*.min'   => __('Topics need at least 2 characters.'),
+                'topics.*.max'   => __('Topics can be at most :count characters.', ['count' => $len]),
             ],
         ];
     }
@@ -51,7 +51,8 @@ trait ResolvesTopics
 
         foreach ($names as $raw) {
             $name = preg_replace('/\s+/u', ' ', trim((string) $raw));
-            $slug = Str::slug($name);
+            // A Somali starter name ("Bayoloji") joins the English topic.
+            $slug = Topic::slugForTranslatedName($name) ?? Str::slug($name);
             if ($slug === '') {
                 continue;
             }
@@ -59,7 +60,7 @@ trait ResolvesTopics
             $topic = Topic::where('slug', $slug)->first();
 
             if ($topic && !$topic->is_active) {
-                return "#{$name} isn't allowed.";
+                return __('#:name isn\'t allowed.', ['name' => $name]);
             }
 
             $topic ??= Topic::firstOrCreate(

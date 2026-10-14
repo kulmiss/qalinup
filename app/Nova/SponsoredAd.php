@@ -36,8 +36,11 @@ class SponsoredAd extends Resource
             Text::make('Advertiser')->sortable()->rules('required', 'max:120'),
 
             Text::make('Title')->rules('required', 'max:120'),
+            Text::make('Title (Somali)', 'title_so')->rules('nullable', 'max:120')->hideFromIndex()
+                ->help('Shown to users with the app in Somali. Empty = English title.'),
 
             Textarea::make('Body')->rules('nullable', 'max:300')->alwaysShow(),
+            Textarea::make('Body (Somali)', 'body_so')->rules('nullable', 'max:300')->alwaysShow(),
 
             Image::make('Image')->disk('public')->path('ads/images')
                 ->prunable()
@@ -45,6 +48,8 @@ class SponsoredAd extends Resource
 
             Text::make('CTA label', 'cta_label')
                 ->default('Learn more')->rules('required', 'max:30'),
+            Text::make('CTA label (Somali)', 'cta_label_so')->rules('nullable', 'max:30')->hideFromIndex()
+                ->help('e.g. "Wax badan ogow".'),
 
             URL::make('Link', 'url')->rules('required', 'url', 'max:500'),
 

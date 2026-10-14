@@ -15,9 +15,12 @@ class SponsoredAd extends Model
         'advertiser',
         'logo',
         'title',
+        'title_so',
         'body',
+        'body_so',
         'image',
         'cta_label',
+        'cta_label_so',
         'url',
         'active',
         'priority',
@@ -63,12 +66,22 @@ class SponsoredAd extends Model
             'id' => $this->id,
             'advertiser' => $this->advertiser,
             'logo_url' => $this->fileUrl($this->logo),
-            'title' => $this->title,
-            'body' => $this->body,
+            'title' => $this->localized('title'),
+            'body' => $this->localized('body'),
             'image_url' => $this->fileUrl($this->image),
-            'cta_label' => $this->cta_label,
+            'cta_label' => $this->localized('cta_label'),
             'url' => $this->url,
         ];
+    }
+
+    /** The Somali text ("title_so"…) for Somali users when filled, else English. */
+    private function localized(string $field): ?string
+    {
+        if (app()->getLocale() === 'so' && filled($this->{$field . '_so'})) {
+            return $this->{$field . '_so'};
+        }
+
+        return $this->{$field};
     }
 
     public function getCtrAttribute(): float

@@ -151,8 +151,14 @@ class InterestService
             fn($other, $j) => $j !== $i && $other !== $q && str_starts_with($other, $q)
         ))->unique();
         if ($queries->isNotEmpty()) {
-            $all = Cache::remember('interests:all_topics', self::TTL, fn() => Topic::active()->get(['id', 'name'])
-                ->map(fn($t) => [$t->id, mb_strtolower($t->name)])
+            // English and Somali names, so searches in either language count.
+            $somali = Topic::translations('so');
+            $all = Cache::remember('interests:all_topics', self::TTL, fn() => Topic::active()->get(['id', 'name', 'slug'])
+                ->flatMap(fn($t) => array_filter([
+                    [$t->id, mb_strtolower($t->getRawOriginal('name'))],
+                    isset($somali[$t->slug]) ? [$t->id, mb_strtolower($somali[$t->slug])] : null,
+                ]))
+                ->values()
                 ->all());
 
             $hits = [];

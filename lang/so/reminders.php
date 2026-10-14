@@ -16,7 +16,7 @@ return [
 
     // Brand new, never studied.
     'new' => [
-        ['icon' => '👋', 'title' => 'Ku soo dhawoow :app, :name!', 'body' => 'Dooro set kasta oo rog dhowr kaar. Hal daqiiqo oo keliya ayay qaadanaysaa 🚀'],
+        ['icon' => '👋', 'title' => 'Ku soo dhawoow :app, :name!', 'body' => 'Dooro xirmo kasta oo rog dhowr kaar. Hal daqiiqo oo keliya ayay qaadanaysaa 🚀'],
         ['icon' => '✨', 'title' => 'Casharkaagii ugu horreeyay ayaa ku sugaya', 'body' => 'Si yar ku bilow: 5 kaar maanta, halyeyga imtixaanka berri 🎓'],
     ],
 
@@ -31,14 +31,14 @@ return [
     // Fun everyday nudges.
     'daily' => [
         ['icon' => '🧠', 'title' => 'Maskaxdaada ayaa ku soo wacday…', 'body' => 'Waxay rabtaa jimicsi 5 daqiiqo ah, :name. Ma rogaysaa dhowr kaar? 💪'],
-        ['icon' => '⚡', 'title' => '60 ilbiriqsi. Intaas oo keliya.', 'body' => 'Ciyaar Speed Round oo arag inta aad saxdo ⏱️'],
+        ['icon' => '⚡', 'title' => '60 ilbiriqsi. Intaas oo keliya.', 'body' => 'Ciyaar Tartanka Xawaaraha oo arag inta aad saxdo ⏱️'],
         ['icon' => '🎯', 'title' => 'Hawsha maanta: 10 kaar', 'body' => 'Tallaabooyin yaryar maalin kasta = guul weyn maalinta imtixaanka 📈'],
         ['icon' => '🌙', 'title' => 'Intaadan seexan…', 'body' => 'Hadda dib u eeg 5 kaar. Maskaxdaadu way kaydinaysaa intaad hurudo 😴'],
-        ['icon' => '🏆', 'title' => 'Kaalmaha ayaa isbeddelaya!', 'body' => 'Dad kale ayaa hadda ciyaaraya Match. Ma ka adkaan kartaa? 🥇'],
+        ['icon' => '🏆', 'title' => 'Liiska horyaallada wuu isbeddelayaa!', 'body' => 'Dad kale ayaa hadda ciyaaraya Isku aadi. Ma ka adkaan kartaa? 🥇'],
         ['icon' => '📖', 'title' => 'Imtixaanku ma sugo', 'body' => 'Laakiin cashar gaaban ayaa wax walba beddeli kara. Fur :app ✨'],
-        ['icon' => '👀', 'title' => 'Dhegayso… :name', 'body' => 'Set-yo cusub ayaa maanta la wadaagay. Kaalay oo eeg 🔎'],
+        ['icon' => '👀', 'title' => 'Dhegayso… :name', 'body' => 'Xirmooyin cusub ayaa maanta la wadaagay. Kaalay oo eeg 🔎'],
         ['icon' => '🚀', 'title' => 'Kor u kac 2 daqiiqo gudahood', 'body' => 'Wax yar oo maalin kasta la barto ayaa ka fiican hal mar oo la isku buuxiyo. Aan bilowno!'],
         ['icon' => '💡', 'title' => 'Ma ogtahay?', 'body' => 'Ardayda maalin kasta wax yar dib u eega aad bay wax badan u xasuustaan. Maanta isku day 🧠'],
-        ['icon' => '🎮', 'title' => 'Wax baro, laakiin ka dhig ciyaar', 'body' => 'Match, quiz ama Speed Round. Mid dooro oo ku raaxayso 🎉'],
+        ['icon' => '🎮', 'title' => 'Wax baro, laakiin ka dhig ciyaar', 'body' => 'Isku aadi, Imtixaan ama Tartanka Xawaaraha. Mid dooro oo ku raaxayso 🎉'],
     ],
 ];

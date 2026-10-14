@@ -196,7 +196,7 @@ class SubscriptionController extends Controller
         return match ($outcome['state']) {
             'paid' => response()->json([
                 'status' => true,
-                'message' => 'Welcome to ' . Config::appName() . ' Plus!',
+                'message' => __('Welcome to :app Plus!', ['app' => Config::appName()]),
                 'data' => $this->subscriptions->status($user),
             ]),
             'pending' => response()->json([

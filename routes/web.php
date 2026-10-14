@@ -37,9 +37,10 @@ Route::get('/og/{type}/{id}.jpg', [ShareImageController::class, 'show'])
     ->whereNumber('id')
     ->name('og.show');
 
-// In-app pages (Settings → Help, About, Terms, Privacy)
-Route::view('/faq', 'pages.faq');
-Route::view('/about', 'pages.about');
-Route::view('/terms', 'pages.terms');
-Route::view('/privacy', 'pages.privacy');
-Route::view('/delete-account', 'pages.delete-account');
+// In-app pages (Settings → Help, About, Terms, Privacy).
+// Somali (app in Somali, or ?lang=so) gets resources/views/pages/so/*.
+foreach (['faq', 'about', 'terms', 'privacy', 'delete-account'] as $page) {
+    Route::get("/{$page}", fn () => view(
+        app()->getLocale() === 'so' && view()->exists("pages.so.{$page}") ? "pages.so.{$page}" : "pages.{$page}"
+    ));
+}

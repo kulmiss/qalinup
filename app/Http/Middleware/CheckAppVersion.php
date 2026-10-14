@@ -41,8 +41,9 @@ class CheckAppVersion
                 return response()->json([
                     'status'          => false,
                     'update_required' => true,
-                    'title'           => $config['update_title'] ?? 'Update Required',
-                    'message'         => $config['update_message'] ?? 'A newer version of the app is available.',
+                    // "update_title_so" / "update_message_so" are used for Somali users.
+                    'title'           => $this->text($config, 'update_title') ?? 'Update Required',
+                    'message'         => $this->text($config, 'update_message') ?? 'A newer version of the app is available.',
                     'minimum_version' => (string) $minVersion,
                     'force_update'    => true,
                 ], 426)->header('X-Update-Required', '1');
@@ -67,6 +68,14 @@ class CheckAppVersion
         }
 
         return $response;
+    }
+
+    /** $config[$key] in the request's language ("{$key}_so" for Somali), else English. */
+    private function text(array $config, string $key): ?string
+    {
+        $local = $config[$key . '_' . app()->getLocale()] ?? null;
+
+        return filled($local) ? (string) $local : ($config[$key] ?? null);
     }
 
     private function isOutdated(string $clientVersion, string $minVersion): bool

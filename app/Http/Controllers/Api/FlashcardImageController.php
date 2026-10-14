@@ -25,7 +25,7 @@ class FlashcardImageController extends Controller
             return response()->json([
                 'success' => false,
                 'premium_required' => true,
-                'message' => 'Images on flashcards are a ' . Config::appName() . ' Plus feature.',
+                'message' => __('Images on flashcards are a :app Plus feature.', ['app' => Config::appName()]),
             ], 403);
         }
 

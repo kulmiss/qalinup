@@ -21,8 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
             // 'firebase.or.sanctum' => \App\Http\Middleware\VerifyFirebaseServiceSecret::class,
         ]);
 
-        // App language (X-App-Locale header) for every API request.
+        // App language (X-App-Locale header, or ?lang=so) for the API
+        // and the in-app web pages (terms, privacy, FAQ...).
         $middleware->api(append: [
+            \App\Http\Middleware\SetUserLocale::class,
+        ]);
+        $middleware->web(append: [
             \App\Http\Middleware\SetUserLocale::class,
         ]);
     })

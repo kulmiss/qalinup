@@ -233,7 +233,7 @@ class PostController extends Controller
         if ($keep->count() + count($files) > $maxImages) {
             return response()->json([
                 'success' => false,
-                'message' => "You can add up to {$maxImages} photos.",
+                'message' => __('You can add up to :count photos.', ['count' => $maxImages]),
             ], 422);
         }
 
