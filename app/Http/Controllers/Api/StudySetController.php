@@ -32,7 +32,9 @@ class StudySetController extends Controller
         'title'                   => 'required|string|max:255',
         'description'             => 'nullable|string|max:2000',
         'visible_to'              => 'required|in:everyone,just_me,people_with_link',
-        'editable_by'             => 'required|in:just_me,people_with_permission',
+        // everyone = anyone who can see the set may edit its cards.
+        // (people_with_permission: old value, treated as just_me.)
+        'editable_by'             => 'required|in:just_me,everyone,people_with_permission',
         'flashcards'              => 'required|array|min:2|max:1000',
         'flashcards.*.term'       => 'required|string|max:255',
         'flashcards.*.definition' => 'required|string|max:5000',
@@ -76,6 +78,16 @@ class StudySetController extends Controller
      * Only accept an image the user uploaded themselves
      * (POST /flashcards/images → flashcards/{userId}/…) that still exists.
      */
+    /**
+     * You may edit a set if it's yours, or if its owner lets anyone who
+     * can see it edit (and it isn't private).
+     */
+    private function canEdit(StudySet $set, int $me): bool
+    {
+        return $set->user_id === $me
+            || ($set->editable_by === 'everyone' && $set->visible_to !== 'just_me');
+    }
+
     private function cleanImagePath($path, int $me): ?string
     {
         if (!is_string($path) || $path === '') {
@@ -278,6 +290,10 @@ class StudySetController extends Controller
             $data['bookmarks'] = $bookmarks;
 
             // Whether YOU saved this whole set.
+            // Yours, and whether YOU may edit it (the ✏️ on the set page).
+            $data['is_mine']  = $set->user_id === $me;
+            $data['can_edit'] = $this->canEdit($set, $me);
+
             $data['is_saved'] = StudySetBookmark::where('user_id', $me)
                 ->where('study_set_id', $set->id)
                 ->exists();
@@ -441,11 +457,12 @@ class StudySetController extends Controller
 
         $me = $request->user()->id;
 
-        // Owner-only: someone else's set looks like it doesn't exist.
-        $studySet = StudySet::where('user_id', $me)->find($id);
-        if (!$studySet) {
+        // Yours, or shared for editing. Anything else looks like it doesn't exist.
+        $studySet = StudySet::find($id);
+        if (!$studySet || !$this->canEdit($studySet, $me)) {
             return response()->json(['success' => false, 'message' => 'Study set not found'], 404);
         }
+        $isOwner = $studySet->user_id === $me;
 
         $topicIds = null; // null = leave topics as they are (older apps)
         if ($request->boolean('topics_sent')) {
@@ -458,13 +475,11 @@ class StudySetController extends Controller
         try {
             $oldImages = []; // files replaced or orphaned by this update
 
-            $stats = DB::transaction(function () use ($request, $studySet, $topicIds, $me, &$oldImages) {
-                $studySet->update($request->only([
-                    'title',
-                    'description',
-                    'visible_to',
-                    'editable_by',
-                ]));
+            $stats = DB::transaction(function () use ($request, $studySet, $topicIds, $me, $isOwner, &$oldImages) {
+                // Who can see / edit it stays the owner's choice.
+                $studySet->update($request->only($isOwner
+                    ? ['title', 'description', 'visible_to', 'editable_by']
+                    : ['title', 'description']));
 
                 // Only ids that really belong to this set can be updated.
                 $existing = $studySet->flashcards()->pluck('image_path', 'id')->all();
@@ -474,7 +489,12 @@ class StudySetController extends Controller
 
                 foreach ($request->flashcards as $index => $card) {
                     $cardId = $card['id'] ?? null;
-                    $image = $this->cleanImagePath($card['image_path'] ?? null, $me);
+                    $sent = $card['image_path'] ?? null;
+                    // A card keeps its own picture (even one the owner added);
+                    // a new picture must be one YOU uploaded.
+                    $image = ($cardId && $sent && ($existing[$cardId] ?? null) === $sent)
+                        ? $sent
+                        : $this->cleanImagePath($sent, $me);
 
                     if ($cardId && in_array($cardId, $existingIds)) {
                         $old = $existing[$cardId] ?? null;
