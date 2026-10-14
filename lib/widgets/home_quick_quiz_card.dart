@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../Utils/app_logger.dart';
-import '../models/study_set.dart';
 import '../l10n/l10n.dart';
+import '../models/study_set.dart';
+import 'auto_text.dart';
+import 'dashed_border.dart';
 
 /// "Quick quiz" on the Discover tab: 3 multiple-choice questions taken
 /// from one flashcard set (data comes from GET /home → quick_quiz).
@@ -339,6 +341,8 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
             letter: String.fromCharCode(65 + i),
             text: q.options[i],
             state: _optionState(i),
+            // Right answer after a wrong pick: dashed border.
+            revealed: _picked != null && _picked != i && i == _q.answer,
             onTap: () => _pick(i),
           ),
           const SizedBox(height: 10),
@@ -370,7 +374,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: Text(
+                        child: AutoText(
                           last ? tr('See result') : tr('Next question'),
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
@@ -491,7 +495,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: Text(
+            child: AutoText(
               tr('Try again'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
@@ -522,11 +526,15 @@ class _OptionTile extends StatefulWidget {
   final _OptionState state;
   final VoidCallback onTap;
 
+  /// Right answer you didn't pick: dashed green border instead of solid.
+  final bool revealed;
+
   const _OptionTile({
     required this.letter,
     required this.text,
     required this.state,
     required this.onTap,
+    this.revealed = false,
   });
 
   @override
@@ -587,13 +595,16 @@ class _OptionTileState extends State<_OptionTile> {
     return AnimatedScale(
       scale: _pressed ? 0.97 : 1,
       duration: const Duration(milliseconds: 100),
-      child: AnimatedContainer(
+      child: DashedBorder(
+        enabled: widget.revealed,
+        color: border,
+        child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: border,
+            color: widget.revealed ? Colors.transparent : border,
             width: widget.state == _OptionState.idle ? 1.5 : 2,
           ),
         ),
@@ -648,6 +659,7 @@ class _OptionTileState extends State<_OptionTile> {
           ),
         ),
       ),
+      )
     );
   }
 }

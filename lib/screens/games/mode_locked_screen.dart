@@ -7,6 +7,7 @@ import '../../Utils/app_routes.dart';
 import '../../Utils/constants.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/user_provider.dart';
+import '../../widgets/auto_text.dart';
 
 const _navy = Color(0xFF0A092D);
 const _indigo = Color(0xFF6B78F2);
@@ -135,7 +136,7 @@ class ModeLockedScreen extends StatelessWidget {
                           shape: const StadiumBorder(),
                           elevation: 0,
                         ),
-                        child: Text(
+                        child: AutoText(
                           trial ? tr('Start free trial') : trf('Upgrade to {0} Plus', [Constants.appNameStill]),
                           style: const TextStyle(
                             fontSize: 18,

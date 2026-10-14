@@ -940,4 +940,17 @@ const Map<String, String> soStrings = {
   'In progress': 'Socda',
   'Flashcard sets ({0})': 'Xirmooyin ({0})',
   'Posts ({0})': 'Qoraallo ({0})',
+  // Speed Round results
+  'points': 'dhibcood',
+  'NEW BEST': 'RIKOODH CUSUB',
+  'player': 'ciyaartoy',
+  'players': 'ciyaartoy',
+  // Set options (who can see / edit)
+  'Anyone with the link': 'Qof kasta oo haysta linkiga',
+  'Anyone who can see it': 'Qof kasta oo arki kara',
+  'Shown on Home, search and your profile.': 'Waxay ka muuqataa Hoyga, raadinta iyo boggaaga.',
+  'Hidden from lists. Only people you send the link to can open it.': 'Kama muuqato liisaska. Dadka aad linkiga u dirto oo keliya ayaa furi kara.',
+  'Only you can see it.': 'Adiga keliya ayaa arki kara.',
+  'Only you can change the cards.': 'Adiga keliya ayaa beddeli kara kaararka.',
+  'Anyone who can open the set can add and fix cards. Only you can change these options or delete it.': 'Qof kasta oo furi kara xirmada wuu ku dari karaa oo wuu sixi karaa kaararka. Adiga keliya ayaa beddeli kara habayntan ama tirtiri kara.',
 };

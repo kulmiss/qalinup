@@ -8,6 +8,8 @@ import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/auto_text.dart';
+import '../../widgets/celebrate.dart';
 import '../../widgets/one_time_hint.dart';
 
 const _indigo = Color(0xFF4255FF);
@@ -186,13 +188,13 @@ class _MemoryScreenState extends State<MemoryScreen> {
         title: OneTimeHint(
           id: 'game_memory',
           message: tr('Flip two cards at a time. Find each term and its matching definition.'),
-          child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: AutoText(widget.title),
         ),
       ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: _done ? _summary(context) : _board(context),
+          child: _done ? CelebrateOnShow(child: _summary(context)) : _board(context),
         ),
       ),
     ));
@@ -383,7 +385,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: Text(
+            child: AutoText(
               tr('Play again'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),

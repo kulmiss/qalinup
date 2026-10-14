@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../providers/user_provider.dart';
+import '../widgets/auto_text.dart';
 
 class LogoutDialog extends StatelessWidget {
   const LogoutDialog({super.key});
@@ -143,10 +144,8 @@ class LogoutDialog extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AutoText(
                                   user.name.isEmpty ? tr('Your account') : user.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: text,
                                     fontSize: 14,
@@ -185,7 +184,7 @@ class LogoutDialog extends StatelessWidget {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: Text(
+                        child: AutoText(
                           tr('Log out'),
                           style: TextStyle(
                             fontSize: 16,
@@ -208,7 +207,7 @@ class LogoutDialog extends StatelessWidget {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: Text(
+                        child: AutoText(
                           tr('Stay signed in'),
                           style: TextStyle(
                             fontSize: 15,

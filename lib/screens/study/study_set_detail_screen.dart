@@ -4,25 +4,27 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../providers/user_provider.dart';
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
+import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/bookmark_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/study_log_service.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/flip_card.dart';
+import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../../Utils/app_toast.dart';
-import '../../Utils/app_errors.dart';
-import '../../widgets/one_time_hint.dart';
-import '../../l10n/l10n.dart';
+import 'create_set_screen.dart' show SetDeleted;
 
 export '../../widgets/study_set_widgets.dart' show showCardPreview;
 
@@ -72,8 +74,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// When the current game (Test, True/False, Memory, Speed Round) opened.
   DateTime _gameStarted = DateTime.now();
 
-  /// Modes you've played on this set: 'flashcards', 'match', …
+  /// Modes you've ever played on this set: 'flashcards', 'match', …
+  /// Free users get one play per game, so this drives the 🔒.
   Set<String> _played = {};
+
+  /// Modes played since your last "Reset progress": the ✓ on each mode.
+  Set<String> _done = {};
 
   /// Players on each game's leaderboard: {'match': 34, 'speed_round': 5}.
   Map<String, int> _boardPlayers = {};
@@ -148,8 +154,13 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           _status = status;
           _starred = starred;
           _saved = res['is_saved'] == true;
+          _canEdit = res['can_edit'] == true;
           _played = {
             for (final m in (res['modes_played'] as List? ?? [])) '$m',
+          };
+          // Older servers don't send modes_done: same as played.
+          _done = {
+            for (final m in (res['modes_done'] ?? res['modes_played'] ?? []) as List) '$m',
           };
           final lb = res['leaderboards'];
           _boardPlayers = {
@@ -204,6 +215,20 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   /// "Only me" sets have no public page, so they can't be shared.
   bool get _canShare => widget.set.visibleTo != 'just_me';
+
+  /// Yours, or the owner lets anyone who can see it edit (from the server).
+  bool _canEdit = false;
+
+  Future<void> _edit() async {
+    AppLogger.i('Editing set ${widget.set.id} from its page', _tag);
+    final result = await AppRoutes.openCreateSet(context, set: widget.set);
+    if (!mounted) return;
+    if (result is SetDeleted) {
+      Navigator.of(context).pop(result);
+    } else if (result != null) {
+      _load(); // fresh cards after the edit
+    }
+  }
 
   Future<void> _share() async {
     final set = widget.set;
@@ -479,7 +504,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// Ticks a mode right away (the server knows it after the next load).
   void _markPlayed(String mode) {
     Future.microtask(() {
-      if (mounted) setState(() => _played.add(mode));
+      if (mounted) {
+        setState(() {
+          _played.add(mode);
+          _done.add(mode);
+        });
+      }
     });
   }
 
@@ -507,7 +537,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final done = await CardProgressService.reset(widget.set.id);
     if (!mounted) return;
     if (done) {
-      setState(() => _status = {});
+      // Cards back to "Not studied" and the ✓ on the modes cleared.
+      // (Free plays already used stay used.)
+      setState(() {
+        _status = {};
+        _done = {};
+      });
     } else {
       AppToast.error(context, tr("Couldn't reset. Try again."));
     }
@@ -554,6 +589,13 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             backgroundColor: bg,
             showBackButton: true,
             trailing: [
+              if (_canEdit)
+                AppBarCircularButton(
+                  icon: Icons.edit_outlined,
+                  iconSize: 20,
+                  tooltip: tr('Edit set'),
+                  onPressed: _edit,
+                ),
               if (_canShare)
                 AppBarCircularButton(
                   icon: Icons.ios_share_rounded,
@@ -748,14 +790,14 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       title: tr('Flashcards'),
       subtitle: tr('Know it or still learning — go card by card'),
       onTap: () => _study(),
-      done: _played.contains('flashcards'),
+      done: _done.contains('flashcards'),
     ),
     StudyMode(
       icon: Icons.quiz_rounded,
       title: tr('Test'),
       subtitle: tr('Pick the right definition for each term'),
       onTap: _locked('test') ? () => _openPremium('test') : _test,
-      done: _played.contains('test'),
+      done: _done.contains('test'),
       locked: _locked('test'),
     ),
     StudyMode(
@@ -763,7 +805,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       title: tr('Match'),
       subtitle: tr('Pair terms and definitions against the clock'),
       onTap: _locked('match') ? () => _openPremium('match') : _match,
-      done: _played.contains('match'),
+      done: _done.contains('match'),
       locked: _locked('match'),
       badge: _boardBadge('match'),
     ),
@@ -774,7 +816,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       onTap: _locked('true_false')
           ? () => _openPremium('true_false')
           : _trueFalse,
-      done: _played.contains('true_false'),
+      done: _done.contains('true_false'),
       locked: _locked('true_false'),
     ),
     StudyMode(
@@ -782,7 +824,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       title: tr('Memory'),
       subtitle: tr('Flip cards to find matching pairs'),
       onTap: _locked('memory') ? () => _openPremium('memory') : _memory,
-      done: _played.contains('memory'),
+      done: _done.contains('memory'),
       locked: _locked('memory'),
     ),
     StudyMode(
@@ -792,7 +834,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       onTap: _locked('speed_round')
           ? () => _openPremium('speed_round')
           : _speedRound,
-      done: _played.contains('speed_round'),
+      done: _done.contains('speed_round'),
       locked: _locked('speed_round'),
       badge: _boardBadge('speed_round'),
     ),
@@ -884,8 +926,18 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                   fontSize: 13,
                 ),
                 tabs: [
-                  Tab(text: trf('All ({0})', [_cards.length])),
-                  Tab(text: trf('Bookmarked ({0})', [starredCards.length])),
+                  Tab(
+                    child: AutoText(
+                      trf('All ({0})', [_cards.length]),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  Tab(
+                    child: AutoText(
+                      trf('Bookmarked ({0})', [starredCards.length]),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1002,7 +1054,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
               child: OutlinedButton.icon(
                 onPressed: () => _openCards(starredOnly: isStarredTab),
                 icon: const Icon(Icons.view_agenda_outlined, size: 20),
-                label: Text(trf('View all {0} cards', [list.length])),
+                label: AutoText(trf('View all {0} cards', [list.length])),
               ),
             ),
           ),

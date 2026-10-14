@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
+import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../../l10n/l10n.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 
@@ -301,7 +302,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: Text(
+                  child: AutoText(
                     trf('Start test · {0}', [_count == 1 ? '1 question' : '$_count questions']),
                     style: const TextStyle(
                       fontSize: 16,

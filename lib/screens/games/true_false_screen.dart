@@ -3,11 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../dialogs/quit_game_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
-import '../../dialogs/quit_game_dialog.dart';
+import '../../widgets/auto_text.dart';
+import '../../widgets/celebrate.dart';
 import '../../widgets/one_time_hint.dart';
-import '../../l10n/l10n.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _green = Color(0xFF18AE79);
@@ -146,7 +148,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
         title: OneTimeHint(
           id: 'game_true_false',
           message: tr('Does the definition match the term? Tap True or False.'),
-          child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: AutoText(widget.title),
         ),
         actions: [
           if (!_done)
@@ -164,7 +166,13 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: _done ? _summary(theme) : _question(theme),
+          child: _done
+              // Confetti for a score of 50% or more.
+              ? CelebrateOnShow(
+                  enabled: _questions.isNotEmpty && _score / _questions.length >= 0.5,
+                  child: _summary(theme),
+                )
+              : _question(theme),
         ),
       ),
     ));
@@ -378,7 +386,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: Text(
+            child: AutoText(
               tr('Play again'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),

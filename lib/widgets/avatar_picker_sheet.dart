@@ -10,6 +10,7 @@ import '../Utils/app_errors.dart';
 import '../Utils/app_toast.dart';
 import '../l10n/l10n.dart';
 import '../services/api_service.dart';
+import 'auto_text.dart';
 
 /// One DiceBear avatar: a style + a seed.
 class DiceAvatar {
@@ -227,7 +228,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : Text(
+                    : AutoText(
                         tr('Save picture'),
                         style: TextStyle(
                           fontSize: 16,

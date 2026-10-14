@@ -1,16 +1,17 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../l10n/l10n.dart';
 import '../../models/app_notification.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
+import '../../widgets/ad_widgets.dart';
+import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
-import '../../widgets/ad_widgets.dart';
-import '../../Utils/app_errors.dart';
-import '../../l10n/l10n.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -191,7 +192,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ctx,
                           (oldest: oldest, unread: unread),
                         ),
-                        child: Text(tr('Apply')),
+                        child: AutoText(tr('Apply')),
                       ),
                     ),
                   ),

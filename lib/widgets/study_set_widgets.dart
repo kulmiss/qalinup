@@ -10,6 +10,7 @@ import '../services/card_progress_service.dart';
 import 'flip_card.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
+import 'auto_text.dart';
 
 // ===================== card_group =====================
 
@@ -393,10 +394,8 @@ class _ModeRow extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: AutoText(
                             mode.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: scheme.onSurface,
                               fontSize: 16,
@@ -455,7 +454,7 @@ class _ModeRow extends StatelessWidget {
                       locked
                           ? tr('Played · Unlock unlimited plays with Plus')
                           : mode.subtitle,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: subtext, fontSize: 13),
                     ),
@@ -893,7 +892,7 @@ class ProgressRow extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: Text(tr('Study')),
+                  child: AutoText(tr('Study')),
                 ),
               )
             else
@@ -993,7 +992,7 @@ class StickyStudyButton extends StatelessWidget {
                     child: FilledButton.icon(
                       onPressed: onPressed,
                       icon: const Icon(Icons.style_rounded),
-                      label: Text(
+                      label: AutoText(
                         trf('Study {0} {1}', [count, count == 1 ? 'card' : 'cards']),
                         style: const TextStyle(
                           fontSize: 16,

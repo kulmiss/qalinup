@@ -9,6 +9,7 @@ import '../models/achievement.dart';
 import '../services/api_service.dart';
 import 'custom_app_bar.dart';
 import 'post_card.dart';
+import 'auto_text.dart';
 
 // =====================================================================
 // Quizlet design tokens: flat cards, 2px border, solid bottom "lip"
@@ -282,7 +283,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
           TextButton(
             onPressed: _openAll,
             style: TextButton.styleFrom(foregroundColor: _Q.indigo),
-            child: Text(
+            child: AutoText(
               tr('View all'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),

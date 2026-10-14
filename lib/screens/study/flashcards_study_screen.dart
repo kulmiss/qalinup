@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../services/study_log_service.dart';
+import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/flip_card.dart';
-import '../../l10n/l10n.dart';
 
 /// Full-screen flashcards mode, Quizlet-style:
 ///  • swipe the card right = Know, left = Still learning
@@ -368,7 +369,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
               height: 56,
               child: FilledButton(
                 onPressed: () => _restart(onlyLearning: true),
-                child: Text(
+                child: AutoText(
                   trf('Keep reviewing {0} {1}', [learningCount, learningCount == 1 ? 'term' : 'terms']),
                 ),
               ),
@@ -379,7 +380,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
             height: 56,
             child: OutlinedButton(
               onPressed: () => _restart(),
-              child: Text(tr('Restart flashcards')),
+              child: AutoText(tr('Restart flashcards')),
             ),
           ),
           const SizedBox(height: 6),

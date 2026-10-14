@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import 'auto_text.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
@@ -84,7 +85,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                                     color: theme.colorScheme.onSurface,
                                   ) ??
                                   const TextStyle(),
-                              child: title!,
+                              // A plain Text title becomes AutoText: shrinks or
+                              // scrolls instead of "…" when it's long (Somali).
+                              child: _autoTitle(title!),
                             ),
                           ),
                         )
@@ -104,6 +107,13 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
     );
+  }
+
+  static Widget _autoTitle(Widget title) {
+    if (title is Text && title.data != null) {
+      return AutoText(title.data!, style: title.style);
+    }
+    return title;
   }
 
   List<Widget> _buildTightTrailing(List<Widget> widgets) {

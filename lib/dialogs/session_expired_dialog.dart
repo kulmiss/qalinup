@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets/auto_text.dart';
 
 class SessionExpiredDialog extends StatelessWidget {
   const SessionExpiredDialog({super.key});
@@ -127,7 +128,7 @@ class SessionExpiredDialog extends StatelessWidget {
                         child: FilledButton.icon(
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.login_rounded, size: 20),
-                          label: Text(
+                          label: AutoText(
                             tr('Log in again'),
                             style: TextStyle(
                               fontSize: 16,

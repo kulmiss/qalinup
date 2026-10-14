@@ -14,6 +14,9 @@ import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/auto_text.dart';
+import '../../widgets/celebrate.dart';
+import '../../widgets/dashed_border.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
@@ -108,6 +111,12 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   double _timeLeft = 0;
   Timer? _ticker;
 
+  /// Results buttons stay off for a moment after the round ends, so the
+  /// fast taps from the game don't hit "Play again" by mistake.
+  static const _resultLock = Duration(milliseconds: 1500);
+  bool _resultLocked = false;
+  Timer? _lockTimer;
+
   /// Every answer across rounds (latest wins), reported on leave.
   final Map<int, bool> _results = {};
 
@@ -136,6 +145,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _lockTimer?.cancel();
     if (_results.isNotEmpty) {
       widget.onResults?.call(Map.of(_results), _completedOnce);
     }
@@ -233,6 +243,11 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       _timeLeft = 0;
       _board = [];
       _myRank = null;
+      _resultLocked = true;
+    });
+    _lockTimer?.cancel();
+    _lockTimer = Timer(_resultLock, () {
+      if (mounted) setState(() => _resultLocked = false);
     });
 
     // A full round with points goes on the board; ending early only
@@ -366,10 +381,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             id: 'game_speed',
             message:
                 tr('Answer as many as you can before time runs out. Quick answers build combos!'),
-            child: Text(
+            child: AutoText(
               widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
@@ -379,7 +392,10 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             child: switch (_phase) {
               _Phase.ready => _options(context),
               _Phase.playing => _playing(context),
-              _Phase.done => _summary(context),
+              _Phase.done => CelebrateOnShow(
+                enabled: _score > 0,
+                child: _summary(context),
+              ),
             },
           ),
         ),
@@ -495,7 +511,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: Text(
+            child: AutoText(
               trf('Start · {0}', [_label(_seconds)]),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
@@ -613,6 +629,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 : i == _picked
                 ? _OptionState.wrong
                 : _OptionState.dimmed,
+            // Right answer after a wrong pick: dashed border.
+            revealed: _picked != null && _picked != i && i == _q.answer,
             onTap: () => _pick(i),
           ),
           if (i < _q.options.length - 1) const SizedBox(height: 10),
@@ -623,7 +641,8 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
 
   // ---------- Summary ----------
   Widget _summary(BuildContext context) {
-    final text = Theme.of(context).colorScheme.onSurface;
+    final theme = Theme.of(context);
+    final text = theme.colorScheme.onSurface;
     final sub = text.withValues(alpha: 0.6);
     final answered = _correct + _wrong;
     final accuracy = answered == 0 ? 0 : (_correct * 100 / answered).round();
@@ -634,67 +653,24 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              const SizedBox(height: 8),
-              Icon(
-                _newBest ? Icons.emoji_events_rounded : Icons.bolt_rounded,
-                color: _newBest ? _gold : _indigo,
-                size: 64,
+              _ScoreHero(
+                score: _score,
+                newBest: _newBest,
+                roundLabel: trf('{0} round', [_label(_seconds)]),
+                rank: _myRank == null
+                    ? null
+                    : trf('🏆 #{0} of {1} {2}', [
+                        _myRank,
+                        _players,
+                        tr(_players == 1 ? 'player' : 'players'),
+                      ]),
               ),
-              const SizedBox(height: 12),
-              Text(
-                _newBest ? tr('New best score! 🎉') : tr("Time's up!"),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: text,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                trf('{0} round', [_label(_seconds)]),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: sub, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: _score.toDouble()),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => Text(
-                  '${v.round()}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: text,
-                    fontSize: 56,
-                    fontWeight: FontWeight.w900,
-                    height: 1,
-                  ),
-                ),
-              ),
-              Text(
-                'points',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: sub, fontSize: 14),
-              ),
-              // Your place on this set's board for this round length.
-              if (_myRank != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  trf('🏆 #{0} of {1} {2}', [_myRank, _players, _players == 1 ? 'player' : 'players']),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: _gold,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
                     child: _StatBox(
+                      icon: Icons.check_circle_rounded,
                       label: tr('Correct'),
                       value: '$_correct',
                       color: _green,
@@ -703,6 +679,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatBox(
+                      icon: Icons.track_changes_rounded,
                       label: tr('Accuracy'),
                       value: '$accuracy%',
                       color: _indigo,
@@ -711,74 +688,123 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatBox(
+                      icon: Icons.local_fire_department_rounded,
                       label: tr('Best combo'),
-                      value: '$_bestStreak',
+                      value: 'x$_bestStreak',
                       color: _gold,
                     ),
                   ),
                 ],
               ),
               if (!_newBest && _bestScore != null) ...[
-                const SizedBox(height: 14),
-                Text(
-                  trf('Your best for {0}: {1}', [_label(_seconds), _bestScore]),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: sub, fontWeight: FontWeight.w700),
+                const SizedBox(height: 12),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: text.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      trf('Your best for {0}: {1}', [_label(_seconds), _bestScore]),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                  ),
                 ),
               ],
-              const SizedBox(height: 24),
-              _leaderboard(context),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                decoration: BoxDecoration(
+                  color: cardColorOf(theme),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: borderOf(theme), width: 1.5),
+                ),
+                child: _leaderboard(context),
+              ),
               const SizedBox(height: 12),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        // Challenge a friend with this score (only when you scored).
-        if (_score > 0) ...[
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: OutlinedButton.icon(
-              onPressed: _challenge,
-              icon: const Icon(Icons.emoji_events_outlined),
-              label: Text(
-                tr('Challenge a friend'),
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _gold,
-                side: const BorderSide(color: _gold, width: 1.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+        const SizedBox(height: 10),
+
+        // Buttons wake up after a short moment (thin bar fills meanwhile),
+        // so a late tap from the game can't restart it by accident.
+        if (_resultLocked)
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: _resultLock,
+            builder: (_, v, _) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: v,
+                  minHeight: 3,
+                  color: _indigo,
+                  backgroundColor: _indigo.withValues(alpha: 0.12),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
-        ],
-        SizedBox(
-          width: double.infinity,
-          height: 54,
-          child: FilledButton(
-            onPressed: _start,
-            style: FilledButton.styleFrom(
-              backgroundColor: _indigo,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+        AbsorbPointer(
+          absorbing: _resultLocked,
+          child: AnimatedOpacity(
+            opacity: _resultLocked ? 0.45 : 1,
+            duration: const Duration(milliseconds: 250),
+            child: Column(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: FilledButton.icon(
+                    onPressed: _resultLocked ? null : _start,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: AutoText(
+                      tr('Play again'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _indigo,
+                      disabledBackgroundColor: _indigo,
+                      disabledForegroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    // Challenge a friend with this score (only when you scored).
+                    if (_score > 0) ...[
+                      Expanded(
+                        child: _SecondaryButton(
+                          icon: Icons.emoji_events_outlined,
+                          label: tr('Challenge a friend'),
+                          color: _gold,
+                          onPressed: _resultLocked ? null : _challenge,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: _SecondaryButton(
+                        icon: Icons.timer_outlined,
+                        label: tr('Change time'),
+                        color: text,
+                        // Back to the options to pick another length.
+                        onPressed: _resultLocked
+                            ? null
+                            : () => setState(() => _phase = _Phase.ready),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            child: Text(
-              tr('Play again'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
-        TextButton(
-          // Back to the options to pick another length.
-          onPressed: () => setState(() => _phase = _Phase.ready),
-          child: Text(
-            tr('Change time'),
-            style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -924,7 +950,7 @@ class _DurationChip extends StatelessWidget {
                   : theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 4),
-            Text(
+            AutoText(
               label,
               style: TextStyle(
                 color: selected ? Colors.white : theme.colorScheme.onSurface,
@@ -946,10 +972,14 @@ class _OptionButton extends StatelessWidget {
   final _OptionState state;
   final VoidCallback onTap;
 
+  /// Right answer you didn't pick: dashed green border instead of solid.
+  final bool revealed;
+
   const _OptionButton({
     required this.text,
     required this.state,
     required this.onTap,
+    this.revealed = false,
   });
 
   @override
@@ -968,25 +998,29 @@ class _OptionButton extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        constraints: const BoxConstraints(minHeight: 54),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: edge, width: 2),
-        ),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: fg,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+      child: DashedBorder(
+        enabled: revealed,
+        color: edge,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: revealed ? Colors.transparent : edge, width: 2),
+          ),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: fg,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -1033,11 +1067,13 @@ class _Pill extends StatelessWidget {
 }
 
 class _StatBox extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
   final Color color;
 
   const _StatBox({
+    required this.icon,
     required this.label,
     required this.value,
     required this.color,
@@ -1047,24 +1083,182 @@ class _StatBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final sub = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: sub, fontSize: 12.5)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: sub, fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Big score card at the top of the results: gradient, counting score,
+/// round length, "NEW BEST" badge and your rank.
+class _ScoreHero extends StatelessWidget {
+  final int score;
+  final bool newBest;
+  final String roundLabel;
+  final String? rank;
+
+  const _ScoreHero({
+    required this.score,
+    required this.newBest,
+    required this.roundLabel,
+    this.rank,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pill(String text, {Color? bg, Color fg = Colors.white}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg ?? Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w800),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [_indigo, _purple],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: _indigo.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Flexible(child: pill('⚡ $roundLabel')),
+              const Spacer(),
+              if (newBest) pill(tr('NEW BEST'), bg: _gold, fg: const Color(0xFF3A2A00)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Icon(
+            newBest ? Icons.emoji_events_rounded : Icons.bolt_rounded,
+            color: newBest ? _gold : Colors.white,
+            size: 48,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            newBest ? tr('New best score! 🎉') : tr("Time's up!"),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: score.toDouble()),
+            duration: const Duration(milliseconds: 1100),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${v.round()}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 68,
+                  fontWeight: FontWeight.w900,
+                  height: 1.05,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          Text(
+            tr('points'),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.8),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (rank != null) ...[
+            const SizedBox(height: 14),
+            pill(rank!, bg: Colors.white.withValues(alpha: 0.22)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Half-width outlined button under "Play again".
+class _SecondaryButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  const _SecondaryButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          disabledForegroundColor: color,
+          side: BorderSide(color: color.withValues(alpha: 0.5), width: 1.5),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
       ),
     );
   }

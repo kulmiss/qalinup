@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/topic.dart';
 import '../services/topic_service.dart';
-import '../l10n/l10n.dart';
+import 'auto_text.dart';
 
 /// Bottom sheet to choose up to [max] topics: pick popular ones, search,
 /// or create a new one by typing it. Returns the selection, or null.
@@ -258,7 +259,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: Text(
+                    child: AutoText(
                       tr('Done'),
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),

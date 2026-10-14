@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 import '../l10n/l10n.dart';
+import 'auto_text.dart';
 
 const _gold = Color(0xFFFFCD1F);
 const _goldDeep = Color(0xFFB7791F); // readable gold on light backgrounds
@@ -279,7 +280,7 @@ class PlusMembershipSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: Text(
+              child: AutoText(
                 tr('Extend membership'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),

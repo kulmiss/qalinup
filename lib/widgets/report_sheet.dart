@@ -5,6 +5,7 @@ import '../Utils/app_logger.dart';
 import '../Utils/app_toast.dart';
 import '../services/api_service.dart';
 import '../l10n/l10n.dart';
+import 'auto_text.dart';
 
 /// What can be reported. Values match the API's `type` field.
 enum ReportTarget { post, set }
@@ -179,7 +180,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                       color: Colors.white,
                     ),
                   )
-                      : Text(
+                      : AutoText(
                     tr('Submit report'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),

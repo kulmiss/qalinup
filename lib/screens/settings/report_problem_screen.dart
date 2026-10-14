@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../services/api_service.dart';
 import '../../services/diagnostics_service.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/auto_text.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -235,7 +236,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   ),
                 )
                     : const Icon(Icons.send_rounded),
-                label: Text(
+                label: AutoText(
                   _sending ? tr('Sending...') : tr('Send report'),
                   style: const TextStyle(
                     fontSize: 16,

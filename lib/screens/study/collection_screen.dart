@@ -12,6 +12,7 @@ import '../../services/config_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
 import 'create_set_screen.dart';
+import '../../widgets/auto_text.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -1086,10 +1087,8 @@ class _ComposerPrompt extends StatelessWidget {
                     color: p.track,
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  child: Text(
+                  child: AutoText(
                     tr('Share something with your class…'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: p.subtext,
                       fontWeight: FontWeight.w600,
@@ -1306,10 +1305,8 @@ class _StudySetCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AutoText(
                       trf('Flashcard set · {0} · by {1}', [terms, set.authorName ?? 'You']),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: meta,
                     ),
                   ],

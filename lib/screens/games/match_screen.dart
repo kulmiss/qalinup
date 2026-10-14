@@ -17,11 +17,13 @@ import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/study_log_service.dart';
+import '../../widgets/celebrate.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../widgets/auto_text.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 const _silver = Color(0xFF9AA3B5);
@@ -457,7 +459,7 @@ class _MatchScreenState extends State<MatchScreen> {
           id: 'game_match',
           message:
               tr('Tap a term, then tap its matching definition. Clear the board as fast as you can!'),
-          child: Text(
+          child: AutoText(
             tr('Match'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
@@ -474,7 +476,9 @@ class _MatchScreenState extends State<MatchScreen> {
             ),
         ],
       ),
-      body: SafeArea(child: _finished ? _result(theme) : _board(theme)),
+      body: SafeArea(
+        child: _finished ? CelebrateOnShow(child: _result(theme)) : _board(theme),
+      ),
     ));
   }
 
@@ -837,7 +841,7 @@ class _ChallengeDialog extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.bolt_rounded),
-                  label: Text(
+                  label: AutoText(
                     tr('Challenge a friend'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
@@ -1115,7 +1119,7 @@ class _BottomButtons extends StatelessWidget {
                 onPressed: onChallenge,
                 style: OutlinedButton.styleFrom(shape: shape),
                 icon: const Icon(Icons.bolt_rounded),
-                label: Text(
+                label: AutoText(
                   tr('Challenge'),
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
@@ -1130,7 +1134,7 @@ class _BottomButtons extends StatelessWidget {
                 onPressed: onPlayAgain,
                 style: FilledButton.styleFrom(shape: shape),
                 icon: const Icon(Icons.replay_rounded),
-                label: Text(
+                label: AutoText(
                   tr('Play again'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
@@ -1216,10 +1220,8 @@ class _StatBox extends StatelessWidget {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                Text(
+                AutoText(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: subtextOf(theme),
                     fontSize: 12,

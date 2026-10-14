@@ -14,6 +14,7 @@ import '../Utils/nav.dart';
 import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../providers/user_provider.dart';
+import '../widgets/free_trial_button.dart';
 import 'api_service.dart';
 import 'config_service.dart';
 
@@ -22,6 +23,8 @@ import 'config_service.dart';
 ///   https://ilays.kulmiss.com/u/{id}               -> user profile
 ///   https://ilays.kulmiss.com/s/{id}               -> flashcard set
 ///   https://ilays.kulmiss.com/s/{id}?play=match    -> Match challenge
+///   https://ilays.kulmiss.com/open                 -> just opens the app (emails)
+///   https://ilays.kulmiss.com/open/plus            -> Plus (emails)
 ///
 /// Links wait until HomeScreen is up (splash/login done), then open on
 /// top of it — so the initializer's route replace can't wipe them out.
@@ -124,6 +127,19 @@ class DeepLinkService {
     }
 
     final seg = _segments(uri);
+
+    // Email buttons. The app is already on Home, so /open needs nothing more.
+    if (seg.isNotEmpty && seg[0] == 'open') {
+      final target = seg.length > 1 ? seg[1] : '';
+      AppLogger.i('Opened from email (${target.isEmpty ? 'home' : target})', _tag);
+      if (target == 'plus') {
+        ctx.read<UserProvider>().isPremium
+            ? PlusMembershipSheet.show(ctx)
+            : AppRoutes.openPremium(ctx);
+      }
+      return;
+    }
+
     final id = seg.length == 2 ? int.tryParse(seg[1]) : null;
 
     if (id != null) {

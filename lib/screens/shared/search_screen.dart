@@ -18,6 +18,7 @@ import '../../widgets/live_course_banner.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
+import '../../widgets/auto_text.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -472,7 +473,7 @@ class _SearchScreenState extends State<SearchScreen> {
               if (_type == 'all' && count >= (preview ?? _previewLimit))
                 TextButton(
                   onPressed: () => _setType(type),
-                  child: Text(
+                  child: AutoText(
                     tr('See all'),
                     style: TextStyle(
                       color: accent,

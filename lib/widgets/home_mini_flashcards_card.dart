@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../Utils/app_logger.dart';
 import '../l10n/l10n.dart';
 import '../models/study_set.dart';
+import 'auto_text.dart';
 import 'flip_card.dart';
 
 // =====================================================================
@@ -244,17 +245,22 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
         // Still learning (left) · Know (right)
         Row(
           children: [
-            _CountBubble(
-              value: _learning.length,
-              color: _learnOrange,
-              label: tr('Still learning'),
+            // Each side gets half the width; long labels shrink or scroll.
+            Expanded(
+              child: _CountBubble(
+                value: _learning.length,
+                color: _learnOrange,
+                label: tr('Still learning'),
+              ),
             ),
-            const Spacer(),
-            _CountBubble(
-              value: _know.length,
-              color: _knowGreen,
-              label: tr('Know'),
-              alignEnd: true,
+            const SizedBox(width: 12),
+            Expanded(
+              child: _CountBubble(
+                value: _know.length,
+                color: _knowGreen,
+                label: tr('Know'),
+                alignEnd: true,
+              ),
             ),
           ],
         ),
@@ -408,7 +414,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: Text(
+              child: AutoText(
                 trf('Keep reviewing {0}', [_plural(learning, 'term')]),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
@@ -427,7 +433,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: Text(
+            child: AutoText(
               tr('Restart flashcards'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
@@ -652,13 +658,16 @@ class _CountBubble extends StatelessWidget {
         ),
       ),
     );
-    final text = Text(
-      label,
-      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+    final text = Flexible(
+      child: AutoText(
+        label,
+        textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+      ),
     );
 
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
       children: alignEnd
           ? [text, const SizedBox(width: 8), bubble]
           : [bubble, const SizedBox(width: 8), text],

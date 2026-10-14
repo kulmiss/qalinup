@@ -9,19 +9,19 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../providers/user_provider.dart';
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../dialogs/set_options_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../models/topic.dart';
+import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/topic_picker.dart';
-import '../../Utils/app_toast.dart';
-import '../../Utils/app_errors.dart';
-import '../../l10n/l10n.dart';
 
 /// Returned via Navigator.pop when a set was deleted from the editor.
 class SetDeleted {
@@ -59,8 +59,13 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   final _picker = ImagePicker();
 
   bool _showDescription = false;
-  String _visibleTo = 'Everyone';
-  String _editableBy = 'Just me';
+  // Server values: everyone | people_with_link | just_me, just_me | everyone.
+  String _visibleTo = 'everyone';
+  String _editableBy = 'just_me';
+
+  /// false when editing someone else's set they opened up for editing:
+  /// options and delete stay with the owner.
+  bool _isOwner = true;
   bool _loadingCards = false;
 
   /// Topic tags (#Biology, #ExamTips, …).
@@ -76,16 +81,6 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   bool get _isEdit => widget.set != null;
 
   bool get _uploading => _cards.any((c) => c.uploading);
-
-  /// 'just_me' -> 'Just me' (the labels SetOptionsDialog uses).
-  static String _toLabel(String apiValue) {
-    final s = apiValue.replaceAll('_', ' ');
-    return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-  }
-
-  /// 'Just me' -> 'just_me'
-  static String _toApi(String label) =>
-      label.toLowerCase().replaceAll(' ', '_');
 
   /// New card whose typing triggers an autosave.
   FlashcardItem _newCard({
@@ -163,8 +158,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     _titleController.text = set.title;
     _descriptionController.text = set.description ?? '';
     _showDescription = (set.description ?? '').isNotEmpty;
-    _visibleTo = _toLabel(set.visibleTo);
-    _editableBy = _toLabel(set.editableBy);
+    _visibleTo = SetOptionsDialog.normalizeVisible(set.visibleTo);
+    _editableBy = SetOptionsDialog.normalizeEditable(set.editableBy);
     _topics = [...set.topics];
     if (set.flashcards.isNotEmpty) _fillCards(set.flashcards);
   }
@@ -202,6 +197,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         forceRefresh: true, // editing must start from the latest version
       );
       final full = StudySet.fromJson(Map<String, dynamic>.from(res));
+      // Older servers don't send is_mine: then it's yours (the old rule).
+      _isOwner = (res as Map)['is_mine'] != false;
       AppLogger.i('Loaded ${full.flashcards.length} cards for set $id', _tag);
       if (!mounted) return;
       setState(() {
@@ -333,8 +330,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         _titleController.text = '${d['title'] ?? ''}';
         _descriptionController.text = '${d['description'] ?? ''}';
         _showDescription = _descriptionController.text.isNotEmpty;
-        _visibleTo = '${d['visible_to'] ?? _visibleTo}';
-        _editableBy = '${d['editable_by'] ?? _editableBy}';
+        // Old drafts stored labels ("Everyone"): normalize handles both.
+        _visibleTo = SetOptionsDialog.normalizeVisible('${d['visible_to'] ?? _visibleTo}');
+        _editableBy = SetOptionsDialog.normalizeEditable('${d['editable_by'] ?? _editableBy}');
         _topics = [
           for (final t in (d['topics'] as List? ?? []))
             Topic.fromJson(Map<String, dynamic>.from(t)),
@@ -378,8 +376,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
 
     setState(() {
-      _visibleTo = 'Everyone';
-      _editableBy = 'Just me';
+      _visibleTo = 'everyone';
+      _editableBy = 'just_me';
       _emptyForm();
     });
   }
@@ -618,8 +616,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
           _showDescription && _descriptionController.text.trim().isNotEmpty
           ? _descriptionController.text.trim()
           : null,
-      'visible_to': _toApi(_visibleTo),
-      'editable_by': _toApi(_editableBy),
+      'visible_to': _visibleTo,
+      'editable_by': _editableBy,
       'flashcards': flashcards,
       // Names, not ids: the server creates topics that don't exist yet.
       // Always sent, so removing every topic also works on edit.
@@ -787,12 +785,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               tooltip: tr('Clear'),
               onPressed: _loadingCards ? null : _confirmClear,
             ),
-          AppBarCircularButton(
-            icon: Icons.settings_outlined,
-            iconSize: 20,
-            tooltip: tr('Set Options'),
-            onPressed: _loadingCards ? null : _openSetOptionsDialog,
-          ),
+          // Visibility, editing and delete: the owner only.
+          if (_isOwner)
+            AppBarCircularButton(
+              icon: Icons.settings_outlined,
+              iconSize: 20,
+              tooltip: tr('Set Options'),
+              onPressed: _loadingCards ? null : _openSetOptionsDialog,
+            ),
           AppBarCircularButton(
             icon: Icons.check_rounded,
             iconSize: 22,

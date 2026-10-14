@@ -8,6 +8,7 @@ import '../Utils/app_logger.dart';
 import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../services/card_progress_service.dart';
+import 'auto_text.dart';
 
 /// "Quick match" on the Discover tab, Quizlet-style.
 /// Styled like MiniFlashcardsCard / QuickQuizCard: same shell, minimal
@@ -454,7 +455,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: Text(
+                    child: AutoText(
                       tr('Start game'),
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
@@ -652,7 +653,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: Text(
+            child: AutoText(
               tr('Play again'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),

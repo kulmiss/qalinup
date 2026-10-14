@@ -56,6 +56,11 @@
                     android:host="ilays.kulmiss.com"
                     android:pathPrefix="/s/"
                     android:scheme="https" />
+                <!-- Buttons in emails: /open, /open/plus -->
+                <data
+                    android:host="ilays.kulmiss.com"
+                    android:pathPrefix="/open"
+                    android:scheme="https" />
             </intent-filter>
         </activity>
         <!-- Push notifications (sent by Firebase while the app is closed):

@@ -19,6 +19,7 @@ import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/auto_text.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -500,7 +501,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       )
                     : const Icon(Icons.logout_rounded, size: 20),
-                label: Text(
+                label: AutoText(
                   tr('Log Out'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
@@ -1114,7 +1115,7 @@ class _SettingsTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,

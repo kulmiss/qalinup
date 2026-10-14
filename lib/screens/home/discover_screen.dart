@@ -1,33 +1,33 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-
-import '../../services/config_service.dart';
 import 'package:flutter/services.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
+import '../../l10n/l10n.dart';
 import '../../models/feed_item.dart';
 import '../../models/sponsored_ad.dart';
 import '../../models/study_set.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
+import '../../services/ad_service.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
-import '../../widgets/home_feed_set_card.dart';
-import '../../services/ad_service.dart';
+import '../../services/config_service.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/auto_text.dart';
+import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/home_mini_flashcards_card.dart';
 import '../../widgets/home_quick_match_card.dart';
 import '../../widgets/home_quick_quiz_card.dart';
 import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
-import '../../Utils/app_toast.dart';
-import '../../Utils/app_errors.dart';
-import '../../l10n/l10n.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -934,10 +934,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AutoText(
                 first.isEmpty ? _greeting() : '${_greeting()}, $first',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: c.text,
                   fontSize: 26,
@@ -1298,10 +1296,8 @@ class _SectionTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: AutoText(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.text,
                 fontSize: 18,
@@ -1463,7 +1459,7 @@ class _StartHereCard extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.add_rounded, size: 22),
-                      label: Text(
+                      label: AutoText(
                         tr('Create a set'),
                         style: TextStyle(
                           fontSize: 15,
@@ -1488,7 +1484,7 @@ class _StartHereCard extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.explore_rounded, size: 20),
-                        label: Text(
+                        label: AutoText(
                           tr('Explore'),
                           style: TextStyle(
                             fontSize: 15,
@@ -1662,7 +1658,7 @@ class _JumpBackTile extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
-                      label: Text(
+                      label: AutoText(
                         tr('Continue'),
                         style: TextStyle(
                           fontSize: 16,
@@ -1900,10 +1896,8 @@ class _QuizletSetTile extends StatelessWidget {
                           Icon(pillIcon, size: 15, color: pillText),
                           const SizedBox(width: 5),
                           Flexible(
-                            child: Text(
+                            child: AutoText(
                               pill,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: pillText,
                                 fontSize: 12.5,

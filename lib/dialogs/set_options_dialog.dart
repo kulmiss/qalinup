@@ -1,8 +1,41 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets/auto_text.dart';
 
+/// Who can see a set / who can change its cards. Values are what the
+/// server stores (study_sets.visible_to / editable_by).
 class SetOptionsDialog extends StatefulWidget {
+  static const visibleOptions = {
+    'everyone': ('Everyone', 'Shown on Home, search and your profile.'),
+    'people_with_link': (
+      'Anyone with the link',
+      'Hidden from lists. Only people you send the link to can open it.',
+    ),
+    'just_me': ('Only me', 'Only you can see it.'),
+  };
+
+  static const editableOptions = {
+    'just_me': ('Only me', 'Only you can change the cards.'),
+    'everyone': (
+      'Anyone who can see it',
+      'Anyone who can open the set can add and fix cards. Only you can change these options or delete it.',
+    ),
+  };
+
+  /// Any stored value (or an old label from a draft) -> a valid option.
+  static String normalizeVisible(String? v) => switch ((v ?? '').toLowerCase()) {
+        'everyone' => 'everyone',
+        'people_with_link' || 'people with link' || 'people with a password' || 'anyone with the link' => 'people_with_link',
+        'just_me' || 'just me' || 'private' || 'only me' => 'just_me',
+        _ => 'everyone',
+      };
+
+  static String normalizeEditable(String? v) => switch ((v ?? '').toLowerCase()) {
+        'everyone' || 'anyone who can see it' => 'everyone',
+        _ => 'just_me', // also old "Certain people" (was never possible)
+      };
+
   final String initialVisibleTo;
   final String initialEditableBy;
   final Function(String visibleTo, String editableBy) onOptionsChanged;
@@ -27,8 +60,8 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
   @override
   void initState() {
     super.initState();
-    _visibleTo = widget.initialVisibleTo;
-    _editableBy = widget.initialEditableBy;
+    _visibleTo = SetOptionsDialog.normalizeVisible(widget.initialVisibleTo);
+    _editableBy = SetOptionsDialog.normalizeEditable(widget.initialEditableBy);
   }
 
   @override
@@ -100,15 +133,24 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _visibleTo,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
-                  items: ['Everyone', 'People with a password', 'Private']
-                      .map((val) => DropdownMenuItem(value: val, child: Text(tr(val))))
-                      .toList(),
+                  items: [
+                    for (final e in SetOptionsDialog.visibleOptions.entries)
+                      DropdownMenuItem(
+                        value: e.key,
+                        child: Text(
+                          tr(e.value.$1),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                   onChanged: (val) {
                     if (val != null) {
                       setState(() => _visibleTo = val);
@@ -116,6 +158,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     }
                   },
                 ),
+                _hint(theme, SetOptionsDialog.visibleOptions[_visibleTo]!.$2),
                 const SizedBox(height: 20),
 
                 // Editable by Section
@@ -134,15 +177,24 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _editableBy,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
-                  items: ['Just me', 'Certain people', 'Everyone']
-                      .map((val) => DropdownMenuItem(value: val, child: Text(tr(val))))
-                      .toList(),
+                  items: [
+                    for (final e in SetOptionsDialog.editableOptions.entries)
+                      DropdownMenuItem(
+                        value: e.key,
+                        child: Text(
+                          tr(e.value.$1),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                   onChanged: (val) {
                     if (val != null) {
                       setState(() => _editableBy = val);
@@ -150,6 +202,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     }
                   },
                 ),
+                _hint(theme, SetOptionsDialog.editableOptions[_editableBy]!.$2),
                 const SizedBox(height: 24),
                 Divider(color: theme.dividerColor.withValues(alpha: 0.5)),
                 const SizedBox(height: 12),
@@ -208,7 +261,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                       ),
                       elevation: 0,
                     ),
-                    child: Text(
+                    child: AutoText(
                       tr('Done'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
@@ -221,4 +274,13 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
       ),
     );
   }
+
+  /// What the picked option means, under the dropdown.
+  Widget _hint(ThemeData theme, String text) => Padding(
+        padding: const EdgeInsets.only(top: 8, left: 4),
+        child: Text(
+          tr(text),
+          style: TextStyle(color: theme.hintColor, fontSize: 12.5, height: 1.35),
+        ),
+      );
 }

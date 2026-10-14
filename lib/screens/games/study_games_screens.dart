@@ -8,10 +8,13 @@ import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
+import '../../widgets/celebrate.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'test_options_screen.dart';
+import '../../widgets/dashed_border.dart';
+import '../../widgets/auto_text.dart';
 
 // Files that imported these from here keep working.
 export 'test_options_screen.dart' show QType, TestSettings;
@@ -260,9 +263,8 @@ class _TestScreenState extends State<TestScreen> {
         title: OneTimeHint(
           id: 'game_test',
           message: tr("Pick the right answer for each question. You'll see your score at the end."),
-          child: Text(
+          child: AutoText(
             _done ? tr('Results') : tr('Test'),
-            maxLines: 1,
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ),
@@ -284,7 +286,15 @@ class _TestScreenState extends State<TestScreen> {
           ),
         ],
       ),
-      body: SafeArea(child: _done ? _result(theme) : _question(theme)),
+      body: SafeArea(
+        child: _done
+            // Confetti for a score of 50% or more.
+            ? CelebrateOnShow(
+                enabled: _qs.isNotEmpty && _correct / _qs.length >= 0.5,
+                child: _result(theme),
+              )
+            : _question(theme),
+      ),
     ));
   }
 
@@ -355,7 +365,7 @@ class _TestScreenState extends State<TestScreen> {
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
-                _TermCard(term: q.card.term, type: q.type),
+                _TermCard(term: q.card.term, type: q.type, imageUrl: q.card.imageUrl),
                 const SizedBox(height: 22),
                 ...switch (q.type) {
                   QType.multipleChoice => _multipleChoice(q, subtext),
@@ -394,6 +404,10 @@ class _TestScreenState extends State<TestScreen> {
       ? _OptState.wrong
       : _OptState.faded;
 
+  /// The right answer shown after a wrong pick: gets a dashed border.
+  bool _isReveal(bool isCorrectOption, bool isPicked) =>
+      _answered && isCorrectOption && !isPicked;
+
   List<Widget> _hint(String text, Color color) => [
     Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 10),
@@ -413,6 +427,7 @@ class _TestScreenState extends State<TestScreen> {
           letter: String.fromCharCode(65 + j),
           text: q.options[j],
           state: _stateFor(q.options[j] == q.card.definition, j == _picked),
+          revealed: _isReveal(q.options[j] == q.card.definition, j == _picked),
           onTap: () => _pickOption(j),
         ),
       ),
@@ -450,6 +465,7 @@ class _TestScreenState extends State<TestScreen> {
               letter: 'T',
               text: tr('True'),
               state: _stateFor(q.isTrue, _picked == 0),
+              revealed: _isReveal(q.isTrue, _picked == 0),
               onTap: () => _pickTrueFalse(true),
             ),
           ),
@@ -459,6 +475,7 @@ class _TestScreenState extends State<TestScreen> {
               letter: 'F',
               text: tr('False'),
               state: _stateFor(!q.isTrue, _picked == 1),
+              revealed: _isReveal(!q.isTrue, _picked == 1),
               onTap: () => _pickTrueFalse(false),
             ),
           ),
@@ -523,7 +540,7 @@ class _TestScreenState extends State<TestScreen> {
           children: [
             TextButton(
               onPressed: () => _grade(false), // "Don't know"
-              child: Text(tr("Don't know")),
+              child: AutoText(tr("Don't know")),
             ),
             const Spacer(),
             FilledButton(
@@ -534,7 +551,7 @@ class _TestScreenState extends State<TestScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: Text(
+              child: AutoText(
                 tr('Check'),
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
@@ -784,7 +801,10 @@ class _TermCard extends StatelessWidget {
   final String term;
   final QType type;
 
-  const _TermCard({required this.term, required this.type});
+  /// The card's picture, shown under the term as a clue.
+  final String? imageUrl;
+
+  const _TermCard({required this.term, required this.type, this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -855,6 +875,18 @@ class _TermCard extends StatelessWidget {
               height: 1.25,
             ),
           ),
+          if (imageUrl != null) ...[
+            const SizedBox(height: 16),
+            // Big enough to read, small enough to keep the answers in view.
+            Center(
+              child: CardImage(
+                url: imageUrl!,
+                height: 180,
+                fit: BoxFit.contain,
+                radius: 14,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -914,7 +946,7 @@ class _FeedbackBar extends StatelessWidget {
                 TextButton(
                   onPressed: onOverride,
                   style: TextButton.styleFrom(foregroundColor: color),
-                  child: Text(
+                  child: AutoText(
                     tr('I was right'),
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
@@ -933,7 +965,7 @@ class _FeedbackBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: Text(
+              child: AutoText(
                 last ? tr('See results') : tr('Continue'),
                 style: const TextStyle(
                   fontSize: 16,
@@ -957,11 +989,15 @@ class _OptionTile extends StatelessWidget {
   final _OptState state;
   final VoidCallback onTap;
 
+  /// Right answer you didn't pick: dashed green border instead of solid.
+  final bool revealed;
+
   const _OptionTile({
     required this.letter,
     required this.text,
     required this.state,
     required this.onTap,
+    this.revealed = false,
   });
 
   @override
@@ -987,12 +1023,18 @@ class _OptionTile extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: onTap,
-            child: AnimatedContainer(
+            child: DashedBorder(
+              enabled: revealed,
+              color: color,
+              child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: color, width: 2),
+                border: Border.all(
+                  color: revealed ? Colors.transparent : color,
+                  width: 2,
+                ),
               ),
               child: Row(
                 children: [
@@ -1038,6 +1080,7 @@ class _OptionTile extends StatelessWidget {
                 ],
               ),
             ),
+            ),
           ),
         ),
       ),
@@ -1072,7 +1115,7 @@ class _BottomButtons extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: onDone,
                 style: OutlinedButton.styleFrom(shape: shape),
-                child: Text(
+                child: AutoText(
                   tr('Done'),
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
