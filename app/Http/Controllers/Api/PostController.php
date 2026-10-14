@@ -9,6 +9,7 @@ use App\Models\PostLike;
 use App\Models\UserNotification;
 use App\Services\AchievementService;
 use App\Services\PushService;
+use App\Support\UserLocale;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
@@ -461,15 +462,14 @@ class PostController extends Controller
             return; // they already know
         }
 
-        $excerpt = $post->body ? Str::limit($post->body, 60) : 'your photo';
-
         // After the response is sent, so liking stays instant.
-        dispatch(fn () => app(PushService::class)->toUser(
+        // In the post author's app language (not the liker's).
+        dispatch(fn () => UserLocale::run($post->user_id, fn () => app(PushService::class)->toUser(
             $post->user_id,
-            "{$liker->name} liked your post",
-            $excerpt,
+            __('push.like_title', ['name' => $liker->name]),
+            $post->body ? Str::limit($post->body, 60) : __('push.like_photo'),
             ['type' => 'post_like', 'post_id' => $post->id],
-        ))->afterResponse();
+        )))->afterResponse();
     }
 
     /**

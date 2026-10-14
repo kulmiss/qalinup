@@ -6,6 +6,7 @@ use App\Models\Achievement;
 use App\Models\DeviceToken;
 use App\Models\UserNotification;
 use App\Services\PushService;
+use App\Support\UserLocale;
 use Illuminate\Support\Collection;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Actions\ActionResponse;
@@ -51,12 +52,13 @@ class SendTestAchievementPush extends Action
                 continue;
             }
 
-            $push->toUser(
+            // Same language the real push would use.
+            UserLocale::run($user, fn () => $push->toUser(
                 $user->id,
-                "🏆 Achievement unlocked: {$achievement->title}",
+                __('push.achievement_one', ['title' => $achievement->title]),
                 "{$achievement->icon} {$achievement->description}",
                 ['type' => 'achievement', 'key' => $achievement->key],
-            );
+            ));
             $sent++;
         }
 

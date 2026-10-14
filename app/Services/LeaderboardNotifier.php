@@ -7,6 +7,7 @@ use App\Models\MatchScore;
 use App\Models\SpeedRoundScore;
 use App\Models\StudySet;
 use App\Models\User;
+use App\Support\UserLocale;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -41,8 +42,8 @@ class LeaderboardNotifier
         $time = number_format($newMs / 1000, 1) . 's';
 
         $this->send($set, $userId, $passed->pluck('user_id')->all(), 'match',
-            fn (string $name) => "⚡ {$name} beat your Match time!",
-            fn (string $title) => "They matched \"{$title}\" in {$time}. Take your spot back!",
+            fn (string $name) => __('push.match_title', ['name' => $name]),
+            fn (string $title) => __('push.match_body', ['title' => $title, 'time' => $time]),
         );
     }
 
@@ -59,11 +60,14 @@ class LeaderboardNotifier
             ->limit(self::MAX_PER_EVENT)
             ->get(['user_id', 'score']);
 
-        $length = $seconds % 60 === 0 && $seconds >= 60 ? ($seconds / 60) . ' min' : "{$seconds}s";
+        // Built per receiver, so "min" / "daqiiqo" is in their language.
+        $length = fn () => $seconds % 60 === 0 && $seconds >= 60
+            ? __('push.minutes', ['n' => $seconds / 60])
+            : __('push.seconds', ['n' => $seconds]);
 
         $this->send($set, $userId, $passed->pluck('user_id')->all(), 'speed_round',
-            fn (string $name) => "⚡ {$name} beat your Speed Round score!",
-            fn (string $title) => "{$new} points in a {$length} round on \"{$title}\". Take your spot back!",
+            fn (string $name) => __('push.speed_title', ['name' => $name]),
+            fn (string $title) => __('push.speed_body', ['score' => $new, 'length' => $length(), 'title' => $title]),
         );
     }
 
@@ -77,7 +81,7 @@ class LeaderboardNotifier
         }
 
         $actor = User::find($actorId);
-        $name  = Str::of($actor?->name ?: 'Someone')->explode(' ')->first();
+        $name  = $actor?->name ? Str::of($actor->name)->explode(' ')->first() : null;
         $setTitle = Str::limit($set->title, 40);
         $push = app(PushService::class);
         $sent = 0;
@@ -89,11 +93,13 @@ class LeaderboardNotifier
                 continue;
             }
 
-            $push->toUser($userId, $title($name), $body($setTitle), [
-                'type'   => 'leaderboard',
-                'mode'   => $mode,
-                'set_id' => $set->id,
-            ]);
+            // In the receiver's app language.
+            UserLocale::run($userId, fn () => $push->toUser(
+                $userId,
+                $title($name ?? __('push.someone')),
+                $body($setTitle),
+                ['type' => 'leaderboard', 'mode' => $mode, 'set_id' => $set->id],
+            ));
             $sent++;
         }
 

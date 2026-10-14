@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Config;
 use App\Models\Payment;
 use App\Models\UserNotification;
+use App\Support\UserLocale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -83,18 +84,24 @@ class PaymentService
             ]);
         }
 
-        $until = $user->premium_until?->format('j M Y');
-
         try {
-            $this->push->toUser(
-                $user->id,
-                'Welcome to ' . Config::appName() . ' Plus! 🎉',
-                "Your {$payment->plan->name} plan is active" . ($until ? " until {$until}." : '.'),
-                [
-                    'type' => 'premium_activated',
-                    'premium_until' => $user->premium_until?->toIso8601String() ?? '',
-                ],
-            );
+            // In the user's app language.
+            UserLocale::run($user, function () use ($user, $payment) {
+                $until = $user->premium_until?->format(__('push.date_format'));
+                $plan = $payment->plan->name;
+
+                $this->push->toUser(
+                    $user->id,
+                    __('push.premium_title', ['app' => Config::appName()]),
+                    $until
+                        ? __('push.premium_body_until', ['plan' => $plan, 'date' => $until])
+                        : __('push.premium_body', ['plan' => $plan]),
+                    [
+                        'type' => 'premium_activated',
+                        'premium_until' => $user->premium_until?->toIso8601String() ?? '',
+                    ],
+                );
+            });
         } catch (Throwable $e) {
             Log::warning('[PAYMENT] Push failed', [
                 'user_id' => $user->id,

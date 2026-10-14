@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\UserLocale;
 use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\DeviceToken;
@@ -83,6 +84,11 @@ class AuthController extends Controller
                     if (!empty($backfill)) {
                         $user->update($backfill);
                     }
+                }
+
+                // Language picked in the app: pushes are sent in it.
+                if ($locale = UserLocale::normalize($request->header('X-App-Locale'))) {
+                    $user->forceFill(['locale' => $locale])->save();
                 }
 
                 $token = $user->createToken('auth_token')->plainTextToken;

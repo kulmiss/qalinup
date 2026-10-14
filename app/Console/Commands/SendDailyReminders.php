@@ -10,6 +10,7 @@ use App\Models\UserNotification;
 use App\Services\PushService;
 use App\Support\ReminderMessages;
 use App\Support\ShareCards;
+use App\Support\UserLocale;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -65,7 +66,7 @@ class SendDailyReminders extends Command
         User::query()
             ->whereIn('id', DeviceToken::select('user_id'))
             ->when($this->option('user'), fn ($q, $id) => $q->where('id', $id))
-            ->select('id', 'name', 'created_at', 'last_active_at')
+            ->select('id', 'name', 'locale', 'created_at', 'last_active_at')
             ->chunkById(200, function ($users) use (&$sent, &$skipped, &$rows, $push, $force, $dry, $todayStart, $today, $yesterday, $app, $now) {
                 $ids = $users->pluck('id');
 
@@ -102,7 +103,8 @@ class SendDailyReminders extends Command
                         }
                     }
 
-                    $msg = ReminderMessages::pick([
+                    // In the language the user picked in the app.
+                    $msg = UserLocale::run($user, fn () => ReminderMessages::pick([
                         'name'    => Str::of($user->name ?? '')->trim()->explode(' ')->first(),
                         'app'     => $app,
                         'user_id' => $user->id,
@@ -110,9 +112,9 @@ class SendDailyReminders extends Command
                         'streak'  => $this->streak($user->id, $yesterday),
                         'set'     => $this->recentSet($user->id),
                         'new'     => $user->created_at?->gt(now()->subDays(7)) && !isset($lastStudy[$user->id]),
-                    ]);
+                    ]));
 
-                    $rows[] = [$user->id, $user->name, $msg['title'], $msg['body']];
+                    $rows[] = [$user->id, $user->name, UserLocale::of($user), $msg['title'], $msg['body']];
                     if ($dry) {
                         continue;
                     }
@@ -129,7 +131,7 @@ class SendDailyReminders extends Command
             });
 
         if ($dry || $this->option('user')) {
-            $this->table(['User', 'Name', 'Title', 'Message'], $rows);
+            $this->table(['User', 'Name', 'Lang', 'Title', 'Message'], $rows);
         }
 
         $this->info($dry

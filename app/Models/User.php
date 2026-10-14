@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,15 +10,15 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
-     * (phone, premium_until, name_changed_at, the onboarding fields and
-     * last_active_at are set only with forceFill.)
+     * (phone, premium_until, name_changed_at, the onboarding fields,
+     * last_active_at and locale are set only with forceFill.)
      *
      * @var list<string>
      */
@@ -101,6 +102,12 @@ class User extends Authenticatable
     public function interests(): BelongsToMany
     {
         return $this->belongsToMany(Topic::class, 'user_topic')->withTimestamps();
+    }
+
+    /** App language ('en' / 'so'). Laravel notifications & mail use it. */
+    public function preferredLocale(): string
+    {
+        return \App\Support\UserLocale::of($this);
     }
 
     /** True while premium_until is in the future. */

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\UserLocale;
 use App\Models\Achievement;
 use App\Models\Flashcard;
 use App\Models\Post;
@@ -227,14 +228,15 @@ class AchievementService
         $first = $achievements[0];
         $more  = count($achievements) - 1;
 
-        app(PushService::class)->toUser(
+        // Badge name and texts in the user's app language.
+        UserLocale::run($userId, fn () => app(PushService::class)->toUser(
             $userId,
             $more > 0
-                ? "🏆 {$first->title} + {$more} more unlocked!"
-                : "🏆 Achievement unlocked: {$first->title}",
+                ? __('push.achievement_many', ['title' => $first->title, 'count' => $more])
+                : __('push.achievement_one', ['title' => $first->title]),
             "{$first->icon} {$first->description}",
             ['type' => 'achievement', 'key' => $first->key],
-        );
+        ));
     }
 
     /** Everything, with progress, for the Profile page. */
