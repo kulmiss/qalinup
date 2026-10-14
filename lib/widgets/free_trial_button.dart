@@ -45,25 +45,28 @@ class FreeTrialButton extends StatelessWidget {
             height: height,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.auto_awesome_rounded,
-                    size: fontSize + 2,
-                    color: _navy,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    text,
-                    style: TextStyle(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: fontSize + 2,
                       color: _navy,
-                      fontWeight: FontWeight.w800,
-                      fontSize: fontSize,
-                      letterSpacing: 0.2,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Text(
+                      text,
+                      style: TextStyle(
+                        color: _navy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: fontSize,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -99,21 +102,24 @@ class PlusBadge extends StatelessWidget {
             height: height,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.workspace_premium_rounded, size: 18, color: fg),
-                  const SizedBox(width: 6),
-                  Text(
-                    tr('Plus'),
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      letterSpacing: 0.2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.workspace_premium_rounded, size: 18, color: fg),
+                    const SizedBox(width: 6),
+                    Text(
+                      tr('Plus'),
+                      style: TextStyle(
+                        color: fg,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        letterSpacing: 0.2,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -132,6 +138,8 @@ class PlusMembershipSheet extends StatelessWidget {
     final extend = await showModalBottomSheet<bool>(
       context: context,
       useSafeArea: true,
+      // Lets the sheet grow past half the screen (Somali text is longer).
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -147,7 +155,9 @@ class PlusMembershipSheet extends StatelessWidget {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
-  static String _date(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+  static String _date(DateTime d) => AppLang.isSomali
+      ? '${d.day}/${d.month}/${d.year}'
+      : '${d.day} ${_months[d.month - 1]} ${d.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +172,8 @@ class PlusMembershipSheet extends StatelessWidget {
         ? 0
         : (until.difference(DateTime.now()).inHours / 24).ceil().clamp(0, 9999);
 
-    return Padding(
+    // Scrolls on small phones instead of overflowing.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -205,9 +216,11 @@ class PlusMembershipSheet extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          tr('Active membership'),
-                          style: TextStyle(color: subtext, fontSize: 14),
+                        Flexible(
+                          child: Text(
+                            tr('Active membership'),
+                            style: TextStyle(color: subtext, fontSize: 14),
+                          ),
                         ),
                       ],
                     ),

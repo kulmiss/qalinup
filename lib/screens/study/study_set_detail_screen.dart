@@ -828,20 +828,23 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _alphabetic ? tr('Alphabetical') : tr('Original'),
-              style: TextStyle(
-                color: onSurface,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _alphabetic ? tr('Alphabetical') : tr('Original'),
+                style: TextStyle(
+                  color: onSurface,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.sort_rounded, size: 20, color: subtextOf(theme)),
-          ],
+              const SizedBox(width: 4),
+              Icon(Icons.sort_rounded, size: 20, color: subtextOf(theme)),
+            ],
+          ),
         ),
       ),
     );
@@ -893,15 +896,17 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
           child: Row(
             children: [
-              Text(
-                tr('Cards'),
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  tr('Cards'),
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               if (_cards.isNotEmpty) _sortButton(theme),
             ],
           ),

@@ -462,14 +462,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: isDark ? Colors.white : Colors.redAccent,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          _googleSignInReady
-                              ? tr('Continue with Google')
-                              : tr('Preparing Google...'),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.onSurface,
+                        Flexible(
+                          child: Text(
+                            _googleSignInReady
+                                ? tr('Continue with Google')
+                                : tr('Preparing Google...'),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ],
@@ -507,12 +509,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: colorScheme.onSurface,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          tr('Continue with Apple'),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.onSurface,
+                        Flexible(
+                          child: Text(
+                            tr('Continue with Apple'),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ],

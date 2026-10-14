@@ -365,6 +365,8 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
       uri,
       headers: {
         'Accept': 'text/html,application/xhtml+xml,application/json',
+        // Pages (terms, privacy, FAQ...) come back in the app's language.
+        if (sameServer) 'X-App-Locale': AppLang.code,
         if (hasToken && sameServer) 'Authorization': 'Bearer $cleanToken',
       },
     );

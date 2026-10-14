@@ -245,13 +245,21 @@ class _TimeBox extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-              color: Colors.white.withValues(alpha: 0.85),
+          // Shrinks long labels ("ILBIRIQSI") to fit the 56px box.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                  color: Colors.white.withValues(alpha: 0.85),
+                ),
+              ),
             ),
           ),
         ],

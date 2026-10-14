@@ -213,32 +213,35 @@ class CardFilterChip extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 15, color: selected ? scheme.primary : subtext),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 15, color: selected ? scheme.primary : subtext),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? scheme.primary : scheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(width: 6),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    color: selected ? scheme.primary : subtext,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? scheme.primary : scheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$count',
-                style: TextStyle(
-                  color: selected ? scheme.primary : subtext,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
-}
+}

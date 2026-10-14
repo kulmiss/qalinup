@@ -625,14 +625,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Text(
-                            tr('Photos'),
-                            style: TextStyle(
-                              color: text,
-                              fontWeight: FontWeight.w800,
+                          Expanded(
+                            child: Text(
+                              tr('Photos'),
+                              style: TextStyle(
+                                color: text,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Text(
                             '$_imageCount/$_maxImages',
                             style: TextStyle(

@@ -1,15 +1,15 @@
-import '../Utils/app_routes.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../Utils/app_routes.dart';
+import '../Utils/app_toast.dart';
+import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../services/card_progress_service.dart';
 import 'flip_card.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
-import '../Utils/app_toast.dart';
-import '../l10n/l10n.dart';
 
 // ===================== card_group =====================
 
@@ -227,15 +227,17 @@ class ModeGroup extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
             child: Row(
               children: [
-                Text(
-                  tr('Study modes'),
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                Expanded(
+                  child: Text(
+                    tr('Study modes'),
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 if (done > 0)
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
@@ -633,20 +635,23 @@ class StatusTag extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(group.icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            tr(group.label),
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(group.icon, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(
+              tr(group.label),
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

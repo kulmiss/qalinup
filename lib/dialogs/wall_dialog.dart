@@ -68,77 +68,79 @@ class WallDialogShell extends StatelessWidget {
             borderRadius: BorderRadius.circular(32),
             clipBehavior: Clip.antiAlias,
             elevation: 16,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // ---------- Header ----------
-                Container(
-                  height: 156,
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [WallColors.navy, WallColors.indigo],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ---------- Header ----------
+                  Container(
+                    height: 156,
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [WallColors.navy, WallColors.indigo],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Positioned(
+                          top: -36,
+                          right: -24,
+                          child: _Bubble(size: 120, color: WallColors.purple),
+                        ),
+                        const Positioned(
+                          bottom: -46,
+                          left: -20,
+                          child: _Bubble(size: 130, color: WallColors.indigo),
+                        ),
+                        const Positioned(
+                          top: 22,
+                          left: 34,
+                          child: _Spark(size: 10),
+                        ),
+                        const Positioned(
+                          bottom: 30,
+                          right: 40,
+                          child: _Spark(size: 7),
+                        ),
+                        art,
+                      ],
                     ),
                   ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Positioned(
-                        top: -36,
-                        right: -24,
-                        child: _Bubble(size: 120, color: WallColors.purple),
-                      ),
-                      const Positioned(
-                        bottom: -46,
-                        left: -20,
-                        child: _Bubble(size: 130, color: WallColors.indigo),
-                      ),
-                      const Positioned(
-                        top: 22,
-                        left: 34,
-                        child: _Spark(size: 10),
-                      ),
-                      const Positioned(
-                        bottom: 30,
-                        right: 40,
-                        child: _Spark(size: 7),
-                      ),
-                      art,
-                    ],
-                  ),
-                ),
 
-                // ---------- Body ----------
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-                  child: Column(
-                    children: [
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: text,
+                  // ---------- Body ----------
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+                    child: Column(
+                      children: [
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: text,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          height: 1.45,
-                          color: sub,
+                        const SizedBox(height: 8),
+                        Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            height: 1.45,
+                            color: sub,
+                          ),
                         ),
-                      ),
-                      ...children,
-                    ],
+                        ...children,
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -231,12 +233,14 @@ class _WallButtonState extends State<WallButton> {
           children: [
             Icon(widget.icon, color: Colors.white, size: 22),
             const SizedBox(width: 8),
-            Text(
-              widget.label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+            Flexible(
+              child: Text(
+                widget.label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],

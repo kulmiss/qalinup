@@ -637,20 +637,23 @@ class _ActionChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: c.text, size: 20),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: c.text,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14.5,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: c.text, size: 20),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: c.text,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -782,7 +785,9 @@ class _PostMenu extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: color ?? c.text),
             const SizedBox(width: 10),
-            Text(label, style: TextStyle(color: color ?? c.text, fontSize: 15)),
+            Flexible(
+              child: Text(label, style: TextStyle(color: color ?? c.text, fontSize: 15)),
+            ),
           ],
         ),
       );

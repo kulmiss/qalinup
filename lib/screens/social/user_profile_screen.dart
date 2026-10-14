@@ -338,7 +338,9 @@ class _UserProfileScreenState extends State<UserProfileScreen>
         children: [
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 12),
-          Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
         ],
       ),
     );
@@ -459,20 +461,23 @@ class _Badge extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 5),
+            Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

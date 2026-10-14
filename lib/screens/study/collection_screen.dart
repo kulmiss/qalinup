@@ -4,6 +4,7 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../l10n/l10n.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
@@ -11,7 +12,6 @@ import '../../services/config_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
 import 'create_set_screen.dart';
-import '../../l10n/l10n.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -1179,20 +1179,23 @@ class _FilterDropdown extends StatelessWidget {
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _options[value]!,
-              style: TextStyle(
-                color: p.text,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _options[value]!,
+                style: TextStyle(
+                  color: p.text,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.filter_list_rounded, color: p.subtext, size: 20),
-          ],
+              const SizedBox(width: 4),
+              Icon(Icons.filter_list_rounded, color: p.subtext, size: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -1327,7 +1330,9 @@ class _StudySetCard extends StatelessWidget {
                         children: [
                           Icon(Icons.edit_outlined, size: 18, color: p.text),
                           const SizedBox(width: 10),
-                          Text(tr('Edit set'), style: TextStyle(color: p.text)),
+                          Flexible(
+                            child: Text(tr('Edit set'), style: TextStyle(color: p.text)),
+                          ),
                         ],
                       ),
                     ),
@@ -1341,9 +1346,11 @@ class _StudySetCard extends StatelessWidget {
                             color: Colors.redAccent,
                           ),
                           SizedBox(width: 10),
-                          Text(
-                            tr('Delete set'),
-                            style: TextStyle(color: Colors.redAccent),
+                          Flexible(
+                            child: Text(
+                              tr('Delete set'),
+                              style: TextStyle(color: Colors.redAccent),
+                            ),
                           ),
                         ],
                       ),

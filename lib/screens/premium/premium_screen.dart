@@ -1253,91 +1253,93 @@ class _PayingDialogState extends State<_PayingDialog>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Pulsing phone
-              ScaleTransition(
-                scale: Tween(begin: 0.92, end: 1.08).animate(
-                  CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
-                ),
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _indigo.withValues(alpha: 0.12),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Pulsing phone
+                ScaleTransition(
+                  scale: Tween(begin: 0.92, end: 1.08).animate(
+                    CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
                   ),
-                  child: const Icon(
-                    Icons.phonelink_ring_rounded,
-                    color: _indigo,
-                    size: 38,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
-              ),
-              const SizedBox(height: 18),
-
-              // Amount + phone, one per row
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: border, width: 1.5),
-                ),
-                child: Column(
-                  children: [
-                    _InfoRow(label: tr('Amount'), value: widget.price),
-                    Divider(height: 18, color: border),
-                    _InfoRow(
-                      label: tr('Phone'),
-                      value: formatSomaliPhone(widget.phone),
-                      icon: Icons.phone_android_rounded,
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _indigo.withValues(alpha: 0.12),
                     ),
-                  ],
+                    child: const Icon(
+                      Icons.phonelink_ring_rounded,
+                      color: _indigo,
+                      size: 38,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
+                ),
+                const SizedBox(height: 18),
 
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  minHeight: 5,
-                  color: _indigo,
-                  backgroundColor: _indigo.withValues(alpha: 0.12),
+                // Amount + phone, one per row
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: border, width: 1.5),
+                  ),
+                  child: Column(
+                    children: [
+                      _InfoRow(label: tr('Amount'), value: widget.price),
+                      Divider(height: 18, color: border),
+                      _InfoRow(
+                        label: tr('Phone'),
+                        value: formatSomaliPhone(widget.phone),
+                        icon: Icons.phone_android_rounded,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                widget.checking ? tr('Checking…') : tr('Waiting for your PIN…'),
-                style: TextStyle(
-                  color: sub,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                const SizedBox(height: 20),
+
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    minHeight: 5,
+                    color: _indigo,
+                    backgroundColor: _indigo.withValues(alpha: 0.12),
+                  ),
                 ),
-              ),
-              if (widget.onHelp != null) ...[
-                const SizedBox(height: 6),
-                _WhatsAppHelp(onTap: widget.onHelp!),
-              ] else
-                const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 10),
+                Text(
+                  widget.checking ? tr('Checking…') : tr('Waiting for your PIN…'),
+                  style: TextStyle(
+                    color: sub,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (widget.onHelp != null) ...[
+                  const SizedBox(height: 6),
+                  _WhatsAppHelp(onTap: widget.onHelp!),
+                ] else
+                  const SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
       ),
@@ -1360,11 +1362,13 @@ class _InfoRow extends StatelessWidget {
 
     return Row(
       children: [
-        Text(
-          label,
-          style: TextStyle(color: sub, fontSize: 13.5, fontWeight: FontWeight.w600),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(color: sub, fontSize: 13.5, fontWeight: FontWeight.w600),
+          ),
         ),
-        const Spacer(),
+        const SizedBox(width: 8),
         if (icon != null) ...[
           Icon(icon, size: 16, color: _indigo),
           const SizedBox(width: 6),
@@ -1474,50 +1478,52 @@ class _PaymentResultDialog extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color.withValues(alpha: 0.12),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color.withValues(alpha: 0.12),
+                ),
+                child: Icon(icon, color: color, size: 38),
               ),
-              child: Icon(icon, color: color, size: 38),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: text,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+              const SizedBox(height: 20),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
-            ),
-            const SizedBox(height: 24),
-            _LipButton(
-              label: unconfirmed ? tr('Check again') : tr('Try again'),
-              onTap: () => Navigator.pop(context, true),
-            ),
-            const SizedBox(height: 4),
-            if (onHelp != null) _WhatsAppHelp(onTap: onHelp!),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              style: TextButton.styleFrom(foregroundColor: sub),
-              child: Text(
-                tr('Close'),
-                style: TextStyle(fontWeight: FontWeight.w700),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              _LipButton(
+                label: unconfirmed ? tr('Check again') : tr('Try again'),
+                onTap: () => Navigator.pop(context, true),
+              ),
+              const SizedBox(height: 4),
+              if (onHelp != null) _WhatsAppHelp(onTap: onHelp!),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                style: TextButton.styleFrom(foregroundColor: sub),
+                child: Text(
+                  tr('Close'),
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

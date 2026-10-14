@@ -75,10 +75,12 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
               children: [
                 Icon(Icons.palette_outlined, color: theme.colorScheme.primary),
                 const SizedBox(width: 10),
-                Text(
-                  tr('Appearance'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child: Text(
+                    tr('Appearance'),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],

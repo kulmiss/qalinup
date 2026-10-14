@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../l10n/l10n.dart';
 
 class SetOptionsDialog extends StatefulWidget {
@@ -69,12 +70,14 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(
-                      tr('Set Options'),
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: theme.textTheme.titleLarge?.color,
+                    Flexible(
+                      child: Text(
+                        tr('Set Options'),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: theme.textTheme.titleLarge?.color,
+                        ),
                       ),
                     ),
                   ],
@@ -86,9 +89,11 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                   children: [
                     Icon(Icons.visibility_outlined, size: 18, color: theme.hintColor),
                     const SizedBox(width: 8),
-                    Text(
-                      tr('Visible to'),
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    Flexible(
+                      child: Text(
+                        tr('Visible to'),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),
@@ -118,9 +123,11 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                   children: [
                     Icon(Icons.edit_outlined, size: 18, color: theme.hintColor),
                     const SizedBox(width: 8),
-                    Text(
-                      tr('Editable by'),
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    Flexible(
+                      child: Text(
+                        tr('Editable by'),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),
@@ -170,12 +177,14 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                             child: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent, size: 20),
                           ),
                           const SizedBox(width: 12),
-                          Text(
-                            tr('Delete Study Set'),
-                            style: TextStyle(
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                          Flexible(
+                            child: Text(
+                              tr('Delete Study Set'),
+                              style: TextStyle(
+                                color: Colors.redAccent,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
                             ),
                           ),
                         ],

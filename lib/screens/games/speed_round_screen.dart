@@ -816,11 +816,13 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              trf('{0} rounds', [_label(_seconds)]),
-              style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+            Expanded(
+              child: Text(
+                trf('{0} rounds', [_label(_seconds)]),
+                style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             if (_boardLoading)
               const SizedBox(
                 width: 18,
@@ -1012,16 +1014,19 @@ class _Pill extends StatelessWidget {
         color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: TextStyle(color: color, fontWeight: FontWeight.w900),
-          ),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 4),
+            Text(
+              text,
+              style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
       ),
     );
   }

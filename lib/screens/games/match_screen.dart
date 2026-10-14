@@ -10,6 +10,7 @@ import '../../Utils/app_logger.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
 import '../../dialogs/quit_game_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../providers/user_provider.dart';
@@ -21,7 +22,6 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
-import '../../l10n/l10n.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 const _silver = Color(0xFF9AA3B5);
@@ -636,15 +636,17 @@ class _MatchScreenState extends State<MatchScreen> {
                       const SizedBox(height: 22),
                       Row(
                         children: [
-                          Text(
-                            tr('Leaderboard'),
-                            style: TextStyle(
-                              color: scheme.onSurface,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
+                          Expanded(
+                            child: Text(
+                              tr('Leaderboard'),
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           if (_boardLoading)
                             const SizedBox(
                               width: 16,
@@ -752,106 +754,108 @@ class _ChallengeDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Your photo with the time badge on it
-            Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.bottomCenter,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: starGold, width: 3),
-                  ),
-                  child: UserAvatar(user: me, radius: 46),
-                ),
-                Positioned(
-                  bottom: -14,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Your photo with the time badge on it
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: scheme.primary,
-                      borderRadius: BorderRadius.circular(20),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: starGold, width: 3),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.timer_outlined,
-                          size: 15,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          time,
-                          style: const TextStyle(
+                    child: UserAvatar(user: me, radius: 46),
+                  ),
+                  Positioned(
+                    bottom: -14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 15,
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Text(
+                            time,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 28),
-            Text(
-              trf('Nice one, {0}!', [me.name.split(' ').first]),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontSize: 21,
-                fontWeight: FontWeight.w900,
+                ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              trf('You matched everything in {0}.\nChallenge a friend to beat your time!', [time]),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: subtextOf(theme),
-                height: 1.4,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton.icon(
-                onPressed: onChallenge,
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                icon: const Icon(Icons.bolt_rounded),
-                label: Text(
-                  tr('Challenge a friend'),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              const SizedBox(height: 28),
+              Text(
+                trf('Nice one, {0}!', [me.name.split(' ').first]),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            TextButton(
-              onPressed: onSkip,
-              child: Text(
-                tr('Not now'),
+              const SizedBox(height: 6),
+              Text(
+                trf('You matched everything in {0}.\nChallenge a friend to beat your time!', [time]),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: subtextOf(theme),
-                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: onChallenge,
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.bolt_rounded),
+                  label: Text(
+                    tr('Challenge a friend'),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: onSkip,
+                child: Text(
+                  tr('Not now'),
+                  style: TextStyle(
+                    color: subtextOf(theme),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1153,20 +1157,23 @@ class _Pill extends StatelessWidget {
       color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w900,
-            fontFeatures: const [FontFeature.tabularFigures()],
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w900,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

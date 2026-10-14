@@ -93,16 +93,18 @@ class _FlipCardState extends State<FlipCard>
           children: [
             Row(
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: isBack ? scheme.primary : subtext,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: isBack ? scheme.primary : subtext,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 // Hint on the term side that the back has a picture.
                 if (!isBack && image != null && widget.showImageHint)
                   Icon(Icons.image_outlined, size: 16, color: subtext),
@@ -224,4 +226,4 @@ class _CardImage extends StatelessWidget {
       ),
     );
   }
-}
+}

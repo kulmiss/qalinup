@@ -6,10 +6,10 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/config_service.dart';
-import '../../l10n/l10n.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -892,28 +892,31 @@ class _TopicsPage extends StatelessWidget {
                                   : Colors.black.withValues(alpha: 0.08)),
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (selected.contains(t.id)) ...[
-                          const Icon(
-                            Icons.check_rounded,
-                            size: 16,
-                            color: Colors.white,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (selected.contains(t.id)) ...[
+                            const Icon(
+                              Icons.check_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            t.name,
+                            style: TextStyle(
+                              color: selected.contains(t.id)
+                                  ? Colors.white
+                                  : text,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
                           ),
-                          const SizedBox(width: 6),
                         ],
-                        Text(
-                          t.name,
-                          style: TextStyle(
-                            color: selected.contains(t.id)
-                                ? Colors.white
-                                : text,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

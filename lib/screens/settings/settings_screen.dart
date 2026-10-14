@@ -13,12 +13,12 @@ import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../dialogs/appearance_bottom_sheet.dart';
 import '../../dialogs/logout_dialog.dart';
+import '../../l10n/l10n.dart';
 import '../../main.dart';
 import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
-import '../../l10n/l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -674,8 +674,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final text = Theme.of(context).colorScheme.onSurface;
 
     return AlertDialog(
+      scrollable: true, // keyboard + longer Somali text on small phones
       // Scrolls instead of overflowing when the keyboard opens.
-      scrollable: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       icon: const Icon(
         Icons.warning_amber_rounded,

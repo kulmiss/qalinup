@@ -267,15 +267,17 @@ class _AchievementsSectionState extends State<AchievementsSection> {
 
     final header = Row(
       children: [
-        Text(
-          tr('Achievements'),
-          style: TextStyle(
-            color: _Q.text(context),
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+        Expanded(
+          child: Text(
+            tr('Achievements'),
+            style: TextStyle(
+              color: _Q.text(context),
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-        const Spacer(),
+        const SizedBox(width: 8),
         if (!_loading && !_failed)
           TextButton(
             onPressed: _openAll,
@@ -1211,32 +1213,37 @@ void showAchievementSheet(BuildContext context, Achievement a) {
               ),
               const SizedBox(height: 22),
               if (a.unlocked)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle_rounded,
-                      color: cat.color,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      trf('Earned {0}', [PostCard.ago(a.unlockedAt)]),
-                      style: TextStyle(
-                        color: text,
-                        fontWeight: FontWeight.w800,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: cat.color,
+                        size: 20,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        trf('Earned {0}', [PostCard.ago(a.unlockedAt)]),
+                        style: TextStyle(
+                          color: text,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 )
               else ...[
                 Row(
                   children: [
-                    Text(
-                      tr('Progress'),
-                      style: TextStyle(color: sub, fontWeight: FontWeight.w700),
+                    Expanded(
+                      child: Text(
+                        tr('Progress'),
+                        style: TextStyle(color: sub, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     Text(
                       a.progressLabel,
                       style: TextStyle(

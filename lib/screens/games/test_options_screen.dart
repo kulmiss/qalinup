@@ -269,12 +269,14 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                   color: _wrongRed,
                                 ),
                                 SizedBox(width: 6),
-                                Text(
-                                  tr('Turn on at least one question type'),
-                                  style: TextStyle(
-                                    color: _wrongRed,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                Expanded(
+                                  child: Text(
+                                    tr('Turn on at least one question type'),
+                                    style: TextStyle(
+                                      color: _wrongRed,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],

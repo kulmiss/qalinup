@@ -41,51 +41,53 @@ class MoreOptionsBottomSheet extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            ListTile(
-              leading: Container(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
                 width: 40,
-                height: 40,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.palette_outlined,
-                  color: theme.colorScheme.primary,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              title: Text(
-                tr('Appearance'),
-                style: TextStyle(fontWeight: FontWeight.w600),
+              const SizedBox(height: 16),
+
+              ListTile(
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.palette_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                title: Text(
+                  tr('Appearance'),
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(tr('Light, Dark or System')),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.pop(context);
+                  AppearanceBottomSheet.show(
+                    context,
+                    currentMode: currentThemeMode,
+                    onModeSelected: onThemeModeSelected,
+                  );
+                },
               ),
-              subtitle: Text(tr('Light, Dark or System')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () {
-                Navigator.pop(context);
-                AppearanceBottomSheet.show(
-                  context,
-                  currentMode: currentThemeMode,
-                  onModeSelected: onThemeModeSelected,
-                );
-              },
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-}
+}

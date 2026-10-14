@@ -20,6 +20,7 @@ import '../Utils/utils.dart';
 import '../dialogs/maintenance_dialog.dart';
 import '../dialogs/session_expired_dialog.dart';
 import '../dialogs/update_required_dialog.dart';
+import '../l10n/l10n.dart';
 // import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../providers/user_provider.dart';
@@ -340,6 +341,8 @@ class ApiService {
       "X-APP-ID": Constants.appId,
       "X-API-KEY": Constants.key,
       "X-App-Version": await Utils.getAppVersion(),
+      // App language ('en' / 'so'): the server sends pushes in it.
+      "X-App-Locale": AppLang.code,
       'ngrok-skip-browser-warning': 'true',
       "Content-Type": "application/json",
       "Accept": "application/json",
