@@ -9,6 +9,7 @@ use App\Services\AchievementService;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class StudySessionController extends Controller
@@ -105,11 +106,21 @@ class StudySessionController extends Controller
      * Use in the set detail response:
      *   'modes_played' => StudySessionController::modesPlayed($userId, $set->id),
      */
-    public static function modesPlayed(int $userId, int $setId): array
+    public static function modesPlayed(int $userId, int $setId, bool $sinceReset = false): array
     {
+        // $sinceReset: only games after the user's last "Reset progress"
+        // (for the ✓). Without it: every game ever (for free-play locks).
+        $resetAt = $sinceReset
+            ? DB::table('study_set_resets')
+                ->where('user_id', $userId)
+                ->where('study_set_id', $setId)
+                ->value('reset_at')
+            : null;
+
         return StudySession::where('user_id', $userId)
             ->where('study_set_id', $setId)
             ->whereNotNull('mode')
+            ->when($resetAt, fn ($q) => $q->where('created_at', '>', $resetAt))
             ->distinct()
             ->pluck('mode')
             ->values()

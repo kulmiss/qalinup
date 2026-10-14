@@ -282,9 +282,12 @@ class StudySetController extends Controller
                 ->where('study_set_id', $set->id)
                 ->exists();
 
-            // Modes YOU played on this set: ["flashcards", "match", …]
-            // The app shows a ✓ next to each one.
+            // Modes YOU ever played on this set: ["flashcards", "match", …]
+            // Free users get one play per game, so this drives the 🔒.
             $data['modes_played'] = StudySessionController::modesPlayed($me, $set->id);
+
+            // Same, but only since your last "Reset progress": the ✓.
+            $data['modes_done'] = StudySessionController::modesPlayed($me, $set->id, sinceReset: true);
 
             // Players on each game's leaderboard (the 🏆 on the modes).
             $data['leaderboards'] = [

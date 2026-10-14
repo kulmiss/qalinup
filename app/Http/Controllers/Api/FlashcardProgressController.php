@@ -78,6 +78,13 @@ class FlashcardProgressController extends Controller
                 ->whereIn('flashcard_id', Flashcard::where('study_set_id', $id)->select('id'))
                 ->delete();
 
+            // Remember the reset: study mode ✓ start over, and the set
+            // stays in "Jump back in".
+            DB::table('study_set_resets')->updateOrInsert(
+                ['user_id' => $request->user()->id, 'study_set_id' => (int) $id],
+                ['reset_at' => now()],
+            );
+
             $this->debug($request, 'CARD_PROGRESS', 'Progress reset', [
                 'study_set_id' => (int) $id,
                 'cards'        => $deleted,

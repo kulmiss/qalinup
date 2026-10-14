@@ -202,25 +202,42 @@ class FeedController extends Controller
                 fn($p) => $p->where('user_id', $me)->where('status', $status)
             );
 
+            // A set you reset stays here (with 0 progress) until newer
+            // sets push it out.
+            $resetOf = fn($q) => $q->from('study_set_resets')
+                ->whereColumn('study_set_resets.study_set_id', 'study_sets.id')
+                ->where('study_set_resets.user_id', $me);
+
             $jumpBackIn = StudySet::query()
+                ->select('study_sets.*')
                 ->where(fn($q) => $q->where('user_id', $me)->orWhere('visible_to', 'everyone'))
-                ->whereHas('flashcards.progress', fn($p) => $p->where('user_id', $me))
+                ->where(fn($q) => $q
+                    ->whereHas('flashcards.progress', fn($p) => $p->where('user_id', $me))
+                    ->orWhereExists($resetOf))
                 ->with(self::AUTHOR)
                 ->withCount([
                     'flashcards',
                     'flashcards as mastered_count' => $byStatus('mastered'),
                     'flashcards as learning_count' => $byStatus('learning'),
                 ])
-                ->orderByDesc(
-                    FlashcardProgress::select('flashcard_progress.updated_at')
+                ->addSelect([
+                    'last_progress_at' => FlashcardProgress::select('flashcard_progress.updated_at')
                         ->join('flashcards', 'flashcards.id', '=', 'flashcard_progress.flashcard_id')
                         ->whereColumn('flashcards.study_set_id', 'study_sets.id')
                         ->where('flashcard_progress.user_id', $me)
                         ->latest('flashcard_progress.updated_at')
-                        ->limit(1)
-                )
+                        ->limit(1),
+                    'last_reset_at' => DB::table('study_set_resets')
+                        ->select('reset_at')
+                        ->whereColumn('study_set_resets.study_set_id', 'study_sets.id')
+                        ->where('study_set_resets.user_id', $me)
+                        ->limit(1),
+                ])
+                // Latest of: last card studied, last reset (works in MySQL and SQLite).
+                ->orderByRaw("CASE WHEN COALESCE(last_progress_at, '') >= COALESCE(last_reset_at, '') THEN last_progress_at ELSE last_reset_at END DESC")
                 ->limit(6)
-                ->get();
+                ->get()
+                ->makeHidden(['last_progress_at', 'last_reset_at']);
 
             // What this user likes (topics + authors), for ranking.
             $interests = app(InterestService::class);
