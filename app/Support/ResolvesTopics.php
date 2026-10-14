@@ -73,4 +73,4 @@ trait ResolvesTopics
 
         return array_values(array_unique($ids));
     }
-}
+}

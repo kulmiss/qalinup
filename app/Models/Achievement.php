@@ -43,4 +43,4 @@ class Achievement extends Model
     {
         return $query->where('is_active', true)->orderBy('position');
     }
-}
+}

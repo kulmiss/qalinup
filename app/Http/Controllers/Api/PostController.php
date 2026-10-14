@@ -496,4 +496,4 @@ class PostController extends Controller
             return $this->fail($request, 'POST_SHOW', $e, [], 'Failed to load post');
         }
     }
-}
+}

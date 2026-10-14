@@ -64,6 +64,10 @@ class User extends Authenticatable implements HasLocalePreference
             'name_changed_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'last_active_at' => 'datetime',
+            'welcome_emailed_at' => 'datetime',
+            'welcome_back_emailed_at' => 'datetime',
+            'inactive_emailed_at' => 'datetime',
+            'email_opt_out_at' => 'datetime',
         ];
     }
 

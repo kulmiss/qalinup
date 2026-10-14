@@ -26,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [
             \App\Http\Middleware\SetUserLocale::class,
         ]);
+        // Gmail's one-click unsubscribe POSTs without a CSRF token
+        // (the link itself is signed).
+        $middleware->validateCsrfTokens(except: ['email/unsubscribe/*']);
+
         $middleware->web(append: [
             \App\Http\Middleware\SetUserLocale::class,
         ]);

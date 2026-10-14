@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\EmailService;
 use App\Http\Controllers\Controller;
 use App\Models\UserDevice;
 use Illuminate\Http\JsonResponse;
@@ -54,7 +55,15 @@ class DeviceInfoController extends Controller
         $device->last_seen_at = $now;
         $device->save();
 
+        // Back after a long break: "welcome back" email (at most monthly).
+        $wasAway = $user->last_active_at
+            && $user->last_active_at->lte($now->copy()->subDays(EmailService::WELCOME_BACK_AFTER_DAYS));
+
         $user->forceFill(['last_active_at' => $now])->save();
+
+        if ($wasAway) {
+            dispatch(fn () => app(EmailService::class)->welcomeBack($user))->afterResponse();
+        }
 
         return response()->json([
             'status'  => true,

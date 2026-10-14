@@ -22,3 +22,11 @@ Schedule::command('reminders:daily')
     ->timezone('Africa/Mogadishu')
     ->withoutOverlapping()
     ->runInBackground();
+
+// "We miss you" email for users who haven't opened the app for a while
+// (Nova configs: inactive_email_days, emails_enabled). Somalia time.
+Schedule::command('emails:inactive')
+    ->dailyAt('10:00')
+    ->timezone('Africa/Mogadishu')
+    ->withoutOverlapping()
+    ->runInBackground();

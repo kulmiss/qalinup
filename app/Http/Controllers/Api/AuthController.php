@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\EmailService;
 use App\Support\UserLocale;
 use App\Http\Controllers\Controller;
 use App\Models\Config;
@@ -105,6 +106,11 @@ class AuthController extends Controller
                     'token' => $token,
                 ];
             });
+
+            // New account: welcome email, after the answer is sent (login stays fast).
+            if ($responseData['is_new_user'] && ($newUser = User::where('email', $responseData['user']['email'])->first())) {
+                dispatch(fn () => app(EmailService::class)->welcome($newUser))->afterResponse();
+            }
 
             $this->note($request, 'AUTH', 'Login successful', [
                 'is_new_user' => $responseData['is_new_user'],

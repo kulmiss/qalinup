@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\EmailUnsubscribeController;
 use App\Http\Controllers\PostShareController;
 use App\Http\Controllers\SetShareController;
 use App\Http\Controllers\ShareImageController;
@@ -44,3 +45,9 @@ foreach (['faq', 'about', 'terms', 'privacy', 'delete-account'] as $page) {
         app()->getLocale() === 'so' && view()->exists("pages.so.{$page}") ? "pages.so.{$page}" : "pages.{$page}"
     ));
 }
+
+// "Unsubscribe" link in reminder emails (signed, so it can't be guessed).
+Route::match(['get', 'post'], '/email/unsubscribe/{user}', EmailUnsubscribeController::class)
+    ->whereNumber('user')
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('email.unsubscribe');

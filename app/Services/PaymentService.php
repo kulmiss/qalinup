@@ -20,6 +20,7 @@ class PaymentService
     public function __construct(
         private SubscriptionService $subscriptions,
         private PushService $push,
+        private EmailService $emails,
     ) {}
 
     /**
@@ -108,5 +109,8 @@ class PaymentService
                 'error' => $e->getMessage(),
             ]);
         }
+
+        // Email with the plan, end date and receipt. Never throws.
+        $this->emails->plusActivated($user->fresh(), $payment);
     }
 }
