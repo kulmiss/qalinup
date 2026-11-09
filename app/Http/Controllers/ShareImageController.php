@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * Preview pictures for shared links (og:image).
  *   GET /og/app.jpg
- *   GET /og/{set|post|user}/{id}.jpg
+ *   GET /og/{set|post}/{share code}.jpg   (an old numeric id: public items only)
+ *   GET /og/user/{id}.jpg
  *
  * Drawn once and kept in storage/app/og; drawn again only when the
  * content changes. Private or missing items get the app picture, so
@@ -28,48 +29,49 @@ class ShareImageController extends Controller
         return $this->serve('app', fn(ShareImage $img) => $img->app(), ShareCards::sig(['app']));
     }
 
-    public function show(string $type, int $id)
+    public function show(string $type, string $key)
     {
-        [$data, $draw] = match ($type) {
-            'set'  => $this->set($id),
-            'post' => $this->post($id),
-            'user' => $this->user($id),
-            default => [null, null],
+        [$data, $draw, $id] = match ($type) {
+            'set'  => $this->set($key),
+            'post' => $this->post($key),
+            'user' => ctype_digit($key) ? $this->user((int) $key) : [null, null, null],
+            default => [null, null, null],
         };
 
         if ($data === null) {
             return $this->app();
         }
 
+        // Stored by id, so deleting an account can still find its pictures.
         return $this->serve("{$type}-{$id}", $draw, ShareCards::sig($data));
     }
 
     // ------------------------------------------------------------------
 
-    private function set(int $id): array
+    private function set(string $key): array
     {
         $set = StudySet::with('user:id,name')
             ->withCount('flashcards')
-            ->where('visible_to', '!=', 'just_me')
+            ->sharedByKey($key)
             ->fromVisibleAuthors()
-            ->find($id);
+            ->first();
         if (!$set) {
-            return [null, null];
+            return [null, null, null];
         }
         $data = ShareCards::set($set);
 
-        return [$data, fn(ShareImage $img) => $img->set($data)];
+        return [$data, fn(ShareImage $img) => $img->set($data), $set->id];
     }
 
-    private function post(int $id): array
+    private function post(string $key): array
     {
         $post = Post::with('user:id,name,photo')
             ->withCount('likes')
-            ->where('visible_to', '!=', 'just_me')
+            ->sharedByKey($key)
             ->fromVisibleAuthors()
-            ->find($id);
+            ->first();
         if (!$post) {
-            return [null, null];
+            return [null, null, null];
         }
         $data = ShareCards::post($post);
 
@@ -77,21 +79,21 @@ class ShareImageController extends Controller
             ...$data,
             'photo'  => ShareCards::localFile($data['photo']),
             'avatar' => $this->avatarFile($data['avatar']),
-        ])];
+        ]), $post->id];
     }
 
     private function user(int $id): array
     {
         $user = User::select('id', 'name', 'photo', 'premium_until')->visibleToPublic()->find($id);
         if (!$user) {
-            return [null, null];
+            return [null, null, null];
         }
         $data = ShareCards::user($user);
 
         return [$data, fn(ShareImage $img) => $img->user([
             ...$data,
             'avatar' => $this->avatarFile($data['avatar']),
-        ])];
+        ]), $user->id];
     }
 
     /** Draw (if not already drawn) and send the JPEG. */

@@ -41,10 +41,6 @@ class Plan extends Resource
                 ->help('How long the plan lasts, e.g. 30 or 365.')
                 ->rules('required', 'integer', 'min:1'),
 
-            Number::make('Trial days')
-                ->default(0)
-                ->help('0 = no free trial.')
-                ->rules('required', 'integer', 'min:0'),
 
             Boolean::make('Active', 'is_active')
                 ->default(true),

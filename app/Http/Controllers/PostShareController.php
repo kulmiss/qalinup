@@ -13,17 +13,19 @@ class PostShareController extends Controller
 {
     /**
      * Public page for a shared post, with a preview picture.
-     * GET /p/{id}
+     * GET /p/{code}
+     *
+     * {code} is the post's random share code. Old links with the numeric
+     * id still work, but only for public posts.
      */
-    public function show(Request $request, $id)
+    public function show(Request $request, string $key)
     {
-        // Public and "anyone with link" posts only; never "only me",
-        // deleted, or from hidden (admin) authors.
+        // Never "only me", deleted, or from hidden (admin) authors.
         $post = Post::with('user:id,name,photo')
             ->withCount('likes')
-            ->where('visible_to', '!=', 'just_me')
+            ->sharedByKey($key)
             ->fromVisibleAuthors()
-            ->find($id);
+            ->first();
 
         if (!$post) {
             abort(404);
@@ -48,9 +50,9 @@ class PostShareController extends Controller
             'brand'       => $brand,
             'title'       => "{$name} on {$brand}",
             'description' => $body !== '' ? Str::limit($body, 160) : "See this post on {$brand}",
-            'url'         => url("/p/{$post->id}"),
-            'path'        => "p/{$post->id}",
-            'image'       => ShareCards::url('post', $post->id, ShareCards::post($post)),
+            'url'         => url("/p/{$post->share_code}"),
+            'path'        => "p/{$post->share_code}",
+            'image'       => ShareCards::url('post', $post->share_code, ShareCards::post($post)),
             'imageAlt'    => "Post by {$name}",
             'ogType'      => 'article',
             'openLabel'   => 'See it in the app',

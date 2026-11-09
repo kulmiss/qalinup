@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\FeedController;
 use App\Http\Controllers\Api\FlashcardBookmarkController;
 use App\Http\Controllers\Api\FlashcardImageController;
 use App\Http\Controllers\Api\FlashcardProgressController;
+use App\Http\Controllers\Api\GameRunController;
 use App\Http\Controllers\Api\MatchScoreController;
 use App\Http\Controllers\Api\SpeedRoundScoreController;
 use App\Http\Controllers\Api\NotificationController;
@@ -110,6 +111,10 @@ Route::prefix('v1')->group(function () {
         Route::put('/study-sets/{id}', [StudySetController::class, 'update'])
             ->middleware('throttle:30,1');
         Route::delete('/study-sets/{id}', [StudySetController::class, 'destroy']);
+
+        // A game starts on the server, so leaderboard scores can be checked.
+        Route::post('study-sets/{studySet}/game-runs', [GameRunController::class, 'store'])
+            ->middleware('throttle:30,1');
 
         Route::get('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'index']);
         Route::post('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'store']);

@@ -36,8 +36,7 @@ class FlashcardProgressController extends Controller
             $answers = collect($request->results)->keyBy('id'); // last one per card wins
 
             // Only cards in sets you can see.
-            $visibleSets = StudySet::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
-                ->select('id');
+            $visibleSets = StudySet::openableBy($me)->select('id');
             $cardIds = Flashcard::whereIn('id', $answers->keys())
                 ->whereIn('study_set_id', $visibleSets)
                 ->pluck('id');

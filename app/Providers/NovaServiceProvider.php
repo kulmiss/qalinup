@@ -94,7 +94,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             ->features([
                 Features::updatePasswords(),
                 // Features::emailVerification(),
-                // Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
+                // Two-factor login for Nova admins (authenticator app codes).
+                // Each admin turns it on in Nova: avatar menu -> User Security.
+                Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
             ])
             ->register();
 

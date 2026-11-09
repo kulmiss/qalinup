@@ -43,45 +43,19 @@ class SubscriptionController extends Controller
     // GET /subscription/plans
     public function plans(Request $request)
     {
-        $trial = $this->subscriptions->canUseTrial($request->user());
-
         $plans = Plan::where('is_active', true)->orderBy('price')->get()
             ->map(fn(Plan $plan) => [
                 'id' => $plan->id,
                 'name' => $plan->name,
                 'price' => $plan->price,
                 'days' => $plan->days,
-                'trial_days' => $trial ? $plan->trial_days : 0,
+                'trial_days' => 0, // no free trial (field kept for older app versions)
             ]);
 
         return response()->json([
             'status' => true,
             'message' => 'Plans fetched successfully',
             'data' => $plans,
-        ]);
-    }
-
-    // POST /subscription/trial  { plan_id }
-    public function trial(Request $request)
-    {
-        $request->validate(['plan_id' => 'required|exists:plans,id']);
-
-        $user = $request->user();
-        $plan = Plan::findOrFail($request->plan_id);
-
-        if ($plan->trial_days < 1 || ! $this->subscriptions->canUseTrial($user)) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Free trial is not available.',
-            ]);
-        }
-
-        $this->subscriptions->activate($user, $plan, $plan->trial_days, isTrial: true);
-
-        return response()->json([
-            'status' => true,
-            'message' => 'Trial started',
-            'data' => $this->subscriptions->status($user),
         ]);
     }
 
@@ -146,18 +120,9 @@ class SubscriptionController extends Controller
                 ]);
             }
 
-            // First payment: link the number now (it's never asked again).
-            if (! $user->phone) {
-                try {
-                    $user->forceFill(['phone' => $phone])->save();
-                } catch (Throwable $e) {
-                    // Another account took it a moment ago (unique index).
-                    return response()->json([
-                        'status' => false,
-                        'message' => 'This phone number is already used by another account.',
-                    ]);
-                }
-            }
+            // The number is NOT linked to the account here. It is linked
+            // only when a payment from it succeeds (PaymentService::markPaid),
+            // so a typo or someone else's number never gets locked in.
 
             // Saved as pending first. The webhook finds it by reference_id.
             $payment = Payment::create([

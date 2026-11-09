@@ -85,7 +85,7 @@ class StudySetController extends Controller
     private function canEdit(StudySet $set, int $me): bool
     {
         return $set->user_id === $me
-            || ($set->editable_by === 'everyone' && $set->visible_to !== 'just_me');
+            || ($set->editable_by === 'everyone' && $set->isOpenableBy($me));
     }
 
     private function cleanImagePath($path, int $me): ?string
@@ -217,8 +217,7 @@ class StudySetController extends Controller
             $sets = StudySet::query()
                 ->joinSub($activity, 'r', 'r.study_set_id', '=', 'study_sets.id')
                 // Hide sets that went private since you studied them.
-                ->where(fn($q) => $q->where('study_sets.visible_to', '!=', 'just_me')
-                    ->orWhere('study_sets.user_id', $me))
+                ->openableBy($me)
                 ->select('study_sets.*', 'r.last_studied_at')
                 ->withCount('flashcards')
                 ->withCount($this->progressCounts($me))
@@ -260,12 +259,22 @@ class StudySetController extends Controller
         try {
             $me = $request->user()->id;
 
-            $set = StudySet::with(['flashcards', self::AUTHOR])
-                ->withCount('flashcards')
-                ->find($id);
+            // {id} is the set id, or the share code from a link (/s/aB3xK9pQ2m).
+            $byLink = !ctype_digit((string) $id);
 
-            // Private sets are invisible to anyone but the owner.
-            if (!$set || ($set->visible_to === 'just_me' && $set->user_id !== $me)) {
+            $query = StudySet::with(['flashcards', self::AUTHOR])->withCount('flashcards');
+
+            // Private sets are invisible to anyone but the owner; link-only
+            // sets need the link (or to have been opened with it before).
+            $set = $byLink
+                ? $query->sharedByKey((string) $id)->first()
+                : $query->openableBy($me)->find($id);
+
+            if ($set && $byLink) {
+                $set->rememberLinkAccess($me);
+            }
+
+            if (!$set) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Study set not found',

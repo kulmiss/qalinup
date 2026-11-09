@@ -12,6 +12,15 @@ Artisan::command('inspire', function () {
 
 Schedule::command('flashcards:prune-images')->dailyAt('03:00');
 
+// Delete app login tokens that have expired (config/sanctum.php).
+Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:30');
+
+// Game runs are only needed until the score is sent (GameRun::MAX_AGE_MS).
+Schedule::call(fn () => \App\Models\GameRun::where('created_at', '<', now()->subDays(2))->delete())
+    ->name('game-runs:prune')
+    ->dailyAt('03:45')
+    ->withoutOverlapping();
+
 // Payments still pending after 15 min were never approved: mark them failed.
 Schedule::command('payments:expire-pending')->everyFiveMinutes()->withoutOverlapping();
 

@@ -31,8 +31,7 @@ class FlashcardBookmarkController extends Controller
             $me = $request->user()->id;
 
             // Only cards in sets you can see.
-            $visibleSets = StudySet::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
-                ->select('id');
+            $visibleSets = StudySet::openableBy($me)->select('id');
             $card = Flashcard::whereIn('study_set_id', $visibleSets)->find($id);
 
             if (!$card) {

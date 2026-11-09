@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Services\EmailService;
 use App\Support\UserLocale;
 use App\Http\Controllers\Controller;
-use App\Models\Config;
 use App\Models\DeviceToken;
 use App\Models\User;
 use App\Support\ApiLogging;
@@ -31,10 +30,7 @@ class AuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'id_token' => 'nullable|string|max:4096',
-            'email'    => 'nullable|email',
             'name'     => 'nullable|string|max:255',
-            'uid'      => 'nullable|string|max:128',
-            'photo'    => 'nullable|string|max:2048',
         ]);
 
         if ($validator->fails()) {
@@ -159,27 +155,11 @@ class AuthController extends Controller
             }
         }
 
-        // Old app versions send only uid/email. Refused unless turned on in
-        // Nova (configs: auth_allow_legacy_login = 1) for a short transition.
-        if (!Config::getBool('auth_allow_legacy_login', false)) {
-            $this->warn($request, 'AUTH', 'Login without ID token refused');
+        // Old app versions sent only uid/email, which anyone could fake.
+        // That way of signing in is gone: a verified ID token is required.
+        $this->warn($request, 'AUTH', 'Login without ID token refused');
 
-            return 'Please update the app to sign in.';
-        }
-
-        $email = strtolower(trim((string) $request->input('email', '')));
-        $uid   = trim((string) $request->input('uid', ''));
-        if ($email === '' || $uid === '') {
-            return 'Sign-in failed. Please try again.';
-        }
-
-        return [
-            'uid'      => $uid,
-            'email'    => $email,
-            'name'     => trim((string) $request->input('name', '')) ?: strtok($email, '@'),
-            'photo'    => $this->safePhoto($request->input('photo')),
-            'verified' => false,
-        ];
+        return 'Please update the app to sign in.';
     }
 
     /** Only https profile pictures are kept (no local or internal URLs). */

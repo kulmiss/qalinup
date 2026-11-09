@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\GameRun;
 use App\Models\MatchScore;
 use App\Models\StudySet;
 use App\Services\LeaderboardNotifier;
@@ -22,16 +23,47 @@ class MatchScoreController extends Controller
         return response()->json($this->board($studySet, $userId) + ['new_best' => false]);
     }
 
-    /** POST study-sets/{studySet}/match-scores  { time_ms } */
+    /** POST study-sets/{studySet}/match-scores  { time_ms, run } */
     public function store(Request $request, StudySet $studySet)
     {
         $userId = $request->user()->id;
         $this->ensureVisible($studySet, $userId);
 
         // 6 pairs can't be done in under ~1.5s; blocks fake scores.
-        $time = (int) $request->validate([
+        $data = $request->validate([
             'time_ms' => 'required|integer|min:1500|max:3600000',
-        ])['time_ms'];
+            'run'     => 'nullable|string|max:40',
+        ]);
+        $time = (int) $data['time_ms'];
+
+        // The game must have started on the server (POST game-runs), and
+        // its clock must agree with the time sent.
+        $run = GameRun::forScore($data['run'] ?? null, $userId, $studySet->id, 'match');
+        if (!$run) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Update the app to save your score.',
+            ], 422);
+        }
+
+        // Same run sent again (the answer was lost): just show the board.
+        if ($run->used_at) {
+            return response()->json($this->board($studySet, $userId) + ['new_best' => false]);
+        }
+
+        if (!$run->matchTimeIsReal($time)) {
+            Log::warning('[MATCH] Score refused: time does not match the server clock', [
+                'set_id'     => $studySet->id,
+                'user_id'    => $userId,
+                'time_ms'    => $time,
+                'elapsed_ms' => $run->elapsedMs(),
+            ]);
+            $run->update(['used_at' => now(), 'result' => $time]);
+
+            return response()->json(['status' => false, 'message' => 'Score not possible.'], 422);
+        }
+
+        $run->update(['used_at' => now(), 'result' => $time]);
 
         $score = MatchScore::firstOrNew([
             'study_set_id' => $studySet->id,
@@ -134,6 +166,6 @@ class MatchScoreController extends Controller
     /** "Only me" sets have no leaderboard for other people. */
     private function ensureVisible(StudySet $set, int $userId): void
     {
-        abort_if($set->visible_to === 'just_me' && $set->user_id !== $userId, 404);
+        abort_unless($set->isOpenableBy($userId), 404);
     }
 }

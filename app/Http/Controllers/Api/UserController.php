@@ -206,12 +206,16 @@ class UserController extends Controller
         ]);
     }
 
-    // POST /user/phone  { phone }   (only once; can't be changed after)
+    // POST /user/phone  { phone }
+    //
+    // Only older app versions call this. A number is now linked to the
+    // account automatically by its first successful payment, never by
+    // typing it in, so nobody can lock in a number that isn't theirs.
     public function updatePhone(Request $request)
     {
         $user = $request->user();
 
-        // Already set: locked forever.
+        // Already linked by a payment: locked forever.
         if ($user->phone) {
             if ($request->phone === $user->phone) {
                 return response()->json([
@@ -227,31 +231,9 @@ class UserController extends Controller
             ]);
         }
 
-        $validator = validator($request->all(), [
-            'phone' => [
-                'required',
-                'regex:/^[679]\d{8}$/', // 615123456
-                Rule::unique('users', 'phone'),
-            ],
-        ], [
-            'phone.required' => 'Enter your phone number.',
-            'phone.regex' => 'Enter a valid number, e.g. 61xxxxxxx.',
-            'phone.unique' => 'This phone number is already used by another account.',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => false,
-                'message' => $validator->errors()->first(),
-            ]);
-        }
-
-        $user->forceFill(['phone' => $request->phone])->save();
-
         return response()->json([
-            'status' => true,
-            'message' => 'Phone number saved',
-            'data' => ['phone' => $user->phone],
+            'status' => false,
+            'message' => 'Your number is linked automatically after your first payment.',
         ]);
     }
 }

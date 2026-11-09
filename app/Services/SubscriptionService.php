@@ -30,12 +30,6 @@ class SubscriptionService
         });
     }
 
-    public function canUseTrial(User $user): bool
-    {
-        return ! $user->is_premium
-            && ! $user->subscriptions()->where('is_trial', true)->exists();
-    }
-
     public function status(User $user): array
     {
         $user->refresh();
@@ -43,7 +37,9 @@ class SubscriptionService
         return [
             'is_premium' => $user->is_premium,
             'premium_until' => $user->premium_until?->toIso8601String(),
-            'trial_available' => $this->canUseTrial($user),
+            // There is no free trial. Always false, so older app versions
+            // stop showing a "Start free trial" button.
+            'trial_available' => false,
         ];
     }
 }

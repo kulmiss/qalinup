@@ -151,7 +151,7 @@ class SendDailyReminders extends Command
         // The set's preview picture makes the notification pop.
         $image = null;
         if ($setId && ($set = StudySet::with('user:id,name')->withCount('flashcards')->find($setId))) {
-            $image = rescue(fn () => ShareCards::url('set', $set->id, ShareCards::set($set)), null, false);
+            $image = rescue(fn () => ShareCards::url('set', $set->share_code, ShareCards::set($set)), null, false);
         }
 
         UserNotification::where('user_id', $userId)->where('type', 'reminder')->delete();
@@ -207,7 +207,7 @@ class SendDailyReminders extends Command
             ->value('study_set_id');
 
         $set = $setId
-            ? StudySet::where(fn ($q) => $q->where('user_id', $userId)->orWhere('visible_to', '!=', 'just_me'))
+            ? StudySet::openableBy($userId)
                 ->withCount('flashcards')
                 ->find($setId)
             : null;

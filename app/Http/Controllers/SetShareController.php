@@ -13,18 +13,20 @@ class SetShareController extends Controller
 {
     /**
      * Public page for a shared flashcard set, with a preview picture.
-     * GET /s/{id}            -> set
-     * GET /s/{id}?play=match -> Match challenge (also speed)
+     * GET /s/{code}            -> set
+     * GET /s/{code}?play=match -> Match challenge (also speed)
+     *
+     * {code} is the set's random share code. Old links with the numeric
+     * id still work, but only for public sets.
      */
-    public function show(Request $request, $id)
+    public function show(Request $request, string $key)
     {
-        // Public and "anyone with link" sets only; never "only me",
-        // deleted, or from hidden (admin) authors.
+        // Never "only me", deleted, or from hidden (admin) authors.
         $set = StudySet::with('user:id,name,photo')
             ->withCount('flashcards')
-            ->where('visible_to', '!=', 'just_me')
+            ->sharedByKey($key)
             ->fromVisibleAuthors()
-            ->find($id);
+            ->first();
 
         if (!$set) {
             abort(404);
@@ -53,9 +55,9 @@ class SetShareController extends Controller
             'description' => $desc !== ''
                 ? Str::limit($desc, 160)
                 : "Study {$count} flashcards by {$name} on {$brand}",
-            'url'         => url("/s/{$set->id}"),
-            'path'        => "s/{$set->id}" . ($play ? "?play={$play}" : ''),
-            'image'       => ShareCards::url('set', $set->id, ShareCards::set($set)),
+            'url'         => url("/s/{$set->share_code}"),
+            'path'        => "s/{$set->share_code}" . ($play ? "?play={$play}" : ''),
+            'image'       => ShareCards::url('set', $set->share_code, ShareCards::set($set)),
             'imageAlt'    => "{$set->title} flashcards",
             'ogType'      => 'article',
             'openLabel'   => $play ? 'Take the challenge' : 'Study in the app',

@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // App login tokens stop working 90 days after sign-in; the app then
+    // shows "session expired" and the user signs in with Google again.
+    'expiration' => (int) env('SANCTUM_EXPIRATION_MINUTES', 60 * 24 * 90),
 
     /*
     |--------------------------------------------------------------------------

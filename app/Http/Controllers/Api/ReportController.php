@@ -50,7 +50,7 @@ class ReportController extends Controller
             // Only things you can actually see can be reported
             // (already-hidden items are trashed, so they 404 here).
             /** @var Post|StudySet|null $item */
-            $item = $model::where('visible_to', '!=', 'just_me')->find($request->id);
+            $item = $model::openableBy($me)->find($request->id);
             if (!$item) {
                 return response()->json(['success' => false, 'message' => 'Not found'], 404);
             }

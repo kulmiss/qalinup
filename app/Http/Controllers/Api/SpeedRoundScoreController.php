@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\GameRun;
 use App\Models\SpeedRoundScore;
 use App\Models\StudySet;
 use App\Services\LeaderboardNotifier;
@@ -34,7 +35,7 @@ class SpeedRoundScoreController extends Controller
         );
     }
 
-    /** POST study-sets/{studySet}/speed-round-scores  { seconds, score, correct, best_streak } */
+    /** POST study-sets/{studySet}/speed-round-scores  { seconds, score, correct, wrong, best_streak, run } */
     public function store(Request $request, StudySet $studySet)
     {
         $userId = $request->user()->id;
@@ -43,16 +44,53 @@ class SpeedRoundScoreController extends Controller
         $data = $request->validate([
             'seconds'     => 'required|integer|in:' . implode(',', self::LENGTHS),
             'score'       => 'required|integer|min:1',
-            'correct'     => 'nullable|integer|min:0|max:10000',
-            'best_streak' => 'nullable|integer|min:0|max:10000',
+            'correct'     => 'required|integer|min:0|max:10000',
+            'wrong'       => 'required|integer|min:0|max:10000',
+            'best_streak' => 'required|integer|min:0|max:10000',
+            'run'         => 'required|string|max:40',
+        ], [
+            '*.required' => 'Update the app to save your score.',
         ]);
         $seconds = (int) $data['seconds'];
         $points  = (int) $data['score'];
 
-        // Max is 40 points per right answer and an answer takes at least
-        // ~0.25s, so more than 160 points a second can't be real.
-        if ($points > $seconds * 160) {
-            return response()->json(['message' => 'Score not possible.'], 422);
+        // The round must have started on the server (POST game-runs) with
+        // this length, and its clock and points must add up.
+        $run = GameRun::forScore($data['run'], $userId, $studySet->id, 'speed');
+        if (!$run || (int) $run->seconds !== $seconds) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Update the app to save your score.',
+            ], 422);
+        }
+
+        // Same run sent again (the answer was lost): just show the board.
+        if ($run->used_at) {
+            return response()->json($this->board($studySet, $seconds, $userId) + ['new_best' => false]);
+        }
+
+        $real = $run->speedScoreIsReal(
+            $seconds,
+            $points,
+            (int) $data['correct'],
+            (int) $data['wrong'],
+            (int) $data['best_streak'],
+        );
+        $run->update(['used_at' => now(), 'result' => $points]);
+
+        if (!$real) {
+            Log::warning('[SPEED_ROUND] Score refused: does not add up', [
+                'set_id'     => $studySet->id,
+                'user_id'    => $userId,
+                'seconds'    => $seconds,
+                'score'      => $points,
+                'correct'    => (int) $data['correct'],
+                'wrong'      => (int) $data['wrong'],
+                'streak'     => (int) $data['best_streak'],
+                'elapsed_ms' => $run->elapsedMs(),
+            ]);
+
+            return response()->json(['status' => false, 'message' => 'Score not possible.'], 422);
         }
 
         $score = SpeedRoundScore::firstOrNew([
@@ -165,6 +203,6 @@ class SpeedRoundScoreController extends Controller
     /** "Only me" sets have no leaderboard for other people. */
     private function ensureVisible(StudySet $set, int $userId): void
     {
-        abort_if($set->visible_to === 'just_me' && $set->user_id !== $userId, 404);
+        abort_unless($set->isOpenableBy($userId), 404);
     }
 }

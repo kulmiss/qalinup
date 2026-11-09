@@ -29,8 +29,7 @@ class StudySetBookmarkController extends Controller
                 ->join('study_set_bookmarks as b', 'b.study_set_id', '=', 'study_sets.id')
                 ->where('b.user_id', $me)
                 // Hide sets that went private since you saved them.
-                ->where(fn ($q) => $q->where('study_sets.visible_to', '!=', 'just_me')
-                    ->orWhere('study_sets.user_id', $me))
+                ->openableBy($me)
                 ->select('study_sets.*')
                 ->withCount('flashcards')
                 ->with(self::AUTHOR)
@@ -70,9 +69,7 @@ class StudySetBookmarkController extends Controller
             $me = $request->user()->id;
 
             // Only sets you can see.
-            $set = StudySet::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')
-                ->orWhere('user_id', $me))
-                ->find($id);
+            $set = StudySet::openableBy($me)->find($id);
 
             if (!$set) {
                 return response()->json(['success' => false, 'message' => 'Study set not found'], 404);

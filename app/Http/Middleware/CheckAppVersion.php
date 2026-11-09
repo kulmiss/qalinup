@@ -37,7 +37,8 @@ class CheckAppVersion
             $minVersion = $config['minimum_version'] ?? null;
 
             // 3. Force update if outdated
-            if ($minVersion && $this->isOutdated($clientVersion, (string) $minVersion)) {
+            $versionName = trim((string) $request->header('x-app-version-name'));
+            if ($minVersion && $this->isOutdated($clientVersion, $versionName, (string) $minVersion)) {
                 return response()->json([
                     'status'          => false,
                     'update_required' => true,
@@ -78,15 +79,29 @@ class CheckAppVersion
         return filled($local) ? (string) $local : ($config[$key] ?? null);
     }
 
-    private function isOutdated(string $clientVersion, string $minVersion): bool
+    /**
+     * minimum_version in Nova (configs: app_update) can be typed either way:
+     *
+     *   "366"     a build number -> compared with X-App-Version (the build,
+     *             sent by every app version)
+     *   "3.66.0"  a version name -> compared with X-App-Version-Name (sent
+     *             since 3.67). Apps too old to send it are outdated.
+     */
+    private function isOutdated(string $build, string $versionName, string $minVersion): bool
     {
-        $clientVersion = trim($clientVersion);
-        $minVersion    = trim($minVersion);
+        $build      = trim($build);
+        $minVersion = trim($minVersion);
 
-        if (ctype_digit($clientVersion) && ctype_digit($minVersion)) {
-            return (int) $clientVersion < (int) $minVersion;
+        if (ctype_digit($minVersion)) {
+            // Old apps that sent a version name here instead of a build:
+            // not a number, so they can't be compared and must update.
+            return !ctype_digit($build) || (int) $build < (int) $minVersion;
         }
 
-        return version_compare($clientVersion, $minVersion, '<');
+        if ($versionName === '') {
+            return true;
+        }
+
+        return version_compare($versionName, $minVersion, '<');
     }
 }

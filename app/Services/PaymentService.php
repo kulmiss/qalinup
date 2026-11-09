@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Config;
 use App\Models\Payment;
+use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\UserLocale;
 use Illuminate\Support\Facades\DB;
@@ -43,9 +44,23 @@ class PaymentService
                 'note' => $note,
             ]);
 
+            // The number that just paid becomes the account's number (locked
+            // from now on). Skipped if another account already owns it, so a
+            // clash can never stop premium from being given for real money.
             $user = $payment->user;
-            if (! $user->phone) {
-                $user->forceFill(['phone' => $payment->phone])->save();
+            if (! $user->phone && $payment->phone) {
+                $taken = User::where('phone', $payment->phone)
+                    ->where('id', '!=', $user->id)
+                    ->exists();
+
+                if ($taken) {
+                    Log::critical('[PAYMENT] Paid from a number another account owns, not linked', [
+                        'payment_id' => $payment->id,
+                        'user_id' => $user->id,
+                    ]);
+                } else {
+                    $user->forceFill(['phone' => $payment->phone])->save();
+                }
             }
 
             $this->subscriptions->activate($user, $payment->plan, $payment->plan->days, paymentId: $payment->id);

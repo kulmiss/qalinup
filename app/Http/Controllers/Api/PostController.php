@@ -397,9 +397,10 @@ class PostController extends Controller
         try {
             $me = $request->user()->id;
 
-            // You can like anything you can see: public/link posts,
-            // or your own private ones. Hidden authors' posts don't exist.
-            $post = Post::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
+            // You can like anything you can open: public posts, link-only
+            // ones you opened with the link, or your own. Hidden authors'
+            // posts don't exist.
+            $post = Post::openableBy($me)
                 ->where(fn ($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
                 ->find($id);
 
@@ -481,14 +482,24 @@ class PostController extends Controller
         try {
             $me = $request->user()->id;
 
-            $post = Post::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
-                ->where(fn ($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
+            // {id} is the post id, or the share code from a link (/p/aB3xK9pQ2m).
+            $byLink = !ctype_digit((string) $id);
+
+            $query = Post::where(fn ($q) => $q->fromVisibleAuthors()->orWhere('user_id', $me))
                 ->withLikeInfo($me)
-                ->with(self::AUTHOR)
-                ->find($id);
+                ->with(self::AUTHOR);
+
+            $post = $byLink
+                ? $query->sharedByKey((string) $id)->first()
+                : $query->openableBy($me)->find($id);
 
             if (!$post) {
                 return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+            }
+
+            // Opened with the link: it stays openable for this user.
+            if ($byLink) {
+                $post->rememberLinkAccess($me);
             }
 
             return response()->json(['success' => true, 'data' => $post]);
@@ -496,4 +507,4 @@ class PostController extends Controller
             return $this->fail($request, 'POST_SHOW', $e, [], 'Failed to load post');
         }
     }
-}
+}

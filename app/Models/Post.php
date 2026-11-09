@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasShareCode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
-    use SoftDeletes;
+    use HasShareCode, SoftDeletes;
 
     protected $fillable = ['user_id', 'body', 'image_path', 'visible_to'];
 

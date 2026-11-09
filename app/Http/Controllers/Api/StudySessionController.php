@@ -43,8 +43,7 @@ class StudySessionController extends Controller
             $mode = $request->input('mode'); // null from older app versions
 
             // Only sets you can actually see.
-            $set = StudySet::where(fn ($q) => $q->where('visible_to', '!=', 'just_me')->orWhere('user_id', $me))
-                ->find($request->study_set_id);
+            $set = StudySet::openableBy($me)->find($request->study_set_id);
             if (!$set) {
                 return response()->json(['success' => false, 'message' => 'Set not found'], 404);
             }

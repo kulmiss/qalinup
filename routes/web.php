@@ -20,23 +20,24 @@ Route::get('/.well-known/assetlinks.json', fn() => response()->file(
 ));
 
 // Shared links (open in the app when it's installed)
-Route::get('/p/{id}', [PostShareController::class, 'show'])
-    ->whereNumber('id')
+// /p/{share code} and /s/{share code}; old numeric links: public items only.
+Route::get('/p/{key}', [PostShareController::class, 'show'])
+    ->where('key', '[A-Za-z0-9]{1,16}')
     ->name('post.share');
 
 Route::get('/u/{id}', [UserShareController::class, 'show'])
     ->whereNumber('id')
     ->name('user.share');
 
-Route::get('/s/{id}', [SetShareController::class, 'show'])
-    ->whereNumber('id')
+Route::get('/s/{key}', [SetShareController::class, 'show'])
+    ->where('key', '[A-Za-z0-9]{1,16}')
     ->name('set.share');
 
 // Preview pictures for those links (og:image)
 Route::get('/og/app.jpg', [ShareImageController::class, 'app'])->name('og.app');
-Route::get('/og/{type}/{id}.jpg', [ShareImageController::class, 'show'])
+Route::get('/og/{type}/{key}.jpg', [ShareImageController::class, 'show'])
     ->whereIn('type', ['set', 'post', 'user'])
-    ->whereNumber('id')
+    ->where('key', '[A-Za-z0-9]{1,16}')
     ->name('og.show');
 
 // In-app pages (Settings → Help, About, Terms, Privacy).

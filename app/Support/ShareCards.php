@@ -62,10 +62,10 @@ class ShareCards
         return substr(md5(json_encode($data) . '|' . self::VERSION . '|' . Config::appName()), 0, 10);
     }
 
-    /** Absolute URL of the picture for a set/post/user. */
-    public static function url(string $type, int $id, array $data): string
+    /** Absolute URL of the picture: set/post by share code, user by id. */
+    public static function url(string $type, int|string $key, array $data): string
     {
-        return url("/og/{$type}/{$id}.jpg") . '?v=' . self::sig($data);
+        return url("/og/{$type}/{$key}.jpg") . '?v=' . self::sig($data);
     }
 
     /** Absolute URL of the app's own picture. */

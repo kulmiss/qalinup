@@ -55,7 +55,6 @@ class ConfigSeeder extends Seeder
             ['post_max_images', '4', 'Most photos in one post.'],
             ['post_max_topics', '3', 'Most topics on one post or set.'],
             ['topic_max_length', '30', 'Longest topic name (characters).'],
-            ['auth_allow_legacy_login', '0', 'Let old app versions log in without the secure token: keep 0.'],
             ['maintenance', $json([
                 'enabled' => false,
                 'title'   => 'Under Maintenance',
