@@ -47,7 +47,7 @@ class FeedController extends Controller
         ]);
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => 'Validation failed',
                 'errors'  => $validator->errors(),
             ], 422);
@@ -168,7 +168,7 @@ class FeedController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'items'       => $items,
                     'next_before' => $nextBefore,
@@ -194,7 +194,7 @@ class FeedController extends Controller
             // Sets turned off: no set sections, only sponsored cards.
             if (!$this->setsEnabled()) {
                 return response()->json([
-                    'success' => true,
+                    'status' => true,
                     'data'    => [
                         'jump_back_in'    => [],
                         'others_studying' => [],
@@ -346,7 +346,7 @@ class FeedController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'jump_back_in'    => $jumpBackIn,
                     'others_studying' => $othersStudying,
@@ -381,11 +381,11 @@ class FeedController extends Controller
                 ->when(!$isMe, fn($q) => $q->visibleToPublic())
                 ->find($id);
             if (!$user) {
-                return response()->json(['success' => false, 'message' => 'User not found'], 404);
+                return response()->json(['status' => false, 'message' => 'User not found'], 404);
             }
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'id'          => $user->id,
                     'name'        => $user->name,
@@ -415,7 +415,7 @@ class FeedController extends Controller
             $isMe = $request->user()->id === (int) $id;
 
             if (!$this->setsEnabled()) {
-                return response()->json(['success' => true, 'data' => []]);
+                return response()->json(['status' => true, 'data' => []]);
             }
 
             $sets = $this->visibleTo(StudySet::query(), (int) $id, $isMe)
@@ -424,7 +424,7 @@ class FeedController extends Controller
                 ->latest()
                 ->paginate(max(1, min((int) $request->query('per_page', 20), 50)));
 
-            return response()->json(['success' => true, 'data' => $sets->items()]);
+            return response()->json(['status' => true, 'data' => $sets->items()]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'USER_SETS', $e, [], 'Failed to load sets');
         }
@@ -441,7 +441,7 @@ class FeedController extends Controller
             $isMe = $me === (int) $id;
 
             if (!$this->postsEnabled()) {
-                return response()->json(['success' => true, 'data' => []]);
+                return response()->json(['status' => true, 'data' => []]);
             }
 
             $posts = $this->visibleTo(Post::query(), (int) $id, $isMe)
@@ -450,7 +450,7 @@ class FeedController extends Controller
                 ->latest()
                 ->paginate(max(1, min((int) $request->query('per_page', 20), 50)));
 
-            return response()->json(['success' => true, 'data' => $posts->items()]);
+            return response()->json(['status' => true, 'data' => $posts->items()]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'USER_POSTS', $e, [], 'Failed to load posts');
         }

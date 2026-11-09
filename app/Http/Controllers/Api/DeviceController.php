@@ -20,7 +20,7 @@ class DeviceController extends Controller
             'platform' => 'nullable|in:android,ios',
         ]);
         if ($validator->fails()) {
-            return response()->json(['success' => false, 'message' => 'Invalid token'], 422);
+            return response()->json(['status' => false, 'message' => 'Invalid token'], 422);
         }
 
         try {
@@ -36,7 +36,7 @@ class DeviceController extends Controller
 
             $this->debug($request, 'DEVICE', 'Push token saved');
 
-            return response()->json(['success' => true]);
+            return response()->json(['status' => true]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'DEVICE', $e, [], 'Failed to save device');
         }
@@ -50,7 +50,7 @@ class DeviceController extends Controller
                 ->where('user_id', $request->user()->id)
                 ->delete();
 
-            return response()->json(['success' => true]);
+            return response()->json(['status' => true]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'DEVICE', $e, [], 'Failed to remove device');
         }

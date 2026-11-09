@@ -37,7 +37,7 @@ class ReportController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => 'Validation failed',
                 'errors'  => $validator->errors(),
             ], 422);
@@ -52,12 +52,12 @@ class ReportController extends Controller
             /** @var Post|StudySet|null $item */
             $item = $model::openableBy($me)->find($request->id);
             if (!$item) {
-                return response()->json(['success' => false, 'message' => 'Not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Not found'], 404);
             }
 
             if ($item->user_id === $me) {
                 return response()->json([
-                    'success' => false,
+                    'status' => false,
                     'message' => "You can't report your own content.",
                 ], 422);
             }
@@ -103,7 +103,7 @@ class ReportController extends Controller
             // Same answer either way: reporters can't tell whether their
             // report tipped the item over, so the threshold can't be gamed.
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Report received',
                 'data'    => ['id' => $report->id],
             ], 201);

@@ -32,7 +32,7 @@ class NotificationController extends Controller
                 ->paginate(20);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'items'    => $page->items(),
                     'has_more' => $page->hasMorePages(),
@@ -51,7 +51,7 @@ class NotificationController extends Controller
                 ->whereNull('read_at')
                 ->count();
 
-            return response()->json(['success' => true, 'data' => ['count' => $count]]);
+            return response()->json(['status' => true, 'data' => ['count' => $count]]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'NOTIFICATIONS', $e, [], 'Failed to count notifications');
         }
@@ -67,7 +67,7 @@ class NotificationController extends Controller
 
             $this->debug($request, 'NOTIFICATIONS', 'Marked read', ['count' => $n]);
 
-            return response()->json(['success' => true]);
+            return response()->json(['status' => true]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'NOTIFICATIONS', $e, [], 'Failed to mark read');
         }

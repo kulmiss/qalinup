@@ -37,7 +37,7 @@ class StudySetBookmarkController extends Controller
                 ->paginate($perPage);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => $sets->items(),
                 'meta'    => [
                     'current_page' => $sets->currentPage(),
@@ -72,7 +72,7 @@ class StudySetBookmarkController extends Controller
             $set = StudySet::openableBy($me)->find($id);
 
             if (!$set) {
-                return response()->json(['success' => false, 'message' => 'Study set not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Study set not found'], 404);
             }
 
             if ($save) {
@@ -85,7 +85,7 @@ class StudySetBookmarkController extends Controller
                 'study_set_id' => $set->id,
             ]);
 
-            return response()->json(['success' => true, 'data' => ['saved' => $save]]);
+            return response()->json(['status' => true, 'data' => ['saved' => $save]]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'SET_BOOKMARK', $e, [], 'Failed to update saved set');
         }

@@ -169,7 +169,7 @@ class StudySetController extends Controller
                 ->paginate($perPage);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => $sets->items(),
                 'meta'    => [
                     'current_page' => $sets->currentPage(),
@@ -235,7 +235,7 @@ class StudySetController extends Controller
             });
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => $data,
                 'meta'    => [
                     'current_page' => $sets->currentPage(),
@@ -276,7 +276,7 @@ class StudySetController extends Controller
 
             if (!$set) {
                 return response()->json([
-                    'success' => false,
+                    'status' => false,
                     'message' => 'Study set not found',
                 ], 404);
             }
@@ -323,7 +323,7 @@ class StudySetController extends Controller
             ];
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => $data,
             ]);
         } catch (\Throwable $e) {
@@ -348,7 +348,7 @@ class StudySetController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
@@ -358,7 +358,7 @@ class StudySetController extends Controller
 
         $topicIds = $this->resolveTopics($request->input('topics', []), $me);
         if (is_string($topicIds)) {
-            return response()->json(['success' => false, 'message' => $topicIds], 422);
+            return response()->json(['status' => false, 'message' => $topicIds], 422);
         }
 
         // One save at a time per user: a double tap waits for the first
@@ -368,7 +368,7 @@ class StudySetController extends Controller
                 ->block(15, fn () => $this->createSet($request, $me, $topicIds));
         } catch (LockTimeoutException) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => 'Your set is still being saved. Please wait a moment.',
             ], 429);
         }
@@ -380,7 +380,7 @@ class StudySetController extends Controller
         // Same title and same cards as a set you already have: don't copy it.
         if ($existing = $this->findDuplicate($me, $request->title, $request->flashcards)) {
             return response()->json([
-                'success'  => false,
+                'status'  => false,
                 'message'  => 'You already have this set.',
                 'duplicate' => true,
                 'data'     => ['existing_id' => $existing->id],
@@ -429,7 +429,7 @@ class StudySetController extends Controller
             $this->checkAchievements($me, ['sets_created', 'cards_created', 'topics_used', 'largest_set']);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Study set created successfully',
                 'data'    => $this->withDetails($studySet),
             ], 201);
@@ -458,7 +458,7 @@ class StudySetController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
@@ -469,7 +469,7 @@ class StudySetController extends Controller
         // Yours, or shared for editing. Anything else looks like it doesn't exist.
         $studySet = StudySet::find($id);
         if (!$studySet || !$this->canEdit($studySet, $me)) {
-            return response()->json(['success' => false, 'message' => 'Study set not found'], 404);
+            return response()->json(['status' => false, 'message' => 'Study set not found'], 404);
         }
         $isOwner = $studySet->user_id === $me;
 
@@ -477,7 +477,7 @@ class StudySetController extends Controller
         if ($request->boolean('topics_sent')) {
             $topicIds = $this->resolveTopics($request->input('topics', []), $me);
             if (is_string($topicIds)) {
-                return response()->json(['success' => false, 'message' => $topicIds], 422);
+                return response()->json(['status' => false, 'message' => $topicIds], 422);
             }
         }
 
@@ -560,7 +560,7 @@ class StudySetController extends Controller
             $this->checkAchievements($me, ['cards_created', 'topics_used', 'largest_set']);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Study set updated successfully',
                 'data'    => $this->withDetails($studySet),
             ]);
@@ -579,7 +579,7 @@ class StudySetController extends Controller
         try {
             $studySet = StudySet::where('user_id', $request->user()->id)->find($id);
             if (!$studySet) {
-                return response()->json(['success' => false, 'message' => 'Study set not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Study set not found'], 404);
             }
 
             $studySet->delete();
@@ -589,7 +589,7 @@ class StudySetController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Study set deleted',
                 'data'    => ['id' => $studySet->id],
             ]);

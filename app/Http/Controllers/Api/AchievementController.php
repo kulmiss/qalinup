@@ -22,7 +22,7 @@ class AchievementController extends Controller
             $achievements->check($me, AchievementService::METRICS, silent: true);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => $achievements->listFor($me),
             ]);
         } catch (\Throwable $e) {

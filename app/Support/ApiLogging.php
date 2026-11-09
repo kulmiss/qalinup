@@ -67,7 +67,7 @@ trait ApiLogging
         ])));
 
         return response()->json([
-            'success' => false,
+            'status' => false,
             'message' => $message,
         ], 500);
     }

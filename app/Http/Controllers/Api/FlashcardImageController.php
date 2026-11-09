@@ -23,7 +23,7 @@ class FlashcardImageController extends Controller
         // Images on cards are a Plus feature.
         if (!$request->user()->is_premium) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'premium_required' => true,
                 'message' => __('Images on flashcards are a :app Plus feature.', ['app' => Config::appName()]),
             ], 403);
@@ -37,7 +37,7 @@ class FlashcardImageController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
@@ -57,7 +57,7 @@ class FlashcardImageController extends Controller
             $disk = Storage::disk('public');
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'path' => $path,
                     'url'  => $disk->url($path),

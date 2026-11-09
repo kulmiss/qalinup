@@ -35,7 +35,7 @@ class StudySessionController extends Controller
             'mode'             => 'nullable|string|in:' . implode(',', self::MODES),
         ]);
         if ($validator->fails()) {
-            return response()->json(['success' => false, 'message' => 'Invalid session'], 422);
+            return response()->json(['status' => false, 'message' => 'Invalid session'], 422);
         }
 
         try {
@@ -45,14 +45,14 @@ class StudySessionController extends Controller
             // Only sets you can actually see.
             $set = StudySet::openableBy($me)->find($request->study_set_id);
             if (!$set) {
-                return response()->json(['success' => false, 'message' => 'Set not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Set not found'], 404);
             }
 
             // The phone's date must be close to real time (timezones are
             // at most ~1 day apart) — stops faking streaks by changing it.
             $localDate = Carbon::parse($request->local_date);
             if (abs($localDate->diffInDays(now()->startOfDay(), false)) > 1) {
-                return response()->json(['success' => false, 'message' => 'Invalid date'], 422);
+                return response()->json(['status' => false, 'message' => 'Invalid date'], 422);
             }
 
             // Ignore rapid duplicates (same set and mode within 20 seconds).
@@ -63,7 +63,7 @@ class StudySessionController extends Controller
                 ->where('created_at', '>', now()->subSeconds(20))
                 ->exists();
             if ($recent) {
-                return response()->json(['success' => true, 'data' => ['duplicate' => true]]);
+                return response()->json(['status' => true, 'data' => ['duplicate' => true]]);
             }
 
             StudySession::create([
@@ -94,7 +94,7 @@ class StudySessionController extends Controller
                 }
             })->afterResponse();
 
-            return response()->json(['success' => true], 201);
+            return response()->json(['status' => true], 201);
         } catch (\Throwable $e) {
             return $this->fail($request, 'STUDY', $e, [], 'Failed to log study session');
         }

@@ -35,7 +35,7 @@ class SearchController extends Controller
         ]);
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => 'Validation failed',
                 'errors'  => $validator->errors(),
             ], 422);
@@ -98,7 +98,7 @@ class SearchController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'sets'  => $sets,
                     'posts' => $posts,

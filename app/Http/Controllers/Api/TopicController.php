@@ -61,7 +61,7 @@ class TopicController extends Controller
                 'count' => $topics->count(),
             ]);
 
-            return response()->json(['success' => true, 'data' => $topics]);
+            return response()->json(['status' => true, 'data' => $topics]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'TOPICS', $e, [], 'Failed to load topics');
         }

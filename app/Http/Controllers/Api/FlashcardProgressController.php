@@ -28,7 +28,7 @@ class FlashcardProgressController extends Controller
             'results.*.known' => 'required|boolean',
         ]);
         if ($validator->fails()) {
-            return response()->json(['success' => false, 'message' => 'Invalid progress'], 422);
+            return response()->json(['status' => false, 'message' => 'Invalid progress'], 422);
         }
 
         try {
@@ -60,7 +60,7 @@ class FlashcardProgressController extends Controller
                 'cards' => $cardIds->count(),
             ]);
 
-            return response()->json(['success' => true]);
+            return response()->json(['status' => true]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'CARD_PROGRESS', $e, [], 'Failed to save progress');
         }
@@ -89,7 +89,7 @@ class FlashcardProgressController extends Controller
                 'cards'        => $deleted,
             ]);
 
-            return response()->json(['success' => true]);
+            return response()->json(['status' => true]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'CARD_PROGRESS', $e, [], 'Failed to reset progress');
         }

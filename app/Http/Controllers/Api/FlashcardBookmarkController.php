@@ -35,7 +35,7 @@ class FlashcardBookmarkController extends Controller
             $card = Flashcard::whereIn('study_set_id', $visibleSets)->find($id);
 
             if (!$card) {
-                return response()->json(['success' => false, 'message' => 'Card not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Card not found'], 404);
             }
 
             if ($star) {
@@ -48,7 +48,7 @@ class FlashcardBookmarkController extends Controller
                 'flashcard_id' => $card->id,
             ]);
 
-            return response()->json(['success' => true, 'data' => ['starred' => $star]]);
+            return response()->json(['status' => true, 'data' => ['starred' => $star]]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'BOOKMARK', $e, [], 'Failed to update bookmark');
         }

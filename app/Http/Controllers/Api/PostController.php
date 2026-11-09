@@ -99,7 +99,7 @@ class PostController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
@@ -108,7 +108,7 @@ class PostController extends Controller
         $files = $request->file('images', []);
         if (!$request->filled('body') && count($files) === 0) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => 'A post needs text or at least one photo.',
             ], 422);
         }
@@ -117,7 +117,7 @@ class PostController extends Controller
 
         $topicIds = $this->resolveTopics($request->input('topics', []), $me);
         if (is_string($topicIds)) {
-            return response()->json(['success' => false, 'message' => $topicIds], 422);
+            return response()->json(['status' => false, 'message' => $topicIds], 422);
         }
 
         $paths = [];
@@ -156,7 +156,7 @@ class PostController extends Controller
             $this->checkAchievements($me, ['posts_created', 'photos_posted', 'topics_used']);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Post created successfully',
                 'data'    => $this->fullPost($post, $me),
             ], 201);
@@ -194,7 +194,7 @@ class PostController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
@@ -205,14 +205,14 @@ class PostController extends Controller
         // Owner-only: someone else's post looks like it doesn't exist.
         $post = Post::where('user_id', $me)->find($id);
         if (!$post) {
-            return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+            return response()->json(['status' => false, 'message' => 'Post not found'], 404);
         }
 
         $topicIds = null; // null = leave topics as they are
         if ($request->boolean('topics_sent')) {
             $topicIds = $this->resolveTopics($request->input('topics', []), $me);
             if (is_string($topicIds)) {
-                return response()->json(['success' => false, 'message' => $topicIds], 422);
+                return response()->json(['status' => false, 'message' => $topicIds], 422);
             }
         }
 
@@ -232,7 +232,7 @@ class PostController extends Controller
 
         if ($keep->count() + count($files) > $maxImages) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => __('You can add up to :count photos.', ['count' => $maxImages]),
             ], 422);
         }
@@ -243,7 +243,7 @@ class PostController extends Controller
 
         if ($body === null && $keep->isEmpty() && count($files) === 0) {
             return response()->json([
-                'success' => false,
+                'status' => false,
                 'message' => 'A post needs text or at least one photo.',
             ], 422);
         }
@@ -299,7 +299,7 @@ class PostController extends Controller
             $this->checkAchievements($me, ['photos_posted', 'topics_used']);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Post updated successfully',
                 'data'    => $this->fullPost($post, $me),
             ]);
@@ -335,7 +335,7 @@ class PostController extends Controller
                 ->paginate($perPage);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => $posts->items(),
                 'meta'    => [
                     'current_page' => $posts->currentPage(),
@@ -361,7 +361,7 @@ class PostController extends Controller
         try {
             $post = Post::where('user_id', $request->user()->id)->find($id);
             if (!$post) {
-                return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Post not found'], 404);
             }
 
             $post->delete();
@@ -369,7 +369,7 @@ class PostController extends Controller
             $this->note($request, 'POST_DELETE', 'Post deleted', ['post_id' => $post->id]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'message' => 'Post deleted',
                 'data'    => ['id' => $post->id],
             ]);
@@ -405,7 +405,7 @@ class PostController extends Controller
                 ->find($id);
 
             if (!$post) {
-                return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Post not found'], 404);
             }
 
             if ($like) {
@@ -435,7 +435,7 @@ class PostController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'data'    => [
                     'liked'       => $like,
                     'likes_count' => $post->likes()->count(),
@@ -494,7 +494,7 @@ class PostController extends Controller
                 : $query->openableBy($me)->find($id);
 
             if (!$post) {
-                return response()->json(['success' => false, 'message' => 'Post not found'], 404);
+                return response()->json(['status' => false, 'message' => 'Post not found'], 404);
             }
 
             // Opened with the link: it stays openable for this user.
@@ -502,7 +502,7 @@ class PostController extends Controller
                 $post->rememberLinkAccess($me);
             }
 
-            return response()->json(['success' => true, 'data' => $post]);
+            return response()->json(['status' => true, 'data' => $post]);
         } catch (\Throwable $e) {
             return $this->fail($request, 'POST_SHOW', $e, [], 'Failed to load post');
         }
