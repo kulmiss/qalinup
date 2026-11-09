@@ -34,30 +34,6 @@ use App\Http\Controllers\WaafiWebhookController;
 Route::post('/waafi/webhook', WaafiWebhookController::class)
     ->middleware('throttle:120,1');
 
-// Test: https://ilays.kulmiss.com/api/hello
-Route::get('/hello', fn () => response()->json([
-    'status' => true,
-    'message' => 'Hello World',
-]));
-
-// Test: https://ilays.kulmiss.com/api/test
-// Shows the server is up, the database works, and the server time.
-Route::get('/test5', function () {
-    try {
-        \Illuminate\Support\Facades\DB::select('select 1');
-        $database = 'ok';
-    } catch (\Throwable $e) {
-        $database = 'error';
-    }
-
-    return response()->json([
-        'status' => true,
-        'message' => 'Test5 endpoint works',
-        'database' => $database,
-        'time' => now()->toDateTimeString(),
-    ]);
-});
-
 Route::prefix('v1')->group(function () {
 
     Route::middleware(['verifyApiKey'])->group(function () {
