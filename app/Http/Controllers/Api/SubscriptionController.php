@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Services\PaymentService;
 use App\Services\SubscriptionService;
 use App\Services\WaafiService;
@@ -56,6 +57,71 @@ class SubscriptionController extends Controller
             'status' => true,
             'message' => 'Plans fetched successfully',
             'data' => $plans,
+        ]);
+    }
+
+    // GET /subscription/history
+    //
+    // The "My subscription" page: current status, every Plus period
+    // (paid or given by the team) and every payment with its state and
+    // receipt details. Newest first, last 100 of each.
+    public function history(Request $request)
+    {
+        $user = $request->user();
+        $now  = now();
+
+        $periods = Subscription::with('plan:id,name')
+            ->where('user_id', $user->id)
+            ->orderByDesc('ends_at')
+            ->limit(100)
+            ->get()
+            ->map(fn (Subscription $s) => [
+                'id'        => $s->id,
+                'plan'      => $s->plan?->name,
+                'starts_at' => $s->starts_at?->toIso8601String(),
+                'ends_at'   => $s->ends_at?->toIso8601String(),
+                // paid = bought in the app, gift = added by the team (Nova)
+                'source'    => $s->payment_id ? 'paid' : ($s->is_trial ? 'trial' : 'gift'),
+                'state'     => match (true) {
+                    $s->ends_at && $s->ends_at->lte($now)       => 'ended',
+                    $s->starts_at && $s->starts_at->gt($now)    => 'upcoming',
+                    default                                     => 'active',
+                },
+            ]);
+
+        $payments = Payment::with('plan:id,name,days')
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->limit(100)
+            ->get()
+            ->map(fn (Payment $p) => [
+                'reference'      => $p->reference_id,
+                'plan'           => $p->plan?->name,
+                'days'           => $p->plan?->days,
+                'amount'         => number_format((float) $p->amount, 2, '.', ''),
+                'currency'       => 'USD',
+                'phone'          => $p->phone,
+                'state'          => $p->status, // paid | failed | pending
+                'message'        => $this->failMessage($p),
+                'transaction_id' => $p->status === 'paid' ? $p->transaction_id : null,
+                'created_at'     => $p->created_at?->toIso8601String(),
+                'updated_at'     => $p->updated_at?->toIso8601String(),
+            ]);
+
+        $status = $this->subscriptions->status($user);
+        $until  = $user->premium_until;
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Subscription history fetched successfully',
+            'data'    => [
+                'subscription' => $status,
+                'days_left'    => $until && $until->gt($now)
+                    ? (int) ceil($now->diffInHours($until) / 24)
+                    : 0,
+                'periods'      => $periods,
+                'payments'     => $payments,
+            ],
         ]);
     }
 

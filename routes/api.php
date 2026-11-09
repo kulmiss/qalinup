@@ -154,6 +154,7 @@ Route::prefix('v1')->group(function () {
         // Subscription (Ilays Plus)
         Route::get('/subscription', [SubscriptionController::class, 'status']);
         Route::get('/subscription/plans', [SubscriptionController::class, 'plans']);
+        Route::get('/subscription/history', [SubscriptionController::class, 'history']);
         Route::post('/subscription/subscribe', [SubscriptionController::class, 'subscribe'])
             ->middleware('throttle:5,1');
         Route::get('/subscription/payments/{reference}', [SubscriptionController::class, 'paymentStatus'])
