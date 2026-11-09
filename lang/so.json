@@ -131,5 +131,8 @@
     "No payment account found for this number.": "Lambarkan akoon lacag-bixin ah looma helin.",
     "Monthly": "Bishii",
     "Yearly": "Sannadkii",
-    "Weekly": "Toddobaadkii"
+    "Weekly": "Toddobaadkii",
+    "Your number is linked automatically after your first payment.": "Lambarkaaga si toos ah ayaa loo xirayaa marka aad lacag bixiso markii ugu horreysay.",
+    "Update the app to save your score.": "Cusbooneysii app-ka si dhibcahaaga loo kaydiyo.",
+    "Subscription history fetched successfully": "Taariikhda rukummada waa la helay"
 }

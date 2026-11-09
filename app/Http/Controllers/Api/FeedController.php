@@ -42,7 +42,7 @@ class FeedController extends Controller
         $validator = Validator::make($request->query(), [
             'type'   => 'nullable|in:all,posts,sets',
             'topic'  => 'nullable|string|max:60',
-            'before' => 'nullable|date',
+            'before' => 'nullable|string|max:80',
             'limit'  => 'nullable|integer|min:1|max:50',
         ]);
         if ($validator->fails()) {
@@ -57,8 +57,18 @@ class FeedController extends Controller
             $type   = $request->query('type', 'all');
             $topic  = $request->query('topic');
             $limit  = (int) $request->query('limit', 20);
-            $before = $request->filled('before') ? Carbon::parse($request->query('before')) : null;
             $me     = $request->user()->id;
+
+            // Paging cursor from next_before: "time|lastPostId|lastSetId".
+            // Items made in the same second as the end of a page aren't
+            // skipped: at that second only ids below the last shown follow.
+            // A plain time (older answers) keeps the old "older than" rule.
+            [$before, $beforePost, $beforeSet, $exact] = $this->cursor($request->query('before'));
+            $older = fn ($q, ?int $lastId) => $q->where(fn ($w) => $w
+                ->where('created_at', '<', $before)
+                ->when($exact, fn ($w) => $w->orWhere(fn ($e) => $e
+                    ->where('created_at', $before)
+                    ->when($lastId, fn ($x) => $x->where('id', '<', $lastId)))));
 
             // Same topic condition for posts and sets.
             $inTopic = fn($q) => $q->whereHas(
@@ -84,9 +94,10 @@ class FeedController extends Controller
                 ->withLikeInfo($me)
                 ->where('visible_to', 'everyone')
                 ->when($topic, $inTopic)
-                ->when($before, fn($q) => $q->where('created_at', '<', $before))
+                ->when($before, fn($q) => $older($q, $beforePost))
                 ->with(self::AUTHOR)
                 ->latest()
+                ->orderByDesc('id')
                 ->limit($limit)
                 ->get()
                 ->map(fn($p) => ['type' => 'post', 'created_at' => $p->created_at, 'post' => $p])
@@ -97,18 +108,22 @@ class FeedController extends Controller
                 ->tap($whose)
                 ->where('visible_to', 'everyone')
                 ->when($topic, $inTopic)
-                ->when($before, fn($q) => $q->where('created_at', '<', $before))
+                ->when($before, fn($q) => $older($q, $beforeSet))
                 ->with(self::AUTHOR)
                 ->withCount('flashcards')
                 ->latest()
+                ->orderByDesc('id')
                 ->limit($limit)
                 ->get()
                 ->map(fn($s) => ['type' => 'set', 'created_at' => $s->created_at, 'set' => $s])
                 : collect();
 
-            // Merge both streams, keep the newest $limit overall.
+            // Merge both streams, keep the newest $limit overall. Fixed order
+            // (newest, then posts before sets, then higher id) so the
+            // paging cursor always matches what was shown.
             $items = $posts->concat($sets)
-                ->sortByDesc('created_at')
+                ->sort(fn ($a, $b) => [$b['created_at']->getTimestamp(), $a['type'] === 'set', $this->itemId($b)]
+                    <=> [$a['created_at']->getTimestamp(), $b['type'] === 'set', $this->itemId($a)])
                 ->take($limit)
                 ->values();
 
@@ -142,7 +157,7 @@ class FeedController extends Controller
             }
 
             $nextBefore = $items->count() === $limit
-                ? $items->last()['created_at']->toISOString()
+                ? $this->nextCursor($items, $exact ? $before : null, $beforePost, $beforeSet)
                 : null;
 
             $this->debug($request, 'FEED', 'Feed page served', [
@@ -603,4 +618,50 @@ class FeedController extends Controller
         return $query->where('user_id', $userId)
             ->when(!$isMe, fn($q) => $q->where('visible_to', 'everyone')->fromVisibleAuthors());
     }
+
+    /** The post or set id of a feed item. */
+    private function itemId(array $item): int
+    {
+        return ($item['post'] ?? $item['set'])->id;
+    }
+
+    /**
+     * Reads ?before=. Returns [time, last post id, last set id, exact]:
+     * exact = the new "time|post|set" cursor (same-second items handled).
+     */
+    private function cursor(?string $raw): array
+    {
+        if (blank($raw)) {
+            return [null, null, null, false];
+        }
+
+        $parts = explode('|', $raw);
+        try {
+            $time = Carbon::parse($parts[0]);
+        } catch (\Throwable) {
+            return [null, null, null, false];
+        }
+        $id = fn (int $i) => isset($parts[$i]) && ctype_digit($parts[$i]) ? (int) $parts[$i] : null;
+
+        return [$time, $id(1), $id(2), count($parts) === 3];
+    }
+
+    /**
+     * "time|lowest post id|lowest set id" at the last item's second. When
+     * this page ended in the same second as the last one and showed no
+     * posts (or sets) from it, the earlier id is kept, so nothing repeats.
+     */
+    private function nextCursor($items, ?Carbon $prevTime, ?int $prevPost, ?int $prevSet): string
+    {
+        $last   = $items->last()['created_at'];
+        $atLast = $items->filter(fn ($it) => $it['created_at']->getTimestamp() === $last->getTimestamp());
+        $same   = $prevTime && $prevTime->getTimestamp() === $last->getTimestamp();
+        $minId  = fn (string $type, ?int $prev) => $atLast->where('type', $type)->map(fn ($it) => $this->itemId($it))->min()
+            ?? ($same ? $prev : null);
+
+        return $last->copy()->utc()->format('Y-m-d\\TH:i:s\\Z')
+            . '|' . ($minId('post', $prevPost) ?? '')
+            . '|' . ($minId('set', $prevSet) ?? '');
+    }
+
 }
