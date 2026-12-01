@@ -25,7 +25,7 @@ class GameRunTest extends TestCase
     }
 
     /** Starts a run like the app does, as if it began $secondsAgo seconds ago. */
-    private function run(string $mode, int $secondsAgo, ?int $seconds = null): string
+    private function startRun(string $mode, int $secondsAgo, ?int $seconds = null): string
     {
         $token = $this->asAppUser($this->player)
             ->postJson("/api/v1/study-sets/{$this->set->id}/game-runs", array_filter(['mode' => $mode, 'seconds' => $seconds]))
@@ -50,14 +50,14 @@ class GameRunTest extends TestCase
 
     public function test_real_match_time_is_saved(): void
     {
-        $run = $this->run('match', 20);
+        $run = $this->startRun('match', 20);
 
         $this->match(['time_ms' => 19500, 'run' => $run])->assertOk()->assertJsonPath('my_best_ms', 19500);
     }
 
     public function test_faked_match_time_is_refused(): void
     {
-        $run = $this->run('match', 60);
+        $run = $this->startRun('match', 60);
 
         $this->match(['time_ms' => 3000, 'run' => $run])->assertStatus(422);
         $this->assertDatabaseCount('match_scores', 0);
@@ -65,7 +65,7 @@ class GameRunTest extends TestCase
 
     public function test_a_run_counts_once(): void
     {
-        $run = $this->run('match', 20);
+        $run = $this->startRun('match', 20);
         $this->match(['time_ms' => 19500, 'run' => $run])->assertOk();
 
         // Sent again (lost answer): the board comes back, nothing changes.
@@ -75,7 +75,7 @@ class GameRunTest extends TestCase
 
     public function test_someone_elses_run_does_not_work(): void
     {
-        $run = $this->run('match', 20);
+        $run = $this->startRun('match', 20);
 
         $this->asAppUser(User::factory()->create())
             ->postJson("/api/v1/study-sets/{$this->set->id}/match-scores", ['time_ms' => 19500, 'run' => $run])
@@ -91,10 +91,10 @@ class GameRunTest extends TestCase
             ->postJson("/api/v1/study-sets/{$this->set->id}/speed-round-scores", $b);
         $base = ['seconds' => 30, 'correct' => 10, 'wrong' => 0, 'best_streak' => 10];
 
-        $speed($base + ['score' => 250, 'run' => $this->run('speed', 31, 30)])->assertOk();
-        $speed($base + ['score' => 900, 'run' => $this->run('speed', 31, 30)])->assertStatus(422);
+        $speed($base + ['score' => 250, 'run' => $this->startRun('speed', 31, 30)])->assertOk();
+        $speed($base + ['score' => 900, 'run' => $this->startRun('speed', 31, 30)])->assertStatus(422);
         // A 30s round "finished" after 2 seconds.
-        $speed($base + ['score' => 200, 'run' => $this->run('speed', 2, 30)])->assertStatus(422);
+        $speed($base + ['score' => 200, 'run' => $this->startRun('speed', 2, 30)])->assertStatus(422);
     }
 
     public function test_private_set_cannot_start_a_run(): void
