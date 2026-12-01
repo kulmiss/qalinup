@@ -44,9 +44,20 @@ return new class extends Migration
             Schema::table($table, function (Blueprint $t) use ($table, $sets) {
                 foreach ($sets as $columns) {
                     $name = $table . '_' . implode('_', $columns) . '_index';
-                    if (Schema::hasIndex($table, $name)) {
-                        $t->dropIndex($name);
+                    if (! Schema::hasIndex($table, $name)) {
+                        continue;
                     }
+
+                    // MySQL quietly dropped its own foreign-key index on
+                    // e.g. user_id when this (user_id, ...) index was added,
+                    // and won't drop this one while the foreign key needs it.
+                    // Give the foreign key its own index back first.
+                    $lead = $columns[0];
+                    if (count($columns) > 1 && str_ends_with($lead, '_id') && ! Schema::hasIndex($table, [$lead])) {
+                        $t->index([$lead]);
+                    }
+
+                    $t->dropIndex($name);
                 }
             });
         }
