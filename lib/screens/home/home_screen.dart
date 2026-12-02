@@ -73,6 +73,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    // Logout / session expired: links now wait for the next login.
+    DeepLinkService.homeClosed();
     WidgetsBinding.instance.removeObserver(this);
     _fade.dispose();
     _bar.dispose();

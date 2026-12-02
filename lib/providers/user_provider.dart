@@ -4,6 +4,7 @@ import 'package:hive/hive.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
+import 'package:ilays_flutter/services/device_info_service.dart';
 
 class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
@@ -241,6 +242,9 @@ class UserProvider extends ChangeNotifier {
     for (final key in SharedPrefsKeys.userScoped) {
       await SharedPrefsManager.remove(key);
     }
+
+    // The next account sends its own device check-in.
+    DeviceInfoService.reset();
 
     notifyListeners();
   }

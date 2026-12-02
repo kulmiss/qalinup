@@ -66,6 +66,12 @@ class DeviceInfoService {
   /// Call on logout so the next account sends its own check-in.
   static void reset() => _sent = false;
 
+  @visibleForTesting
+  static bool get sentThisLaunch => _sent;
+
+  @visibleForTesting
+  static set sentThisLaunch(bool v) => _sent = v;
+
   /// Everything we send. Public so it can be shown in a debug screen.
   static Future<Map<String, dynamic>> collect() async {
     final pkg = await PackageInfo.fromPlatform();
