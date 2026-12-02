@@ -217,18 +217,22 @@ class FeedController extends Controller
                 fn($p) => $p->where('user_id', $me)->where('status', $status)
             );
 
-            // A set you reset stays here (with 0 progress) until newer
-            // sets push it out.
-            $resetOf = fn($q) => $q->from('study_set_resets')
-                ->whereColumn('study_set_resets.study_set_id', 'study_sets.id')
-                ->where('study_set_resets.user_id', $me);
 
             $jumpBackIn = StudySet::query()
                 ->select('study_sets.*')
                 ->where(fn($q) => $q->where('user_id', $me)->orWhere('visible_to', 'everyone'))
+                // Start from what YOU studied (indexed by user) instead of
+                // asking every public set "did this user study you?".
                 ->where(fn($q) => $q
-                    ->whereHas('flashcards.progress', fn($p) => $p->where('user_id', $me))
-                    ->orWhereExists($resetOf))
+                    ->whereIn('study_sets.id', FlashcardProgress::query()
+                        ->join('flashcards', 'flashcards.id', '=', 'flashcard_progress.flashcard_id')
+                        ->where('flashcard_progress.user_id', $me)
+                        ->select('flashcards.study_set_id'))
+                    // A set you reset stays here (with 0 progress) until
+                    // newer sets push it out.
+                    ->orWhereIn('study_sets.id', DB::table('study_set_resets')
+                        ->where('user_id', $me)
+                        ->select('study_set_id')))
                 ->with(self::AUTHOR)
                 ->withCount([
                     'flashcards',
@@ -275,15 +279,7 @@ class FeedController extends Controller
             // "Popular flashcard sets": sets the most people studied in
             // the last 30 days (3+ cards), not already shown above, with
             // your topics pushed up.
-            $popularSets = $this->publicSetsFromOthers($me)
-                ->whereNotIn('id', $othersStudying->pluck('id'))
-                ->addSelect(['learners' => $this->learnersQuery()])
-                ->has('flashcards', '>=', 3)
-                ->orderByDesc('learners')
-                ->orderByDesc('flashcards_count')
-                ->orderByDesc('id')
-                ->limit(30)
-                ->get()
+            $popularSets = $this->popularSets($me, $othersStudying->pluck('id'))
                 ->sortByDesc(fn($s) => $likes($s) + log1p((int) $s->learners))
                 ->take(10)
                 ->values();
@@ -540,6 +536,53 @@ class FeedController extends Controller
             ->where('user_id', '!=', $me)
             ->with(self::AUTHOR)
             ->withCount('flashcards');
+    }
+
+    /**
+     * Up to 30 public sets from others (3+ cards, not in $exclude): most
+     * learners in the last 30 days first, then most cards, then newest id.
+     *
+     * Learners are counted for all sets in ONE grouped pass over recent
+     * sessions (not one count per public set). Sets nobody studied
+     * recently only fill up the list when fewer than 30 were studied.
+     */
+    private function popularSets(int $me, $exclude)
+    {
+        $learners = DB::table('study_sessions')
+            ->join('study_sets as owner', 'owner.id', '=', 'study_sessions.study_set_id')
+            ->where('study_sessions.created_at', '>=', now()->subDays(30))
+            ->whereColumn('study_sessions.user_id', '!=', 'owner.user_id')
+            ->groupBy('study_sessions.study_set_id')
+            ->select('study_sessions.study_set_id')
+            ->selectRaw('count(distinct study_sessions.user_id) as learners');
+
+        $studied = $this->publicSetsFromOthers($me)
+            ->whereNotIn('study_sets.id', $exclude)
+            ->has('flashcards', '>=', 3)
+            ->joinSub($learners, 'recent', 'recent.study_set_id', '=', 'study_sets.id')
+            ->addSelect('recent.learners')
+            ->orderByDesc('recent.learners')
+            ->orderByDesc('flashcards_count')
+            ->orderByDesc('study_sets.id')
+            ->limit(30)
+            ->get();
+
+        if ($studied->count() >= 30) {
+            return $studied;
+        }
+
+        // Fewer than 30 studied recently: fill up with the rest (0 learners).
+        $rest = $this->publicSetsFromOthers($me)
+            ->whereNotIn('study_sets.id', collect($exclude)->merge($studied->pluck('id')))
+            ->has('flashcards', '>=', 3)
+            ->whereNotIn('study_sets.id', DB::query()->fromSub($learners, 'r')->select('r.study_set_id'))
+            ->addSelect(DB::raw('0 as learners'))
+            ->orderByDesc('flashcards_count')
+            ->orderByDesc('study_sets.id')
+            ->limit(30 - $studied->count())
+            ->get();
+
+        return $studied->concat($rest)->values();
     }
 
     /** Subquery: different people (not the owner) who studied the set in 30 days. */

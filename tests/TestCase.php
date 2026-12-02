@@ -28,6 +28,9 @@ abstract class TestCase extends BaseTestCase
             );
         }
 
+        // Settings remembered by a previous test must not leak into this one.
+        \App\Models\Config::flushMemo();
+
         return parent::setUpTraits();
     }
 
