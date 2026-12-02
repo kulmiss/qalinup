@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
-import 'package:ilays_flutter/widgets/free_trial_button.dart';
+import 'package:ilays_flutter/widgets/plus_buttons.dart';
 import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
 import 'package:provider/provider.dart';
 
@@ -13,13 +13,13 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onSearchTap;
 
   /// Defaults to opening the Premium screen.
-  final VoidCallback? onFreeTrialTap;
+  final VoidCallback? onGetPlusTap;
   final VoidCallback? onProfileTap;
 
   const HomeTopNavBar({
     super.key,
     this.onSearchTap,
-    this.onFreeTrialTap,
+    this.onGetPlusTap,
     this.onProfileTap,
   });
 
@@ -95,7 +95,7 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
       trailing: [
         isPremium
             ? const PlusBadge()
-            : FreeTrialButton(onTap: onFreeTrialTap),
+            : GetPlusButton(onTap: onGetPlusTap),
 
         const SizedBox(width: 8),
 

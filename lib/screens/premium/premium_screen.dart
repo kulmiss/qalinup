@@ -388,11 +388,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
       return _PayOutcome.failed(_messageOf(e));
     }
 
-    // The server accepted and saved the number: never ask for it again.
-    if (firstTime && reference != 'latest') {
-      await user.setPhone(phone);
-      _enteredPhone = null;
-    }
+    // The number is linked to the account only when the payment succeeds
+    // (see _activate). Until then it's kept in _enteredPhone for a retry.
 
     _reference = reference == 'latest' ? null : reference;
     return _poll(reference, _maxWait);

@@ -211,7 +211,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   /// Public link to this set (web page with a preview for social apps).
-  String get _shareUrl => '${Constants.baseUrl}/s/${widget.set.id}';
+  String get _shareUrl => widget.set.shareUrl;
 
   /// "Only me" sets have no public page, so they can't be shared.
   bool get _canShare => widget.set.visibleTo != 'just_me';
@@ -326,6 +326,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       setId: widget.set.id,
       title: widget.set.title,
       cards: _cards,
+      shareKey: widget.set.shareKey,
       onResults: (r, finished) {
         _applyResults(r);
         if (finished) _markPlayed('match');
@@ -354,6 +355,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       setId: widget.set.id,
       title: widget.set.title,
       cards: _cards,
+      shareKey: widget.set.shareKey,
       onResults: (r, finished) => _gameResults(r, 'speed_round', finished),
     );
   }

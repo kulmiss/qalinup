@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/constants.dart';
 import '../../l10n/l10n.dart';
-import '../../providers/user_provider.dart';
 import '../../widgets/auto_text.dart';
 
 const _navy = Color(0xFF0A092D);
@@ -49,7 +47,6 @@ class ModeLockedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trial = context.watch<UserProvider>().trialAvailable;
     final size = MediaQuery.sizeOf(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -137,7 +134,7 @@ class ModeLockedScreen extends StatelessWidget {
                           elevation: 0,
                         ),
                         child: AutoText(
-                          trial ? tr('Start free trial') : trf('Upgrade to {0} Plus', [Constants.appNameStill]),
+                          trf('Upgrade to {0} Plus', [Constants.appNameStill]),
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,

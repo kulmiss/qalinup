@@ -14,15 +14,17 @@ import '../Utils/nav.dart';
 import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../providers/user_provider.dart';
-import '../widgets/free_trial_button.dart';
+import '../widgets/plus_buttons.dart';
 import 'api_service.dart';
 import 'config_service.dart';
 
 /// Opens shared links inside the app:
-///   https://ilays.kulmiss.com/p/{id}               -> post
+///   https://ilays.kulmiss.com/p/{code}             -> post
 ///   https://ilays.kulmiss.com/u/{id}               -> user profile
-///   https://ilays.kulmiss.com/s/{id}               -> flashcard set
-///   https://ilays.kulmiss.com/s/{id}?play=match    -> Match challenge
+///   https://ilays.kulmiss.com/s/{code}             -> flashcard set
+///   https://ilays.kulmiss.com/s/{code}?play=match  -> Match challenge
+///   ({code} = the item's share code; old links with the numeric id
+///   still open public items.)
 ///   https://ilays.kulmiss.com/open                 -> just opens the app (emails)
 ///   https://ilays.kulmiss.com/open/plus            -> Plus (emails)
 ///
@@ -69,7 +71,7 @@ class DeepLinkService {
       final raw = Uri.decodeComponent(details.installReferrer ?? '').trim();
 
       // Normal installs say "utm_source=google-play&utm_medium=organic".
-      if (!RegExp(r'^/?[spu]/\d+(\?.*)?$').hasMatch(raw)) {
+      if (!RegExp(r'^/?([sp]/[A-Za-z0-9]{1,16}|u/\d+)(\?.*)?$').hasMatch(raw)) {
         AppLogger.i('Install referrer: none ($raw)', _tag);
         return;
       }
@@ -140,24 +142,29 @@ class DeepLinkService {
       return;
     }
 
-    final id = seg.length == 2 ? int.tryParse(seg[1]) : null;
+    // Sets and posts: a share code (or an old numeric id). Users: an id.
+    final key = seg.length == 2 && RegExp(r'^[A-Za-z0-9]{1,16}$').hasMatch(seg[1])
+        ? seg[1]
+        : null;
+    final id = key == null ? null : int.tryParse(key);
 
-    if (id != null) {
+    if (key != null) {
       switch (seg[0]) {
         case 'p': // post (ignored while posts are turned off)
           if (!ConfigService.postsEnabled) return;
-          AppLogger.i('Opening post $id from link', _tag);
-          AppRoutes.openPostDetail(ctx, id);
+          AppLogger.i('Opening post $key from link', _tag);
+          AppRoutes.openPostDetail(ctx, key);
           return;
 
         case 'u': // user profile
+          if (id == null) break;
           AppLogger.i('Opening profile $id from link', _tag);
           AppRoutes.openUserProfile(ctx, userId: id);
           return;
 
         case 's': // flashcard set (?play=match / ?play=speed opens the game)
           if (!ConfigService.setsEnabled) return; // sets turned off
-          openSet(id, play: uri.queryParameters['play']);
+          openSet(key, play: uri.queryParameters['play']);
           return;
       }
     }
@@ -168,11 +175,12 @@ class DeepLinkService {
   /// Opens a set page, then the game in [play] ('match' or 'speed')
   /// on top of it. Used by links, challenges and leaderboard pushes.
   /// The set page needs a full StudySet, so load it first.
-  static Future<void> openSet(int id, {String? play}) async {
-    AppLogger.i('Opening set $id (play: ${play ?? "-"})', _tag);
+  /// [key]: the set id, or the share code from a link.
+  static Future<void> openSet(Object key, {String? play}) async {
+    AppLogger.i('Opening set $key (play: ${play ?? "-"})', _tag);
     try {
       final res = await ApiService().get(
-        'study-sets/$id',
+        'study-sets/$key',
         requireAuth: true,
         forceRefresh: true,
       );
@@ -196,17 +204,18 @@ class DeepLinkService {
       final played = (data['modes_played'] as List? ?? []).contains(mode);
       final premium = ctx.read<UserProvider>().isPremium;
       if (played && !premium) {
-        AppLogger.i('$mode locked on set $id (already played)', _tag);
+        AppLogger.i('$mode locked on set ${set.id} (already played)', _tag);
         return;
       }
 
-      AppLogger.i('Starting $mode challenge on set $id', _tag);
+      AppLogger.i('Starting $mode challenge on set ${set.id}', _tag);
       if (mode == 'match') {
         AppRoutes.openMatch(
           ctx,
           setId: set.id,
           title: set.title,
           cards: set.flashcards,
+          shareKey: set.shareKey,
         );
       } else {
         AppRoutes.openSpeedRound(
@@ -214,10 +223,11 @@ class DeepLinkService {
           setId: set.id,
           title: set.title,
           cards: set.flashcards,
+          shareKey: set.shareKey,
         );
       }
     } catch (e) {
-      AppLogger.e('Set $id from link failed: $e', tag: _tag);
+      AppLogger.e('Set $key from link failed: $e', tag: _tag);
       final ctx = rootNavigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
         AppToast.error(

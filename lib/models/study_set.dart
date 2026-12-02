@@ -13,6 +13,9 @@ class StudySet {
   final DateTime? createdAt;
   final UserSummary? user;
 
+  /// Random code used in share links (/s/{code}). Null from older servers.
+  final String? shareCode;
+
   /// Cards YOU have studied / mastered in this set (list endpoints only).
   final int studiedCount;
   final int masteredCount;
@@ -33,6 +36,7 @@ class StudySet {
     required this.flashcardsCount,
     this.createdAt,
     this.user,
+    this.shareCode,
     this.studiedCount = 0,
     this.masteredCount = 0,
     this.topics = const [],
@@ -41,6 +45,13 @@ class StudySet {
 
   /// Kept so existing UI code (set.authorName) still works.
   String? get authorName => user?.name;
+
+  /// What goes after /s/ in a share link: the share code. "Anyone with the
+  /// link" sets only open with the code; the id still works for public ones.
+  String get shareKey => (shareCode?.isNotEmpty ?? false) ? shareCode! : '$id';
+
+  /// Public link to this set (web page with a preview for social apps).
+  String get shareUrl => '${Constants.baseUrl}/s/$shareKey';
 
   /// Started but not all cards mastered.
   bool get inProgress => studiedCount > 0 && masteredCount < flashcardsCount;
@@ -62,6 +73,7 @@ class StudySet {
       flashcardsCount: json['flashcards_count'] ?? cards.length,
       createdAt: DateTime.tryParse(json['created_at'] ?? ''),
       user: u is Map<String, dynamic> ? UserSummary.fromJson(u) : null,
+      shareCode: json['share_code'] as String?,
       studiedCount: json['studied_count'] ?? 0,
       masteredCount: json['mastered_count'] ?? 0,
       topics: (json['topics'] as List? ?? [])

@@ -65,6 +65,9 @@ class SpeedRoundScreen extends StatefulWidget {
   final String title;
   final List<Flashcard> cards;
 
+  /// What goes after /s/ in the challenge link (share code, or the id).
+  final String? shareKey;
+
   /// {cardId: answeredRight}, sent when you leave.
   final void Function(Map<int, bool> results, bool finished)? onResults;
 
@@ -73,6 +76,7 @@ class SpeedRoundScreen extends StatefulWidget {
     required this.setId,
     required this.title,
     required this.cards,
+    this.shareKey,
     this.onResults,
   });
 
@@ -171,6 +175,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       _timeLeft = _seconds.toDouble();
       _q = _nextQuestion(null);
     });
+    _run = _startRun({'mode': 'speed', 'seconds': _seconds});
 
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 100), (_) {
@@ -263,7 +268,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
 
   /// Opens the set straight into Speed Round for whoever taps it.
   String get _challengeLink =>
-      '${Constants.baseUrl}/s/${widget.setId}?play=speed';
+      '${Constants.baseUrl}/s/${widget.shareKey ?? widget.setId}?play=speed';
 
   Future<void> _challenge() async {
     final text = [
@@ -285,16 +290,41 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
     }
   }
 
+
+  // ------------------------------------------------------------ game run
+
+  /// The server's "run" for the game being played. Asked for the moment the
+  /// clock starts, so the server can check the score against its own clock.
+  /// Null when it couldn't be started (no internet): the score isn't saved.
+  Future<String?>? _run;
+
+  Future<String?> _startRun(Map<String, dynamic> body) async {
+    try {
+      final res = await ApiService().post(
+        'study-sets/${widget.setId}/game-runs',
+        body,
+        requireAuth: true,
+        timeout: const Duration(seconds: 15),
+      );
+      return res is Map ? res['run']?.toString() : null;
+    } catch (e) {
+      AppLogger.w('Game run not started for set ${widget.setId}: $e', _tag);
+      return null;
+    }
+  }
+
   // ------------------------------------------------------------ leaderboard
 
   String get _boardPath => 'study-sets/${widget.setId}/speed-round-scores';
 
   Future<void> _submitScore() => _boardRequest(
-    () => ApiService().post(_boardPath, {
+    () async => ApiService().post(_boardPath, {
       'seconds': _seconds,
       'score': _score,
       'correct': _correct,
+      'wrong': _wrong,
       'best_streak': _bestStreak,
+      'run': await (_run ?? Future.value(null)),
     }, requireAuth: true),
     'submit',
   );

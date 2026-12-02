@@ -14,6 +14,9 @@ class Post {
   final int likesCount;
   final bool likedByMe;
 
+  /// Random code used in share links (/p/{code}). Null from older servers.
+  final String? shareCode;
+
   /// All photos, in order. Empty for text-only posts.
   final List<PostImage> images;
 
@@ -30,6 +33,7 @@ class Post {
     this.user,
     this.likesCount = 0,
     this.likedByMe = false,
+    this.shareCode,
     this.images = const [],
     this.topics = const [],
   });
@@ -48,6 +52,11 @@ class Post {
   /// Kept so existing UI code (post.authorName) still works.
   String? get authorName => user?.name;
 
+  /// Public link to this post. "Anyone with the link" posts only open with
+  /// the share code; the id still works for public ones.
+  String get shareUrl =>
+      '${Constants.baseUrl}/p/${(shareCode?.isNotEmpty ?? false) ? shareCode : id}';
+
   factory Post.fromJson(Map<String, dynamic> json) {
     final u = json['user'];
     return Post(
@@ -61,6 +70,7 @@ class Post {
       likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
       // withExists() sends true/false, some drivers 1/0.
       likedByMe: json['liked_by_me'] == true || json['liked_by_me'] == 1,
+      shareCode: json['share_code'] as String?,
       images: (json['images'] as List? ?? [])
           .map((e) => PostImage.fromJson(Map<String, dynamic>.from(e)))
           .toList(),

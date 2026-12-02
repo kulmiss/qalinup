@@ -1,6 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive/hive.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
@@ -363,11 +362,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: tr('Phone Number'),
                   subtitle: hasPhone
                       ? '+252 ${user.phone}'
-                      : tr('Add your mobile money number'),
+                      : tr('Linked after your first payment'),
                   showArrow: !hasPhone,
                   onTap: () {
+                    // No number yet: it's linked by the first successful
+                    // payment, so send them to the Plus screen.
                     if (!hasPhone) {
-                      _EditPhoneSheet.show(context);
+                      AppRoutes.openPremium(context);
                     } else {
                       AppToast.info(
                         context,
@@ -399,6 +400,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? trf('Active until {0}', [_formatDate(user.premiumUntil!)])
                       : tr('Upgrade for unlimited learning'),
                   onTap: () => AppRoutes.openPremium(context),
+                ),
+                _buildDivider(isDarkMode),
+                _SettingsTile(
+                  icon: Icons.receipt_long_rounded,
+                  iconColor: _teal,
+                  title: tr('My subscription'),
+                  subtitle: tr('Status, payments and receipts'),
+                  onTap: () => AppRoutes.openSubscription(context),
                 ),
               ],
             ),
@@ -609,9 +618,8 @@ Future<Map<String, dynamic>?> _postOnce(
   if (res is Map && res['status'] == false) {
     throw Exception(res['message'] ?? 'Something went wrong.');
   }
-  return res is Map && res['data'] is Map
-      ? Map<String, dynamic>.from(res['data'])
-      : null;
+  // ApiService already unwraps "data": res is e.g. {name, can_change_name}.
+  return res is Map ? Map<String, dynamic>.from(res) : null;
 }
 
 Future<bool> _confirm(
@@ -877,11 +885,13 @@ class _EditNameSheetState extends State<_EditNameSheet> {
 
     try {
       final data = await _postOnce('user/name', {'name': name});
-      await user.setName('${data?['name'] ?? name}');
+      // The server's cleaned-up name (extra spaces removed).
+      final saved = '${data?['name'] ?? name}';
+      await user.setName(saved);
 
       if (!mounted) return;
       Navigator.pop(context);
-      AppToast.success(context, tr('Name updated'), description: name);
+      AppToast.success(context, tr('Name updated'), description: saved);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -918,128 +928,6 @@ class _EditNameSheetState extends State<_EditNameSheet> {
         ),
         decoration: InputDecoration(
           labelText: tr('Name'),
-          errorText: _error,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-      ),
-    );
-  }
-}
-
-class _EditPhoneSheet extends StatefulWidget {
-  const _EditPhoneSheet();
-
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const _EditPhoneSheet(),
-    );
-  }
-
-  @override
-  State<_EditPhoneSheet> createState() => _EditPhoneSheetState();
-}
-
-class _EditPhoneSheetState extends State<_EditPhoneSheet> {
-  final _controller = TextEditingController();
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  static String? _normalize(String raw) {
-    var d = raw.replaceAll(RegExp(r'\D'), '');
-    if (d.startsWith('252')) d = d.substring(3);
-    d = d.replaceFirst(RegExp(r'^0+'), '');
-    return RegExp(r'^[679]\d{8}$').hasMatch(d) ? d : null;
-  }
-
-  Future<void> _save() async {
-    final user = context.read<UserProvider>();
-    final phone = _normalize(_controller.text);
-
-    if (phone == null) {
-      setState(() => _error = tr('Enter a valid number, e.g. 61xxxxxxx'));
-      return;
-    }
-
-    final ok = await _confirm(
-      context,
-      title: tr('Link this number?'),
-      message:
-          '+252 $phone will be linked to your account and used for '
-          "payments.\n\nIt can't be changed later.",
-    );
-    if (!ok || !mounted) return;
-
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-
-    try {
-      final data = await _postOnce('user/phone', {'phone': phone});
-      await user.setPhone('${data?['phone'] ?? phone}');
-
-      if (!mounted) return;
-      Navigator.pop(context);
-      AppToast.success(
-        context,
-        tr('Phone number linked'),
-        description: '+252 $phone',
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = AppErrors.friendly(e);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).colorScheme.onSurface;
-
-    return _OnceSheetLayout(
-      title: tr('Phone number'),
-      description:
-          tr('Your EVC Plus, ZAAD or SAHAL number for payments. You can set it only once.'),
-      saving: _saving,
-      buttonLabel: tr('Save number'),
-      onSave: _save,
-      field: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: TextInputType.phone,
-        textInputAction: TextInputAction.done,
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
-          LengthLimitingTextInputFormatter(15),
-        ],
-        onSubmitted: (_) => _save(),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        style: TextStyle(
-          color: text,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-        ),
-        decoration: InputDecoration(
-          labelText: tr('Phone number'),
-          hintText: '61xxxxxxx',
-          prefixText: '+252 ',
           errorText: _error,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),

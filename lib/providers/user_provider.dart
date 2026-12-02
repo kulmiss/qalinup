@@ -22,7 +22,6 @@ class UserProvider extends ChangeNotifier {
 
   // Subscription
   DateTime? _premiumUntil;
-  bool _trialAvailable = false;
 
   // Onboarding
   bool _onboardingDone = false;
@@ -51,8 +50,6 @@ class UserProvider extends ChangeNotifier {
   bool get canChangeName => _canChangeName;
 
   DateTime? get premiumUntil => _premiumUntil;
-
-  bool get trialAvailable => _trialAvailable;
 
   bool get onboardingDone => _onboardingDone;
 
@@ -181,7 +178,6 @@ class UserProvider extends ChangeNotifier {
     _premiumUntil = DateTime.tryParse(
       subscription['premium_until']?.toString() ?? '',
     )?.toLocal();
-    _trialAvailable = subscription['trial_available'] == true;
 
     await SharedPrefsManager.saveString(
       SharedPrefsKeys.userPremiumUntil,
@@ -227,7 +223,6 @@ class UserProvider extends ChangeNotifier {
     _status = '';
     _canChangeName = true;
     _premiumUntil = null;
-    _trialAvailable = false;
     _onboardingDone = false;
     _level = '';
     _goal = '';

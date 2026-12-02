@@ -30,3 +30,20 @@
 # AdMob.
 -keep class com.google.android.gms.ads.** { *; }
 -dontwarn com.google.android.play.core.**
+
+# WorkManager workers are created by class name from its database.
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
+# Play Install Referrer (opens shared links after a fresh install).
+-keep class com.android.installreferrer.** { *; }
+
+# Play in-app update / review.
+-keep class com.google.android.play.core.** { *; }
+-keep class com.google.android.play.** { *; }
+
+# Kotlin metadata used by some plugins.
+-keep class kotlin.Metadata { *; }
+-dontwarn org.jetbrains.annotations.**
