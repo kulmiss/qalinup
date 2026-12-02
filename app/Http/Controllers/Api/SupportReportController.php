@@ -21,6 +21,12 @@ class SupportReportController extends Controller
         $data = $request->validate([
             'note'   => ['required', 'string', 'min:5', 'max:1000'],
             'report' => ['nullable', 'array'],
+            // Read below as text: anything else is refused, not crashed on.
+            'report.logs'                => ['nullable', 'string'],
+            'report.device'              => ['nullable', 'array'],
+            'report.device.app_version'  => ['nullable', 'string', 'max:32'],
+            'report.device.platform'     => ['nullable', 'string', 'max:16'],
+            'report.device.model'        => ['nullable', 'string', 'max:64'],
         ]);
 
         $report = $data['report'] ?? [];

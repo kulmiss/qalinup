@@ -72,6 +72,12 @@ class FlashcardProgressController extends Controller
      */
     public function reset(Request $request, $id)
     {
+        // Your own progress, so any set you have cards from may be reset
+        // (even one that went private). It must exist, though.
+        if (! ctype_digit((string) $id) || ! StudySet::withTrashed()->whereKey($id)->exists()) {
+            return response()->json(['status' => false, 'message' => 'Study set not found'], 404);
+        }
+
         try {
             $deleted = FlashcardProgress::where('user_id', $request->user()->id)
                 ->whereIn('flashcard_id', Flashcard::where('study_set_id', $id)->select('id'))

@@ -159,7 +159,7 @@ class StudySetController extends Controller
 
             $sets = StudySet::query()
                 ->where('user_id', $me)
-                ->when($request->query('search'), function ($q, $search) {
+                ->when(is_string($search = $request->query('search')) ? mb_substr(trim($search), 0, 100) : '', function ($q, $search) {
                     $q->where('title', 'like', '%' . addcslashes($search, '%_\\') . '%');
                 })
                 ->withCount('flashcards')

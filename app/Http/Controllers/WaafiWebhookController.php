@@ -51,11 +51,13 @@ class WaafiWebhookController extends Controller
             return response('expired', 401);
         }
 
-        $event = (string) $request->input('event');
-        $referenceId = (string) $request->input('payment.reference_id');
-        $status = strtoupper((string) $request->input('payment.status'));
-        $transactionId = (string) $request->input('payment.transaction_id');
-        $amount = (float) $request->input('payment.amount');
+        // Signed by Waafi, but still only text/numbers are accepted.
+        $text = fn (string $key) => is_scalar($v = $request->input($key)) ? (string) $v : '';
+        $event = $text('event');
+        $referenceId = $text('payment.reference_id');
+        $status = strtoupper($text('payment.status'));
+        $transactionId = $text('payment.transaction_id');
+        $amount = is_numeric($v = $request->input('payment.amount')) ? (float) $v : 0.0;
 
         $log = ['event_id' => $eventId, 'event' => $event, 'reference_id' => $referenceId, 'status' => $status];
 

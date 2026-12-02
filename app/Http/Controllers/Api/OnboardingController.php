@@ -51,7 +51,7 @@ class OnboardingController extends Controller
             // Old app versions don't send it.
             'country'     => ['nullable', Rule::in(array_keys(self::countries()))],
             'topic_ids'   => ['nullable', 'array', 'max:30'],
-            'topic_ids.*' => ['integer', 'exists:topics,id'],
+            'topic_ids.*' => ['bail', 'integer', 'exists:topics,id'],
         ]);
 
         $user = $request->user();
