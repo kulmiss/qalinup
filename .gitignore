@@ -21,3 +21,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Database dumps (personal data) never go in git.
+*.sql
+*.sql.gz
