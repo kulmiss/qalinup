@@ -13,11 +13,12 @@
     </style>
 </head>
 <body>
-    <h2>Delete your {{ $appName }} account</h2>
+<main>
+    <h2 role="heading" aria-level="1">Delete your {{ $appName }} account</h2>
     <p class="subtitle">{{ $appName }} is published by Kulmiss. You can delete your account and data at any time.</p>
 
     <div class="box">
-        <h3>In the app</h3>
+        <h3 role="heading" aria-level="2">In the app</h3>
         <ol>
             <li>Open {{ $appName }} and sign in.</li>
             <li>Go to <b>Settings</b>.</li>
@@ -26,13 +27,13 @@
     </div>
 
     <div class="box">
-        <h3>Without the app</h3>
+        <h3 role="heading" aria-level="2">Without the app</h3>
         Email <a href="mailto:info@kulmiss.com?subject=Delete%20my%20{{ rawurlencode($appName) }}%20account">info@kulmiss.com</a>
         from the email you sign in with, asking us to delete your account. We'll do it within 7 days and reply to confirm.
     </div>
 
     <div class="box">
-        <h3>What gets deleted</h3>
+        <h3 role="heading" aria-level="2">What gets deleted</h3>
         <ul>
             <li>Your profile: name, photo and phone number.</li>
             <li>Your flashcard sets, cards, images and posts.</li>
@@ -41,5 +42,6 @@
         </ul>
         It happens right away and can't be undone.
     </div>
+</main>
 </body>
 </html>

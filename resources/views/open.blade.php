@@ -18,12 +18,12 @@
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="brand">{{ $appName }}</div>
+    <main class="card">
+        <div class="brand" role="heading" aria-level="1">{{ $appName }}</div>
         <p>{{ __('emails.open.body', ['app' => $appName]) }}</p>
         <a id="open" class="btn main" href="{{ url($path) }}">{{ __('emails.open.button', ['app' => $appName]) }}</a>
         <a class="btn store" href="{{ $storeUrl }}">{{ __('emails.open.store', ['app' => $appName]) }}</a>
-    </div>
+    </main>
 
     <script>
         // Android: hand the link to the app (or Google Play if it's not

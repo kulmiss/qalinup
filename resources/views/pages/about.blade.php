@@ -12,11 +12,12 @@
     </style>
 </head>
 <body>
-    <h2>About {{ $appName }}</h2>
+<main>
+    <h2 role="heading" aria-level="1">About {{ $appName }}</h2>
     <p class="subtitle">{{ $appName }} helps students learn faster with flashcards, quizzes and study games, built for exam preparation.</p>
 
     <div class="box">
-        <h3>What you can do</h3>
+        <h3 role="heading" aria-level="2">What you can do</h3>
         <ul>
             <li>Create flashcard sets with text and images, or study sets made by others.</li>
             <li>Practise with Flashcards, Test, Match, True or False, Memory and Speed Round.</li>
@@ -26,15 +27,16 @@
     </div>
 
     <div class="box">
-        <h3>Our mission</h3>
+        <h3 role="heading" aria-level="2">Our mission</h3>
         Make studying simple, fun and available to every student, so you walk into your exams ready.
     </div>
 
     <div class="box">
-        <h3>Who we are</h3>
+        <h3 role="heading" aria-level="2">Who we are</h3>
         {{ $appName }} is made by <b>Kulmiss</b>, a team building learning apps for students in Somalia. We also publish other free educational apps on Google Play.
     </div>
 
     <p class="footer-note">Questions or ideas? Email us at <a href="mailto:info@kulmiss.com">info@kulmiss.com</a>.</p>
+</main>
 </body>
 </html>

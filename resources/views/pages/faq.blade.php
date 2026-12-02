@@ -12,7 +12,8 @@
     </style>
 </head>
 <body>
-    <h2>Help & FAQ</h2>
+<main>
+    <h2 role="heading" aria-level="1">Help & FAQ</h2>
     <p class="subtitle">Quick answers to the most common questions.</p>
 
     <details>
@@ -46,5 +47,6 @@
     </details>
 
     <p class="footer-note">Still need help? Email us at <a href="mailto:info@kulmiss.com">info@kulmiss.com</a>.</p>
+</main>
 </body>
 </html>
