@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Delete your account – {{ $appName }}</title>
+    <meta name="description" content="Delete your account – {{ $appName }}">
     <style>
         body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.5; max-width: 720px; margin: 0 auto; }
         .box { border: 1px solid #ddd; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Caawimaad & Su'aalo – {{ $appName }}</title>
+    <meta name="description" content="Caawimaad & Su'aalo – {{ $appName }}">
     <style>
         body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.5; }
         details { border: 1px solid #ddd; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
