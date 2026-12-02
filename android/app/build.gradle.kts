@@ -27,7 +27,9 @@ val shrinkRelease = (findProperty("shrinkRelease") as String?)?.toBoolean() ?: f
 // upload key. Without key.properties, stop instead of quietly signing it
 // with the debug key. `flutter run --release` / `build apk` still work.
 gradle.taskGraph.whenReady {
-    val storeBundle = allTasks.any { it.name.startsWith("bundle") && it.name.endsWith("Release") }
+    // Only the .aab tasks: an APK build also runs "bundleRelease…" helper
+    // tasks (bundleReleaseResources, …), which must not trip this.
+    val storeBundle = allTasks.any { it.name == "bundleRelease" || it.name.endsWith("ReleaseBundle") }
     if (storeBundle && !hasReleaseKey) {
         throw GradleException(
             "android/key.properties is missing: the Play Store bundle would be " +
