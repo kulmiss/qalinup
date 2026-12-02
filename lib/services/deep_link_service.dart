@@ -95,12 +95,29 @@ class DeepLinkService {
     if (uri != null) _open(uri);
   }
 
-  /// Call from HomeScreen.dispose (logout, session expired): links that
-  /// arrive now wait for the next Home instead of opening on Login.
-  static void homeClosed() => _ready = false;
+  /// Home screens alive right now (a new Home can open before the old
+  /// one is gone, e.g. AppRoutes.goHome).
+  static int _homes = 0;
+
+  /// Call from HomeScreen.initState.
+  static void homeOpened() => _homes++;
+
+  /// Call from HomeScreen.dispose. When the last Home is gone (logout,
+  /// session expired), links wait for the next login again.
+  static void homeClosed() {
+    if (_homes > 0) _homes--;
+    if (_homes == 0) _ready = false;
+  }
 
   @visibleForTesting
   static Uri? get pendingLink => _pending;
+
+  @visibleForTesting
+  static void resetForTest() {
+    _ready = false;
+    _pending = null;
+    _homes = 0;
+  }
 
   /// Opens one of our own links (/s/12, /p/5, /u/3) inside the app,
   /// e.g. from a sponsored card. Returns false if it isn't ours.
