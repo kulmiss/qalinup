@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:provider/provider.dart';
 
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/nav.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/shared_prefs_manager.dart';
+import '../providers/user_provider.dart';
 import 'api_service.dart';
 import 'deep_link_service.dart';
 import 'notification_service.dart';
@@ -106,6 +108,7 @@ class PushService {
     FirebaseMessaging.onMessage.listen((m) {
       AppLogger.i('Push while open: ${m.data}', _tag);
       NotificationService.refreshUnread();
+      handleData(m.data);
 
       final n = m.notification;
       if (n == null || !enabled) return;
@@ -209,10 +212,36 @@ class PushService {
     }
   }
 
+  /// What a push changes in the app itself (shown or tapped).
+  /// "Plus is on" can come long after the payment screen gave up (the
+  /// webhook confirmed it): switch the open app to Plus now.
+  @visibleForTesting
+  static Future<void> handleData(Map<String, dynamic> data) async {
+    if (data['type'] != 'premium_activated') return;
+    final ctx = rootNavigatorKey.currentContext;
+    if (ctx == null) return;
+    final user = ctx.read<UserProvider>();
+
+    try {
+      final until = DateTime.tryParse('${data['premium_until'] ?? ''}');
+      if (until != null) {
+        await user.setSubscription({'premium_until': until.toIso8601String()});
+      } else {
+        // No date in the push: ask the server.
+        final res = await ApiService().get('subscription', forceRefresh: true, requireAuth: true);
+        if (res is Map) await user.setSubscription(Map<String, dynamic>.from(res));
+      }
+      AppLogger.i('Plus turned on from a push (until ${user.premiumUntil})', _tag);
+    } catch (e) {
+      AppLogger.w('Plus refresh from push failed: $e', _tag);
+    }
+  }
+
   /// Opens the screen a notification points to.
   static void _open(Map<String, dynamic> data) {
     AppLogger.i('Push tapped: $data', _tag);
     NotificationService.refreshUnread();
+    handleData(data);
 
     // Someone beat your score -> that set's game, to take it back.
     if (data['type'] == 'leaderboard') {
