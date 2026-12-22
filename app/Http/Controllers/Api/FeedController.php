@@ -418,6 +418,7 @@ class FeedController extends Controller
                 ->with(self::AUTHOR)
                 ->withCount('flashcards')
                 ->latest()
+                ->orderByDesc('id') // same-second items: stable pages
                 ->paginate(max(1, min((int) $request->query('per_page', 20), 50)));
 
             return response()->json(['status' => true, 'data' => $sets->items()]);
@@ -444,6 +445,7 @@ class FeedController extends Controller
                 ->withLikeInfo($me)
                 ->with(self::AUTHOR)
                 ->latest()
+                ->orderByDesc('id') // same-second items: stable pages
                 ->paginate(max(1, min((int) $request->query('per_page', 20), 50)));
 
             return response()->json(['status' => true, 'data' => $posts->items()]);

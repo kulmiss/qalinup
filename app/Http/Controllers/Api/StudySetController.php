@@ -166,6 +166,7 @@ class StudySetController extends Controller
                 ->withCount($this->progressCounts($me))
                 ->with(self::AUTHOR)
                 ->latest()
+                ->orderByDesc('id') // same-second items: stable pages
                 ->paginate($perPage);
 
             return response()->json([
@@ -223,6 +224,7 @@ class StudySetController extends Controller
                 ->withCount($this->progressCounts($me))
                 ->with(self::AUTHOR)
                 ->orderByDesc('r.last_studied_at')
+                ->orderByDesc('study_sets.id') // same-second items: stable pages
                 ->paginate($perPage);
 
             $data = collect($sets->items())->map(function (StudySet $s) use ($me) {
