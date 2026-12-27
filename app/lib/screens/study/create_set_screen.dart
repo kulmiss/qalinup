@@ -842,8 +842,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                     tr('Title (e.g., Chapter 1: Vocabulary)'),
                                 border: OutlineInputBorder(),
                               ),
+                              // Spaces only = empty (the saved text is trimmed).
                               validator: (value) =>
-                                  value == null || value.isEmpty
+                                  value == null || value.trim().isEmpty
                                   ? tr('Please enter a title')
                                   : null,
                             ),
@@ -1035,7 +1036,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                         labelText: tr('Term'),
                                         border: OutlineInputBorder(),
                                       ),
-                                      validator: (v) => v == null || v.isEmpty
+                                      validator: (v) => v == null || v.trim().isEmpty
                                           ? tr('Required')
                                           : null,
                                     ),
@@ -1046,7 +1047,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                         labelText: tr('Definition'),
                                         border: OutlineInputBorder(),
                                       ),
-                                      validator: (v) => v == null || v.isEmpty
+                                      validator: (v) => v == null || v.trim().isEmpty
                                           ? tr('Required')
                                           : null,
                                     ),

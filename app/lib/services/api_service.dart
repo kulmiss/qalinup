@@ -312,24 +312,6 @@ class ApiService {
   }
 
   // =========================
-  // AUTH & TRIAL
-  // =========================
-
-  Future<Map<String, dynamic>> checkTrialStatus() async {
-    try {
-      final data = await post("auth/trial", {}, requireAuth: true);
-
-      return Map<String, dynamic>.from(data);
-    } catch (e) {
-      return {
-        'is_trial_active': false,
-        'days_remaining': 0,
-        'is_first_time': false,
-      };
-    }
-  }
-
-  // =========================
   // PRIVATE HELPERS
   // =========================
 
@@ -338,12 +320,11 @@ class ApiService {
     bool requireAuth = false,
   }) async {
     final Map<String, String> headers = {
-      "X-APP-ID": Constants.appId,
       "X-API-KEY": Constants.key,
       "X-App-Version": await Utils.getAppVersion(),
+      "X-App-Version-Name": await Utils.getAppVersionName(),
       // App language ('en' / 'so'): the server sends pushes in it.
       "X-App-Locale": AppLang.code,
-      'ngrok-skip-browser-warning': 'true',
       "Content-Type": "application/json",
       "Accept": "application/json",
     };

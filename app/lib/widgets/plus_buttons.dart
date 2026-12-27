@@ -13,14 +13,14 @@ const _goldDeep = Color(0xFFB7791F); // readable gold on light backgrounds
 const _navy = Color(0xFF0A092D);
 
 /// "Get Plus" pill for free users. Opens the Premium screen.
-class FreeTrialButton extends StatelessWidget {
+class GetPlusButton extends StatelessWidget {
   /// Defaults to opening the Premium screen.
   final VoidCallback? onTap;
   final double height;
   final double fontSize;
   final String text;
 
-  const FreeTrialButton({
+  const GetPlusButton({
     super.key,
     this.onTap,
     this.height = 40.0,
@@ -136,7 +136,7 @@ class PlusMembershipSheet extends StatelessWidget {
 
   static Future<void> show(BuildContext context) async {
     HapticFeedback.selectionClick();
-    final extend = await showModalBottomSheet<bool>(
+    final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
       // Lets the sheet grow past half the screen (Somali text is longer).
@@ -148,7 +148,9 @@ class PlusMembershipSheet extends StatelessWidget {
       ),
       builder: (_) => const PlusMembershipSheet(),
     );
-    if (extend == true && context.mounted) AppRoutes.openPremium(context);
+    if (!context.mounted) return;
+    if (choice == 'extend') AppRoutes.openPremium(context);
+    if (choice == 'manage') AppRoutes.openSubscription(context);
   }
 
   static const _months = [
@@ -274,7 +276,7 @@ class PlusMembershipSheet extends StatelessWidget {
           SizedBox(
             height: 52,
             child: FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(context, 'extend'),
               style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -291,6 +293,12 @@ class PlusMembershipSheet extends StatelessWidget {
             tr('Extra time is added on top of your remaining days.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: subtext, fontSize: 12.5),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => Navigator.pop(context, 'manage'),
+            icon: const Icon(Icons.receipt_long_rounded, size: 20),
+            label: Text(tr('Payments and receipts')),
           ),
         ],
       ),

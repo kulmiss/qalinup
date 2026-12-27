@@ -7,13 +7,25 @@ import '../l10n/l10n.dart';
 
 class Utils {
 
+  /// Build number (e.g. "366"), sent as X-App-Version. Every app version
+  /// sends this, so the server's forced update compares build numbers.
   static Future<String> getAppVersion() async {
     try {
       PackageInfo packageInfo = await PackageInfo.fromPlatform();
       return packageInfo.buildNumber;
-      // Use packageInfo.buildNumber if you need the build version (e.g., "15")
     } catch (e) {
-      return "1.0.0"; // Fallback version
+      return "0"; // Unknown: the server treats it as outdated
+    }
+  }
+
+  /// Version name (e.g. "3.66.0"), sent as X-App-Version-Name, for when
+  /// the minimum version in Nova is typed as a version instead of a build.
+  static Future<String> getAppVersionName() async {
+    try {
+      PackageInfo packageInfo = await PackageInfo.fromPlatform();
+      return packageInfo.version;
+    } catch (e) {
+      return "0.0.0";
     }
   }
 

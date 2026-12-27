@@ -38,6 +38,9 @@ class MatchScreen extends StatefulWidget {
   final String title;
   final List<Flashcard> cards;
 
+  /// What goes after /s/ in the challenge link (share code, or the id).
+  final String? shareKey;
+
   /// Card results {cardId: knewIt}, like the other study modes.
   /// When null (e.g. opened from a challenge link) they're saved here.
   final void Function(Map<int, bool> results, bool finished)? onResults;
@@ -47,6 +50,7 @@ class MatchScreen extends StatefulWidget {
     required this.setId,
     required this.title,
     required this.cards,
+    this.shareKey,
     this.onResults,
   });
 
@@ -126,7 +130,7 @@ class _MatchScreenState extends State<MatchScreen> {
   bool get _finished => _tiles.isNotEmpty && _cleared.length == _tiles.length;
 
   String get _challengeLink =>
-      '${Constants.baseUrl}/s/${widget.setId}?play=match';
+      '${Constants.baseUrl}/s/${widget.shareKey ?? widget.setId}?play=match';
 
   @override
   void initState() {
@@ -197,6 +201,7 @@ class _MatchScreenState extends State<MatchScreen> {
     _clock
       ..reset()
       ..start();
+    _run = _startRun({'mode': 'match'});
     _ticker?.cancel();
     _ticker = Timer.periodic(
       const Duration(milliseconds: 100),
@@ -267,6 +272,29 @@ class _MatchScreenState extends State<MatchScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _showChallengeDialog());
   }
 
+
+  // ------------------------------------------------------------ game run
+
+  /// The server's "run" for the game being played. Asked for the moment the
+  /// clock starts, so the server can check the score against its own clock.
+  /// Null when it couldn't be started (no internet): the score isn't saved.
+  Future<String?>? _run;
+
+  Future<String?> _startRun(Map<String, dynamic> body) async {
+    try {
+      final res = await ApiService().post(
+        'study-sets/${widget.setId}/game-runs',
+        body,
+        requireAuth: true,
+        timeout: const Duration(seconds: 15),
+      );
+      return res is Map ? res['run']?.toString() : null;
+    } catch (e) {
+      AppLogger.w('Game run not started for set ${widget.setId}: $e', _tag);
+      return null;
+    }
+  }
+
   // ----------------------------------------------------------- leaderboard
 
   Future<void> _submitScore() async {
@@ -275,9 +303,10 @@ class _MatchScreenState extends State<MatchScreen> {
       _boardError = false;
     });
     try {
+      final run = await (_run ?? Future.value(null));
       final res = await ApiService().post(
         'study-sets/${widget.setId}/match-scores',
-        {'time_ms': _lastMs},
+        {'time_ms': _lastMs, 'run': run},
         requireAuth: true,
       );
       _applyBoard(Map<String, dynamic>.from(res));

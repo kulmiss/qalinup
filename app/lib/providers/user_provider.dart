@@ -4,6 +4,7 @@ import 'package:hive/hive.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
+import 'package:ilays_flutter/services/device_info_service.dart';
 
 class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
@@ -22,7 +23,6 @@ class UserProvider extends ChangeNotifier {
 
   // Subscription
   DateTime? _premiumUntil;
-  bool _trialAvailable = false;
 
   // Onboarding
   bool _onboardingDone = false;
@@ -51,8 +51,6 @@ class UserProvider extends ChangeNotifier {
   bool get canChangeName => _canChangeName;
 
   DateTime? get premiumUntil => _premiumUntil;
-
-  bool get trialAvailable => _trialAvailable;
 
   bool get onboardingDone => _onboardingDone;
 
@@ -181,7 +179,6 @@ class UserProvider extends ChangeNotifier {
     _premiumUntil = DateTime.tryParse(
       subscription['premium_until']?.toString() ?? '',
     )?.toLocal();
-    _trialAvailable = subscription['trial_available'] == true;
 
     await SharedPrefsManager.saveString(
       SharedPrefsKeys.userPremiumUntil,
@@ -227,7 +224,6 @@ class UserProvider extends ChangeNotifier {
     _status = '';
     _canChangeName = true;
     _premiumUntil = null;
-    _trialAvailable = false;
     _onboardingDone = false;
     _level = '';
     _goal = '';
@@ -246,6 +242,9 @@ class UserProvider extends ChangeNotifier {
     for (final key in SharedPrefsKeys.userScoped) {
       await SharedPrefsManager.remove(key);
     }
+
+    // The next account sends its own device check-in.
+    DeviceInfoService.reset();
 
     notifyListeners();
   }
