@@ -13,6 +13,8 @@ import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
 import 'create_set_screen.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -149,7 +151,7 @@ class _CollectionScreenState extends State<CollectionScreen>
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: AutoText(
                     tr('Your library'),
                     style: TextStyle(
                       fontSize: 26,
@@ -1074,7 +1076,7 @@ class _ComposerPrompt extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: p.accent.withValues(alpha: 0.12),
                 ),
-                child: Icon(Icons.edit_rounded, color: p.accent, size: 20),
+                child: Icon(Icons.edit_rounded, color: AppTheme.accentText(context), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1099,7 +1101,7 @@ class _ComposerPrompt extends StatelessWidget {
               IconButton(
   tooltip: tr('Add image'),
                 onPressed: onTap,
-                icon: Icon(Icons.image_outlined, color: p.accent),
+                icon: Icon(Icons.image_outlined, color: AppTheme.accentText(context)),
               ),
             ],
           ),
@@ -1252,8 +1254,7 @@ class _StudySetCard extends StatelessWidget {
     final p = _Pal.of(context);
     // Grey while in progress, cyan when not started or fully mastered.
     final grey = set.inProgress;
-    final terms =
-        '${set.flashcardsCount} ${set.flashcardsCount == 1 ? 'term' : 'terms'}';
+    final terms = termsText(set.flashcardsCount);
     final meta = TextStyle(
       fontSize: 13,
       color: p.subtext,
@@ -1306,7 +1307,7 @@ class _StudySetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     AutoText(
-                      trf('Flashcard set · {0} · by {1}', [terms, set.authorName ?? 'You']),
+                      trf('Flashcard set · {0} · by {1}', [terms, set.authorName ?? tr('You')]),
                       style: meta,
                     ),
                   ],
@@ -1384,7 +1385,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: p.accent),
+            Icon(icon, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 14),
             Text(
               title,

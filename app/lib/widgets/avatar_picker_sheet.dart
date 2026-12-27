@@ -11,6 +11,7 @@ import '../Utils/app_toast.dart';
 import '../l10n/l10n.dart';
 import '../services/api_service.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 /// One DiceBear avatar: a style + a seed.
 class DiceAvatar {
@@ -255,7 +256,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         onSelected: (_) => setState(() => _style = style),
         labelStyle: TextStyle(
           fontWeight: FontWeight.w700,
-          color: on ? scheme.primary : scheme.onSurface,
+          color: on ? AppTheme.accentText(context) : scheme.onSurface,
         ),
         selectedColor: scheme.primary.withValues(alpha: 0.12),
         side: BorderSide(

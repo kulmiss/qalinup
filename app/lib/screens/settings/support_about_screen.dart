@@ -13,6 +13,7 @@ import '../../services/app_review_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
 
 const _moreApps = 'https://play.google.com/store/apps/developer?id=kulmiss.com';
 
@@ -385,7 +386,11 @@ class _Tile extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 20,
-                color: iconColor ?? onSurface.withValues(alpha: 0.7),
+                color: iconColor == null
+                    ? onSurface.withValues(alpha: 0.7)
+                    : isDark
+                    ? AppTheme.readable(theme, iconColor!)
+                    : iconColor,
               ),
             ),
             const SizedBox(width: 16),
@@ -408,7 +413,7 @@ class _Tile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: onSurface.withValues(alpha: 0.5),
+                      color: onSurface.withValues(alpha: 0.65),
                     ),
                   ),
                 ],

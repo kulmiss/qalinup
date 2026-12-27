@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../models/sponsored_ad.dart';
 import '../services/api_service.dart';
 import '../services/deep_link_service.dart';
+import '../Utils/app_theme.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -99,8 +100,8 @@ class _SponsoredCardState extends State<SponsoredCard> {
                           ? CachedNetworkImageProvider(ad.logoUrl!)
                           : null,
                       child: ad.logoUrl == null
-                          ? const Icon(Icons.campaign_rounded,
-                          color: _accent, size: 20)
+                          ? Icon(Icons.campaign_rounded,
+                          color: AppTheme.accentText(context), size: 20)
                           : null,
                     ),
                     const SizedBox(width: 10),
@@ -181,7 +182,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                         onPressed: _open,
                         style: FilledButton.styleFrom(
                           backgroundColor: _accent.withValues(alpha: 0.12),
-                          foregroundColor: _accent,
+                          foregroundColor: AppTheme.accentText(context),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),

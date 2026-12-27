@@ -4,6 +4,7 @@ import '../l10n/l10n.dart';
 import '../models/today_info.dart';
 import '../services/offline_queue.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 /// "Today" on home, under the greeting: cards waiting for a review, the
 /// daily goal and the streak freezes. Takes no space when there is
@@ -71,7 +72,7 @@ class TodayCard extends StatelessWidget {
                 child: Divider(height: 1, color: border),
               ),
             if (info != null) ...[
-              goal == null ? _noGoal() : _goalRow(theme, info.done, goal!),
+              goal == null ? _noGoal(theme) : _goalRow(theme, info.done, goal!),
               if (streak > 0) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -96,10 +97,10 @@ class TodayCard extends StatelessWidget {
     final n => trf('❄️ {0} streak freezes left this week', [n]),
   };
 
-  Widget _noGoal() => TextButton.icon(
+  Widget _noGoal(ThemeData theme) => TextButton.icon(
     onPressed: onPickGoal,
     style: TextButton.styleFrom(
-      foregroundColor: _accent,
+      foregroundColor: AppTheme.readable(theme, _accent),
       backgroundColor: _accent.withValues(alpha: 0.08),
       minimumSize: const Size.fromHeight(44),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -124,7 +125,7 @@ class TodayCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.flag_rounded, size: 20, color: color),
+              Icon(Icons.flag_rounded, size: 20, color: AppTheme.readable(theme, color)),
               const SizedBox(width: 8),
               Expanded(
                 child: AutoText(
@@ -141,7 +142,10 @@ class TodayCard extends StatelessWidget {
               if (reached)
                 Text(
                   '$done / $goal',
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: AppTheme.readable(theme, color),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
             ],
           ),
@@ -160,7 +164,21 @@ class TodayCard extends StatelessWidget {
     );
   }
 
-  Widget _reviewRow(ThemeData theme) {
+  Widget _reviewRow(ThemeData theme) => LayoutBuilder(
+    builder: (context, box) {
+      final button = _reviewButton();
+      // Small phone or big text: the button goes under the text.
+      final narrow = box.maxWidth < MediaQuery.textScalerOf(context).scale(260);
+      final row = _reviewText(theme, narrow ? null : button);
+      if (!narrow) return row;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [row, const SizedBox(height: 12), button],
+      );
+    },
+  );
+
+  Widget _reviewText(ThemeData theme, Widget? button) {
     return Row(
       children: [
         Container(
@@ -177,7 +195,7 @@ class TodayCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AutoText(
+              Text(
                 reviewDue == 1
                     ? tr('1 card to review')
                     : trf('{0} cards to review', [reviewDue]),
@@ -188,7 +206,7 @@ class TodayCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              AutoText(
+              Text(
                 tr('Before you forget them'),
                 style: TextStyle(
                   color: theme.textTheme.bodyMedium?.color,
@@ -199,27 +217,26 @@ class TodayCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 10),
-        FilledButton(
-          onPressed: onReview,
-          style: FilledButton.styleFrom(
-            backgroundColor: _accent,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            minimumSize: const Size(0, 42),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: Text(
-            tr('Review'),
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
+        if (button != null) ...[const SizedBox(width: 10), button],
       ],
     );
   }
+
+  Widget _reviewButton() => FilledButton(
+    onPressed: onReview,
+    style: FilledButton.styleFrom(
+      backgroundColor: _accent,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      minimumSize: const Size(0, 42),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    child: Text(
+      tr('Review'),
+      style: const TextStyle(fontWeight: FontWeight.w800),
+    ),
+  );
 }
 
 /// Small line on home while study results wait for internet.

@@ -7,6 +7,7 @@ import '../Utils/app_routes.dart';
 import '../Utils/constants.dart';
 import '../l10n/l10n.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 const _gold = Color(0xFFFFCD1F);
 const _goldDeep = Color(0xFFB7791F); // readable gold on light backgrounds
@@ -18,14 +19,16 @@ class GetPlusButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double height;
   final double fontSize;
-  final String text;
+
+  /// Null = "Get Plus" in the user's language.
+  final String? text;
 
   const GetPlusButton({
     super.key,
     this.onTap,
     this.height = 40.0,
     this.fontSize = 15.0,
-    this.text = 'Get Plus',
+    this.text,
   });
 
   @override
@@ -58,7 +61,7 @@ class GetPlusButton extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      text,
+                      text ?? tr('Get Plus'),
                       style: TextStyle(
                         color: _navy,
                         fontWeight: FontWeight.w800,
@@ -351,7 +354,7 @@ class _Perk extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          Icon(Icons.check_circle_rounded, size: 20, color: scheme.primary),
+          Icon(Icons.check_circle_rounded, size: 20, color: AppTheme.accentText(context)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

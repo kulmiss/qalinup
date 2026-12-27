@@ -24,6 +24,7 @@ import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 const _silver = Color(0xFF9AA3B5);
@@ -950,7 +951,7 @@ class _ScoreRow extends StatelessWidget {
               me ? tr('You') : score.user.name,
               isPremium: score.user.isPremium,
               style: TextStyle(
-                color: me ? scheme.primary : scheme.onSurface,
+                color: me ? AppTheme.accentText(context) : scheme.onSurface,
                 fontWeight: me ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -958,7 +959,7 @@ class _ScoreRow extends StatelessWidget {
           Text(
             time,
             style: TextStyle(
-              color: me ? scheme.primary : subtextOf(theme),
+              color: me ? AppTheme.accentText(context) : subtextOf(theme),
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -1061,7 +1062,7 @@ class _MatchTile extends StatelessWidget {
                     style: TextStyle(
                       color:
                           activeColor ??
-                          (tile.isTerm ? scheme.primary : subtextOf(theme)),
+                          (tile.isTerm ? AppTheme.accentText(context) : subtextOf(theme)),
                       fontSize: 8,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.5,
@@ -1071,12 +1072,11 @@ class _MatchTile extends StatelessWidget {
               ),
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: FitWords(
                     tile.text,
                     textAlign: TextAlign.center,
                     maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: activeColor ?? scheme.onSurface,
                       fontSize: tile.isTerm ? 14.5 : 13,
@@ -1195,12 +1195,12 @@ class _Pill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: 18, color: AppTheme.readable(Theme.of(context), color)),
           const SizedBox(width: 6),
           Text(
             text,
             style: TextStyle(
-              color: color,
+              color: AppTheme.readable(Theme.of(context), color),
               fontWeight: FontWeight.w900,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

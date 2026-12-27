@@ -15,6 +15,7 @@ import '../../widgets/study_set_widgets.dart';
 import 'test_options_screen.dart';
 import '../../widgets/dashed_border.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 // Files that imported these from here keep working.
 export 'test_options_screen.dart' show QType, TestSettings;
@@ -843,7 +844,7 @@ class _TermCard extends StatelessWidget {
                 child: Text(
                   tr('TERM'),
                   style: TextStyle(
-                    color: scheme.primary,
+                    color: AppTheme.accentText(context),
                     fontSize: 11,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.w900,

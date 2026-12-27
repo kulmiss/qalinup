@@ -131,7 +131,6 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
     // Reached the end at least once: counts as a finished game.
     if (_done) _completedOnce = true;
     final theme = Theme.of(context);
-    final text = theme.colorScheme.onSurface;
 
     return PopScope(
       // Mid-game back asks before leaving.
@@ -157,7 +156,8 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
               child: Center(
                 child: Text(
                   '${_index + 1} / ${_questions.length}',
-                  style: TextStyle(color: text, fontWeight: FontWeight.w800),
+                  // White: the app bar is blue or navy.
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
@@ -425,12 +425,13 @@ class _AnswerButton extends StatelessWidget {
         onPressed: onTap,
         style: FilledButton.styleFrom(
           backgroundColor: color,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         ),
         icon: Icon(icon, size: 24),
-        label: Text(
+        label: AutoText(
           label,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),

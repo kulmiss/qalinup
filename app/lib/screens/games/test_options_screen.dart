@@ -5,6 +5,8 @@ import '../../l10n/l10n.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 
@@ -303,7 +305,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                     ),
                   ),
                   child: AutoText(
-                    trf('Start test · {0}', [_count == 1 ? '1 question' : '$_count questions']),
+                    trf('Start test · {0}', [questionsText(_count)]),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -397,7 +399,7 @@ class _CountChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? scheme.primary : scheme.onSurface,
+              color: selected ? AppTheme.accentText(context) : scheme.onSurface,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -422,52 +424,55 @@ class _TypeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: () => onChanged(!on),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-        child: Row(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: on
-                    ? scheme.primary.withValues(alpha: 0.12)
-                    : scheme.onSurface.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
+    // Merged: a screen reader says "Written, on" instead of a nameless switch.
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!on),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: on
+                      ? scheme.primary.withValues(alpha: 0.12)
+                      : scheme.onSurface.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  type.icon,
+                  size: 20,
+                  color: on ? AppTheme.accentText(context) : subtextOf(theme),
+                ),
               ),
-              child: Icon(
-                type.icon,
-                size: 20,
-                color: on ? scheme.primary : subtextOf(theme),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr(type.label),
-                    style: TextStyle(
-                      color: scheme.onSurface,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr(type.label),
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  Text(
-                    tr(type.subtitle),
-                    style: TextStyle(color: subtextOf(theme), fontSize: 13),
-                  ),
-                ],
+                    Text(
+                      tr(type.subtitle),
+                      style: TextStyle(color: subtextOf(theme), fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Switch(value: on, onChanged: onChanged),
-          ],
+              Switch(value: on, onChanged: onChanged),
+            ],
+          ),
         ),
-      ),
+        ),
     );
   }
 }

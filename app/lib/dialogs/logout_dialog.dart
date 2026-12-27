@@ -108,6 +108,7 @@ class LogoutDialog extends StatelessWidget {
 
                     Text(
                       tr('Log out?'),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text,
                         fontSize: 22,
@@ -254,4 +255,4 @@ class _Avatar extends StatelessWidget {
       ),
     );
   }
-}
+}

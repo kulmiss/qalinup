@@ -83,41 +83,58 @@ class ModeLockedScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer(flex: 5),
+                  // Scrolls when the text is too long for the screen, so the
+                  // buttons below always stay visible.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (_, box) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: box.maxHeight),
+                          child: IntrinsicHeight(
+                            child: Column(
+                              children: [
+                                const Spacer(flex: 5),
 
-                  // ---- Plus badge ----
-                  const _PlusBadge(),
-                  const SizedBox(height: 28),
+                                // ---- Plus badge ----
+                                const _PlusBadge(),
+                                const SizedBox(height: 28),
 
-                  // ---- Title + text ----
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Text(
-                      _title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        height: 1.2,
-                        letterSpacing: -0.4,
+                                // ---- Title + text ----
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                                  child: Text(
+                                    _title,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.2,
+                                      letterSpacing: -0.4,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 36),
+                                  child: Text(
+                                    _body,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.9),
+                                      fontSize: 18,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(flex: 3),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 36),
-                    child: Text(
-                      _body,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 18,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                  const Spacer(flex: 3),
 
                   // ---- Buttons ----
                   Padding(

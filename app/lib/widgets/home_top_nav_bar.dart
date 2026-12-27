@@ -102,26 +102,30 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
         // Profile Picture (Far Right) — red dot when there are unread
         // notifications (they live on the Profile page).
         Center(
-          child: GestureDetector(
-            onTap: onProfileTap ?? () {},
-            child: ValueListenableBuilder<int>(
-              valueListenable: NotificationService.unread,
-              builder: (_, unread, child) => Badge(
-                isLabelVisible: unread > 0,
-                smallSize: 12,
-                backgroundColor: const Color(0xFFFF4D67),
-                offset: const Offset(-2, 2),
-                child: child,
+          child: Semantics(
+            button: true,
+            label: tr('Profile'),
+            child: GestureDetector(
+              onTap: onProfileTap ?? () {},
+              child: ValueListenableBuilder<int>(
+                valueListenable: NotificationService.unread,
+                builder: (_, unread, child) => Badge(
+                  isLabelVisible: unread > 0,
+                  smallSize: 12,
+                  backgroundColor: const Color(0xFFFF4D67),
+                  offset: const Offset(-2, 2),
+                  child: child,
+                ),
+                // Gold ring for premium; crown hidden (too small here,
+                // and the corner is used by the notification dot).
+                child: PremiumAvatarFrame(
+                  isPremium: isPremium,
+                  size: size,
+                  showBadge: false,
+                  child: avatar,
+                ),
               ),
-              // Gold ring for premium; crown hidden (too small here,
-              // and the corner is used by the notification dot).
-              child: PremiumAvatarFrame(
-                isPremium: isPremium,
-                size: size,
-                showBadge: false,
-                child: avatar,
               ),
-            ),
           ),
         ),
       ],

@@ -20,6 +20,7 @@ import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -992,9 +993,11 @@ class _SettingsTile extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                color:
-                    iconColor ??
-                    theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                color: iconColor == null
+                    ? theme.colorScheme.onSurface.withValues(alpha: 0.7)
+                    : isDarkMode
+                    ? AppTheme.readable(theme, iconColor!)
+                    : iconColor,
                 size: 20,
               ),
             ),
@@ -1018,7 +1021,7 @@ class _SettingsTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
                   ),
                 ],
@@ -1061,7 +1064,8 @@ class _SettingsSwitchTile extends StatelessWidget {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    return Padding(
+    // Merged: a screen reader says the title with the switch.
+    return MergeSemantics(child: Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
@@ -1077,8 +1081,11 @@ class _SettingsSwitchTile extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              color: iconColor ??
-                  theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              color: iconColor == null
+                  ? theme.colorScheme.onSurface.withValues(alpha: 0.7)
+                  : isDarkMode
+                  ? AppTheme.readable(theme, iconColor!)
+                  : iconColor,
               size: 20,
             ),
           ),
@@ -1100,7 +1107,7 @@ class _SettingsSwitchTile extends StatelessWidget {
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                 ),
               ],
@@ -1119,6 +1126,6 @@ class _SettingsSwitchTile extends StatelessWidget {
             Switch.adaptive(value: value, onChanged: onChanged),
         ],
       ),
-    );
+    ));
   }
 }

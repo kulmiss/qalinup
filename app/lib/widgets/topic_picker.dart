@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/topic.dart';
 import '../services/topic_service.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 /// Bottom sheet to choose up to [max] topics: pick popular ones, search,
 /// or create a new one by typing it. Returns the selection, or null.
@@ -146,7 +147,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                     Text(
                       '${_picked.length}/${widget.max}',
                       style: TextStyle(
-                        color: _full ? scheme.primary : subtext,
+                        color: _full ? AppTheme.accentText(context) : subtext,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -219,13 +220,13 @@ class _TopicPickerState extends State<_TopicPicker> {
                                   avatar: Icon(
                                     Icons.add_rounded,
                                     size: 18,
-                                    color: scheme.primary,
+                                    color: AppTheme.accentText(context),
                                   ),
                                   label: Text(
                                     trf('Create {0}', [Topic.draft(newName).hashtag]),
                                   ),
                                   labelStyle: TextStyle(
-                                    color: scheme.primary,
+                                    color: AppTheme.accentText(context),
                                     fontWeight: FontWeight.w700,
                                   ),
                                   side: BorderSide(color: scheme.primary),
@@ -328,7 +329,7 @@ class TopicChip extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 10 : 14,
-              vertical: compact ? 4 : 8,
+              vertical: compact ? 7 : 8, // tall enough to tap
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

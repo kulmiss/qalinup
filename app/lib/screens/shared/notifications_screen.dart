@@ -12,6 +12,7 @@ import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../Utils/app_theme.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -152,7 +153,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   trailing: on
-                      ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
+                      ? Icon(Icons.check_rounded, color: AppTheme.accentText(context))
                       : null,
                   onTap: () => setSheet(tap),
                 );
@@ -262,8 +263,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
+            const SizedBox(height: 14),
             Text(
               tr("Couldn't load notifications"),
+              textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurface),
             ),
             TextButton(onPressed: _load, child: Text(tr('Try again'))),
@@ -274,17 +278,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
           children: [
             const SizedBox(height: 120),
             Icon(
               Icons.notifications_none_rounded,
               size: 64,
-              color: scheme.primary,
+              color: AppTheme.accentText(context),
             ),
             const SizedBox(height: 12),
             Center(
               child: Text(
                 _unreadOnly ? tr("You're all caught up") : tr('No notifications yet'),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -298,6 +304,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 _unreadOnly
                     ? tr('No unread notifications.')
                     : tr("When someone likes your post, you'll see it here."),
+                textAlign: TextAlign.center,
                 style: TextStyle(color: subtext),
               ),
             ),
