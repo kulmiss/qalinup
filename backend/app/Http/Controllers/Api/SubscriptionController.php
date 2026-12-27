@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Services\PaymentService;
 use App\Services\SubscriptionService;
 use App\Services\WaafiService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -172,7 +173,9 @@ class SubscriptionController extends Controller
 
         // One subscribe at a time per user (double taps, retries after a timeout).
         $lock = Cache::lock("subscribe:{$user->id}", 15);
-        if (! $lock->block(5)) {
+        try {
+            $lock->block(5);
+        } catch (LockTimeoutException) {
             return response()->json([
                 'status' => false,
                 'message' => 'A payment is already being started. Please wait a moment.',

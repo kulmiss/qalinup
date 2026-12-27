@@ -519,7 +519,9 @@ class FeedController extends Controller
             ->take(3)
             ->values()
             ->map(function ($card, $i) use ($cards, $seed) {
+                // Not the other meanings of the same term: those are right too.
                 $wrong = $cards->where('id', '!=', $card->id)
+                    ->where('term', '!=', $card->term)
                     ->pluck('definition')
                     ->unique()
                     ->reject(fn($d) => $d === $card->definition)
