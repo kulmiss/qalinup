@@ -29,7 +29,9 @@ class SupportReportController extends Controller
             'report.device.model'        => ['nullable', 'string', 'max:64'],
         ]);
 
-        $report = $data['report'] ?? [];
+        // The whole report as sent: $data only keeps the fields with a rule
+        // above, and would lose the rest (phone state, OS version, ...).
+        $report = $request->input('report') ?? [];
 
         // Trim the logs if they're huge, then cap the whole thing.
         $logs = (string) Arr::get($report, 'logs', '');
