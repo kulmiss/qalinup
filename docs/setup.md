@@ -71,3 +71,14 @@ flutter test
 ### Release build
 
 See [deploy.md](deploy.md#app-release).
+
+## 4. Landing page pictures
+
+The website's front page (`backend/resources/views/landing.blade.php`) shows real app screens with made-up demo data. When the app's look changes, take them again:
+
+```
+cd app
+flutter test tool/landing_screenshots_test.dart
+```
+
+The PNG files land in `app/build/landing/`. Save each one as WebP, 640 pixels wide, in `backend/public/landing/` under the same name (for example `home-light.webp`). For emoji in the pictures, run it on Linux with the Noto Color Emoji font.
