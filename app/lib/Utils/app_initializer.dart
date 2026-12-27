@@ -127,7 +127,9 @@ class _AppInitializerState extends State<AppInitializer> {
       await _firebaseAuth.signOut();
 
       if (mounted) {
-        await context.read<UserProvider>().clearUserData();
+        await context.read<UserProvider>().clearUserData(
+          keepUnsentStudy: true,
+        );
       }
 
       _navigateToLogin();

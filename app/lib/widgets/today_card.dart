@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../services/offline_queue.dart';
 import 'auto_text.dart';
 
 /// "Today" on home, under the greeting: cards waiting for a review.
@@ -103,6 +104,45 @@ class TodayCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Small line on home while study results wait for internet.
+class UnsentStudyHint extends StatelessWidget {
+  const UnsentStudyHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).textTheme.bodyMedium?.color;
+    return ValueListenableBuilder<int>(
+      valueListenable: OfflineQueue.pending,
+      builder: (_, n, _) => n == 0
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Row(
+                children: [
+                  Icon(Icons.cloud_upload_outlined, size: 16, color: color),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      n == 1
+                          ? tr("1 study result will be saved when you're online")
+                          : trf(
+                              "{0} study results will be saved when you're online",
+                              [n],
+                            ),
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

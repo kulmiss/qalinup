@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
 import 'package:ilays_flutter/screens/study/review_screen.dart';
+import 'package:ilays_flutter/services/offline_queue.dart';
 import 'package:ilays_flutter/services/review_service.dart';
 import 'package:ilays_flutter/widgets/today_card.dart';
 
@@ -55,7 +56,10 @@ Future<void> _swipe(WidgetTester tester, {required bool know}) async {
 }
 
 void main() {
-  setUp(setUpFakeApp);
+  setUp(() async {
+    await setUpFakeApp();
+    OfflineQueue.restartForTest();
+  });
 
   group('ReviewData', () {
     test('reads cards and skips broken ones', () {

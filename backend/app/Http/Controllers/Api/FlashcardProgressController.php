@@ -48,6 +48,12 @@ class FlashcardProgressController extends Controller
             $visibleSets = StudySet::openableBy($me)->select('id');
             $cardIds = Flashcard::whereIn('id', $answers->keys())
                 ->whereIn('study_set_id', $visibleSets)
+                // A round from before you reset the set must not bring the
+                // old progress back.
+                ->when($sentAt, fn ($q) => $q->whereNotIn('study_set_id', DB::table('study_set_resets')
+                    ->where('user_id', $me)
+                    ->where('reset_at', '>=', $sentAt)
+                    ->select('study_set_id')))
                 ->pluck('id');
 
             DB::transaction(function () use ($cardIds, $answers, $me, $sentAt, $at) {

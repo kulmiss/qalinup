@@ -5,6 +5,7 @@ import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 import 'package:ilays_flutter/services/device_info_service.dart';
+import 'package:ilays_flutter/services/offline_queue.dart';
 
 class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
@@ -213,7 +214,12 @@ class UserProvider extends ChangeNotifier {
 
   /// Logout: clears the token, the API cache and every user-scoped pref.
   /// Device settings (theme, language, cached config) are kept.
-  Future<void> clearUserData() async {
+  ///
+  /// [keepUnsentStudy]: the session ended by itself (not a logout). Results
+  /// studied offline wait for the same person to log in again.
+  Future<void> clearUserData({bool keepUnsentStudy = false}) async {
+    if (!keepUnsentStudy) await OfflineQueue.clear();
+
     _id = 0;
     _name = '';
     _email = '';

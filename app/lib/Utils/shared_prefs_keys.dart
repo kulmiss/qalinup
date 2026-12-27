@@ -107,6 +107,10 @@ class SharedPrefsKeys {
   static const String lastFlashcardSubjectId = 'last_flashcard_subject_id';
   static const String keyLastCardIndex = 'last_flashcard_card_index';
 
+  /// Study results waiting to be sent (OfflineQueue). Each one knows whose
+  /// it is; cleared on logout, kept when only the session expired.
+  static const String offlineQueue = 'offline_queue';
+
   // ===================================================================
   // App config & UI (device-scoped: survive logout)
   // ===================================================================

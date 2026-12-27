@@ -7,6 +7,7 @@ use App\Models\StudySession;
 use App\Models\StudySet;
 use App\Services\AchievementService;
 use App\Support\ApiLogging;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +20,21 @@ class StudySessionController extends Controller
     /** Study modes the app sends. Shown as a ✓ on the set page. */
     public const MODES = ['flashcards', 'test', 'match', 'true_false', 'memory', 'speed_round'];
 
+    /** A session studied offline may be sent up to this many days later. */
+    public const MAX_LATE_DAYS = 7;
+
+    /** Phone clocks run a little ahead: this much "future" counts as now. */
+    private const CLOCK_SLACK_MINUTES = 5;
+
     /**
      * A finished study session (any study mode).
      * POST /api/v1/study-sessions
-     *   {study_set_id, cards_count, duration_seconds, local_date, local_hour, mode?}
+     *   {study_set_id, cards_count, duration_seconds, local_date, local_hour, mode?,
+     *    client_id?, studied_at?}
+     *
+     * client_id:  the app's own id (uuid) for this session. Sending the same
+     *             one again is fine: it's saved once.
+     * studied_at: when it was really studied, for sessions saved offline.
      */
     public function store(Request $request)
     {
@@ -33,6 +45,8 @@ class StudySessionController extends Controller
             'local_date'       => 'required|date_format:Y-m-d',
             'local_hour'       => 'required|integer|min:0|max:23',
             'mode'             => 'nullable|string|in:' . implode(',', self::MODES),
+            'client_id'        => 'nullable|string|uuid',
+            'studied_at'       => 'nullable|string|max:40|date',
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => 'Invalid session'], 422);
@@ -41,6 +55,12 @@ class StudySessionController extends Controller
         try {
             $me   = $request->user()->id;
             $mode = $request->input('mode'); // null from older app versions
+            $clientId = strtolower((string) $request->input('client_id')) ?: null;
+
+            // Sent before (the answer got lost on the way): already saved.
+            if ($clientId && StudySession::where('user_id', $me)->where('client_id', $clientId)->exists()) {
+                return $this->alreadySaved();
+            }
 
             // Only sets you can actually see.
             $set = StudySet::openableBy($me)->find($request->study_set_id);
@@ -48,25 +68,41 @@ class StudySessionController extends Controller
                 return response()->json(['status' => false, 'message' => 'Set not found'], 404);
             }
 
+            // Studied offline and sent later: only recent, never in the future.
+            $studiedAt = null;
+            if (filled($request->input('studied_at'))) {
+                $studiedAt = Carbon::parse($request->input('studied_at'))->setTimezone(config('app.timezone'));
+                if ($studiedAt->gt(now()->addMinutes(self::CLOCK_SLACK_MINUTES))) {
+                    return response()->json(['status' => false, 'message' => "The study time is in the future. Check your phone's date and time."], 422);
+                }
+                if ($studiedAt->lt(now()->subDays(self::MAX_LATE_DAYS))) {
+                    return response()->json(['status' => false, 'message' => 'This study session is too old to save.'], 422);
+                }
+                $studiedAt = $studiedAt->min(now());
+            }
+            $at = $studiedAt ?? now();
+
             // The phone's date must be close to real time (timezones are
             // at most ~1 day apart) — stops faking streaks by changing it.
             $localDate = Carbon::parse($request->local_date);
-            if (abs($localDate->diffInDays(now()->startOfDay(), false)) > 1) {
+            if (abs($localDate->diffInDays($at->copy()->startOfDay(), false)) > 1) {
                 return response()->json(['status' => false, 'message' => 'Invalid date'], 422);
             }
 
             // Ignore rapid duplicates (same set and mode within 20 seconds).
             // Per mode, so a quick Match right after Flashcards still counts.
-            $recent = StudySession::where('user_id', $me)
+            // Sessions with a client_id don't need this: the id is exact.
+            $recent = ! $clientId && StudySession::where('user_id', $me)
                 ->where('study_set_id', $set->id)
                 ->where('mode', $mode)
-                ->where('created_at', '>', now()->subSeconds(20))
+                ->where('created_at', '>', $at->copy()->subSeconds(20))
+                ->when($studiedAt, fn ($q) => $q->where('created_at', '<', $at->copy()->addSeconds(20)))
                 ->exists();
             if ($recent) {
-                return response()->json(['status' => true, 'data' => ['duplicate' => true]]);
+                return $this->alreadySaved();
             }
 
-            StudySession::create([
+            $session = new StudySession([
                 'user_id'          => $me,
                 'study_set_id'     => $set->id,
                 'set_owner_id'     => $set->user_id,
@@ -76,7 +112,14 @@ class StudySessionController extends Controller
                 'local_date'       => $localDate->toDateString(),
                 'local_hour'       => (int) $request->local_hour,
                 'weekday'          => $localDate->dayOfWeekIso,
+                'client_id'        => $clientId,
             ]);
+            $session->created_at = $at; // lists and streaks use the real time
+            try {
+                $session->save();
+            } catch (UniqueConstraintViolationException) {
+                return $this->alreadySaved(); // the same session, twice at once
+            }
 
             $this->debug($request, 'STUDY', 'Study session logged', [
                 'study_set_id' => $set->id,
@@ -98,6 +141,11 @@ class StudySessionController extends Controller
         } catch (\Throwable $e) {
             return $this->fail($request, 'STUDY', $e, [], 'Failed to log study session');
         }
+    }
+
+    private function alreadySaved()
+    {
+        return response()->json(['status' => true, 'data' => ['duplicate' => true]]);
     }
 
     /**

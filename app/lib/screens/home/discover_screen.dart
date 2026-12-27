@@ -1008,6 +1008,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           // Home refreshes by itself once the answers are saved.
           onReview: () => AppRoutes.openReview(context),
         ),
+        const UnsentStudyHint(),
         // Your favourite topics: one tap to everything in them.
         if (_myTopics.isNotEmpty)
           SizedBox(

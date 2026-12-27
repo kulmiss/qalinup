@@ -1,10 +1,10 @@
 import '../Utils/app_logger.dart';
-import 'api_service.dart';
 import 'app_review_service.dart';
-import 'study_events.dart';
+import 'offline_queue.dart';
 
 /// Records a finished study session (powers study, streak and
 /// time-of-day achievements). Fire-and-forget: never blocks the UI.
+/// Without internet it is kept and sent later (see [OfflineQueue]).
 class StudyLogService {
   static const _tag = 'StudyLog';
 
@@ -30,24 +30,20 @@ class StudyLogService {
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
     try {
-      await ApiService().post(
-        'study-sessions',
-        {
-          'study_set_id': setId,
-          'cards_count': cardsStudied,
-          'duration_seconds': duration.inSeconds,
-          'local_date': localDate,
-          'local_hour': now.hour,
-          'mode': ?mode,
-        },
-        requireAuth: true,
-      );
+      final sent = await OfflineQueue.add(OfflineQueue.session, {
+        'study_set_id': setId,
+        'cards_count': cardsStudied,
+        'duration_seconds': duration.inSeconds,
+        'local_date': localDate,
+        'local_hour': now.hour,
+        'mode': ?mode,
+      });
       AppLogger.i(
-        'Study session logged: set $setId (${mode ?? "?"}), $cardsStudied cards, '
-            '${duration.inSeconds}s',
+        'Study session ${sent ? 'logged' : 'not sent yet'}: set $setId '
+        '(${mode ?? "?"}), $cardsStudied cards, ${duration.inSeconds}s',
         _tag,
       );
-      StudyEvents.notifySaved();
+      if (!sent) return;
       // A good moment to ask for a Play review (it decides if/when).
       if (countsForReview) AppReviewService.onStudySessionDone();
     } catch (e) {

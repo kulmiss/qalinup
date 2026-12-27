@@ -24,6 +24,7 @@ import '../l10n/l10n.dart';
 // import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../providers/user_provider.dart';
+import 'offline_queue.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -55,6 +56,10 @@ class ApiService {
   static const Duration cacheTTL = Duration(minutes: 10);
 
   static const Duration requestTimeout = Duration(seconds: 20);
+
+  /// Server time minus phone time, from the last answer. Null until the
+  /// server has answered once.
+  static Duration? clockSkew;
 
   static final ApiService _instance = ApiService._internal();
 
@@ -430,7 +435,7 @@ class ApiService {
     // 3. Clear user data, cache and sign-ins.
     final ctx = rootNavigatorKey.currentContext;
     if (ctx != null && ctx.mounted) {
-      await ctx.read<UserProvider>().clearUserData();
+      await ctx.read<UserProvider>().clearUserData(keepUnsentStudy: true);
     }
 
     try {
@@ -612,6 +617,10 @@ class ApiService {
       _handlingUpdateRequired = false;
       updatePayload = null;
 
+      // We're online: send study results that were kept on the phone.
+      clockSkew = _skewOf(response);
+      OfflineQueue.flushAfterSuccess();
+
       return body is Map && body.containsKey('data') ? body['data'] : body;
     }
 
@@ -625,6 +634,16 @@ class ApiService {
           : "Error ${response.statusCode}",
       statusCode: response.statusCode,
     );
+  }
+
+  static Duration _skewOf(http.Response response) {
+    try {
+      return HttpDate.parse(
+        response.headers['date']!,
+      ).difference(DateTime.now());
+    } catch (_) {
+      return Duration.zero; // no (readable) Date header: trust the phone
+    }
   }
 
   // =========================

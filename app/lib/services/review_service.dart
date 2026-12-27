@@ -96,8 +96,6 @@ class ReviewService {
     Duration duration,
   ) async {
     if (results.isEmpty) return;
-    await CardProgressService.save(results);
-
     final perSet = <int, int>{};
     for (final c in cards) {
       if (results.containsKey(c.card.id)) {
@@ -105,16 +103,19 @@ class ReviewService {
       }
     }
     final total = perSet.values.fold(0, (a, b) => a + b);
+    // All at once: everything is on the phone before anything is sent.
+    final saves = [CardProgressService.save(results)];
     var first = true;
     for (final e in perSet.entries) {
-      await StudyLogService.log(
+      saves.add(StudyLogService.log(
         setId: e.key,
         cardsStudied: e.value,
         duration: duration * (e.value / total),
         // One round = one good moment, however many sets were in it.
         countsForReview: first,
-      );
+      ));
       first = false;
     }
+    await Future.wait(saves);
   }
 }

@@ -1005,4 +1005,10 @@ const Map<String, String> soStrings = {
   'Your next cards come back in {0} hours.': 'Kaararkaaga xiga waxay soo noqonayaan {0} saacadood kaddib.',
   'Your next cards come back in 1 day.': 'Kaararkaaga xiga waxay soo noqonayaan 1 maalin kaddib.',
   'Your next cards come back in {0} days.': 'Kaararkaaga xiga waxay soo noqonayaan {0} maalmood kaddib.',
+
+  // Offline study
+  '1 study result will be saved when you\'re online':
+      '1 natiijo waxbarasho ayaa la kaydin doonaa marka aad internet hesho',
+  '{0} study results will be saved when you\'re online':
+      '{0} natiijo waxbarasho ayaa la kaydin doonaa marka aad internet hesho',
 };
