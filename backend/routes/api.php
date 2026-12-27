@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\StudyClassController;
 use App\Http\Controllers\Api\SponsoredAdController;
 use App\Http\Controllers\Api\SupportReportController;
 use App\Http\Controllers\Api\StudySessionController;
@@ -103,6 +104,23 @@ Route::prefix('v1')->group(function () {
         // Speed Round leaderboard (per round length: ?seconds=30|60|90|120)
         Route::get('study-sets/{studySet}/speed-round-scores', [SpeedRoundScoreController::class, 'index']);
         Route::post('study-sets/{studySet}/speed-round-scores', [SpeedRoundScoreController::class, 'store']);
+
+        // Classes (teachers and students). 'join' must come before '{id}'.
+        Route::get('/classes', [StudyClassController::class, 'index']);
+        Route::post('/classes', [StudyClassController::class, 'store'])
+            ->middleware('throttle:20,1,class-new');
+        Route::post('/classes/join', [StudyClassController::class, 'join'])
+            ->middleware('throttle:10,1,class-join'); // stops guessing codes
+        Route::get('/classes/{id}', [StudyClassController::class, 'show']);
+        Route::put('/classes/{id}', [StudyClassController::class, 'update']);
+        Route::delete('/classes/{id}', [StudyClassController::class, 'destroy']);
+        Route::post('/classes/{id}/leave', [StudyClassController::class, 'leave']);
+        Route::post('/classes/{id}/code/reset', [StudyClassController::class, 'resetCode'])
+            ->middleware('throttle:20,1,class-code');
+        Route::post('/classes/{id}/sets', [StudyClassController::class, 'addSet']);
+        Route::delete('/classes/{id}/sets/{setId}', [StudyClassController::class, 'removeSet']);
+        Route::delete('/classes/{id}/members/{userId}', [StudyClassController::class, 'removeMember']);
+        Route::get('/classes/{id}/progress', [StudyClassController::class, 'progress']);
 
         // Posts
         Route::get('/posts', [PostController::class, 'index']);

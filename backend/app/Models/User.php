@@ -85,6 +85,12 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->hasMany(StudySet::class);
     }
 
+    /** Classes this user made. */
+    public function ownedClasses(): HasMany
+    {
+        return $this->hasMany(StudyClass::class, 'owner_id');
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

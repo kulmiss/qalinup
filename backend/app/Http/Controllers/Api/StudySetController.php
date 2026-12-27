@@ -48,25 +48,6 @@ class StudySetController extends Controller
             ->loadCount('flashcards');
     }
 
-    /**
-     * Your studied + mastered card counts for each set.
-     * Use with ->withCount($this->progressCounts($me)).
-     */
-    private function progressCounts(int $me): array
-    {
-        $progress = fn($status = null) => fn($q) => $q->whereExists(function ($s) use ($me, $status) {
-            $s->from('flashcard_progress')
-                ->whereColumn('flashcard_progress.flashcard_id', 'flashcards.id')
-                ->where('flashcard_progress.user_id', $me)
-                ->when($status, fn($s) => $s->where('flashcard_progress.status', $status));
-        });
-
-        return [
-            'flashcards as studied_count'  => $progress(),
-            'flashcards as mastered_count' => $progress('mastered'),
-        ];
-    }
-
     /** Unlock achievements after the response is sent (never slows the request). */
     private function checkAchievements(int $userId, array $metrics): void
     {
@@ -80,12 +61,13 @@ class StudySetController extends Controller
      */
     /**
      * You may edit a set if it's yours, or if its owner lets anyone who
-     * can see it edit (and it isn't private).
+     * can see it edit (and it isn't private). Seeing it only through a
+     * class isn't enough: students never change the teacher's cards.
      */
     private function canEdit(StudySet $set, int $me): bool
     {
         return $set->user_id === $me
-            || ($set->editable_by === 'everyone' && $set->isOpenableBy($me));
+            || ($set->editable_by === 'everyone' && $set->isOpenWithoutSharing($me));
     }
 
     private function cleanImagePath($path, int $me): ?string
@@ -163,7 +145,7 @@ class StudySetController extends Controller
                     $q->where('title', 'like', '%' . addcslashes($search, '%_\\') . '%');
                 })
                 ->withCount('flashcards')
-                ->withCount($this->progressCounts($me))
+                ->withCount(StudySet::progressCounts($me))
                 ->with(self::AUTHOR)
                 ->latest()
                 ->orderByDesc('id') // same-second items: stable pages
@@ -221,7 +203,7 @@ class StudySetController extends Controller
                 ->openableBy($me)
                 ->select('study_sets.*', 'r.last_studied_at')
                 ->withCount('flashcards')
-                ->withCount($this->progressCounts($me))
+                ->withCount(StudySet::progressCounts($me))
                 ->with(self::AUTHOR)
                 ->orderByDesc('r.last_studied_at')
                 ->orderByDesc('study_sets.id') // same-second items: stable pages

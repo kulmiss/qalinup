@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SponsoredAd;
+use App\Models\StudyClass;
 use App\Models\StudySet;
 use App\Models\Topic;
 use App\Models\User;
@@ -43,7 +44,7 @@ class ApiFuzzTest extends TestCase
         'duration_seconds', 'cards_studied', 'studied_on', 'app_version', 'build_number', 'locale',
         'timezone', 'utc_offset', 'sdk_int', 'is_physical', 'event', 'payment', 'interests', 'lang',
         'answered_at', 'client_id', 'studied_at', 'cards_count', 'local_date', 'local_hour',
-        'cards', 'today', 'file', 'language', 'max_cards',
+        'cards', 'today', 'file', 'language', 'max_cards', 'code',
     ];
 
     private array $failures = [];
@@ -161,6 +162,9 @@ class ApiFuzzTest extends TestCase
             'ad'        => [$ids['ad']],
             'reference' => ['latest', $ids['reference']],
         ];
+        if (str_contains($uri, '/classes/')) {
+            $values['id'] = [$ids['class'], $ids['joinedClass']];
+        }
         $junk = ['abc', '-1', '0', '999999999', '99999999999999999999999', "1' OR '1'='1", '%F0%9F%98%80'];
 
         $urls = [];
@@ -246,7 +250,7 @@ class ApiFuzzTest extends TestCase
             'locale' => 'en', 'timezone' => 'Africa/Mogadishu', 'utc_offset' => 180, 'sdk_int' => 33,
             'is_physical' => true, 'lang' => 'so', 'answered_at' => now()->subHour()->toIso8601String(),
             'client_id' => '3f0c9a52-6f0e-4b35-9f5e-0d6c4a1b2c3d', 'studied_at' => now()->subHour()->toIso8601String(),
-            'language' => 'so', 'max_cards' => 10,
+            'language' => 'so', 'max_cards' => 10, 'code' => $ids['classCode'],
             'cards' => 20, 'today' => now()->toDateString(),
             'cards_count' => 5, 'local_date' => now()->toDateString(), 'local_hour' => 12,
         ];
@@ -273,7 +277,13 @@ class ApiFuzzTest extends TestCase
         $payment = Payment::create(['user_id' => $me->id, 'plan_id' => $plan->id, 'phone' => '615000000',
             'amount' => 2, 'status' => 'failed', 'reference_id' => 'REF-FUZZ']);
 
+        $class = StudyClass::create(['owner_id' => $me->id, 'name' => 'My class']);
+        $joined = StudyClass::create(['owner_id' => $other->id, 'name' => 'Their class']);
+        $joined->members()->attach($me->id);
+        $class->sets()->attach($mySet->id);
+
         return [$me, [
+            'class' => $class->id, 'joinedClass' => $joined->id, 'classCode' => $joined->join_code,
             'mySet' => $mySet->id, 'otherSet' => $otherSet->id, 'privateSet' => $privateSet->id,
             'post' => $post->id, 'card' => Flashcard::first()->id, 'shareCode' => $otherSet->share_code,
             'ad' => $ad->id, 'reference' => $payment->reference_id, 'plan' => $plan->id,
