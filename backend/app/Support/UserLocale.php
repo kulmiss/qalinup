@@ -20,10 +20,14 @@ class UserLocale
     public const SUPPORTED = ['en', 'so'];
     public const DEFAULT = 'en';
 
-    /** 'so', 'so-SO', 'SO' → 'so'. Anything unknown → null. */
-    public static function normalize(?string $value): ?string
+    /** 'so', 'so-SO', 'SO' → 'so'. Anything unknown (or not text, e.g. ?lang[]=) → null. */
+    public static function normalize(mixed $value): ?string
     {
-        $code = strtolower(substr(trim((string) $value), 0, 2));
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $code = strtolower(substr(trim($value), 0, 2));
 
         return in_array($code, self::SUPPORTED, true) ? $code : null;
     }

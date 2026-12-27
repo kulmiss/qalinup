@@ -51,19 +51,23 @@ class MatchScoreController extends Controller
             return response()->json($this->board($studySet, $userId) + ['new_best' => false]);
         }
 
-        if (!$run->matchTimeIsReal($time)) {
+        $real = $run->matchTimeIsReal($time);
+
+        // A copy of this request got here first: it saves the score.
+        if (!$run->claim($time)) {
+            return response()->json($this->board($studySet, $userId) + ['new_best' => false]);
+        }
+
+        if (!$real) {
             Log::warning('[MATCH] Score refused: time does not match the server clock', [
                 'set_id'     => $studySet->id,
                 'user_id'    => $userId,
                 'time_ms'    => $time,
                 'elapsed_ms' => $run->elapsedMs(),
             ]);
-            $run->update(['used_at' => now(), 'result' => $time]);
 
             return response()->json(['status' => false, 'message' => 'Score not possible.'], 422);
         }
-
-        $run->update(['used_at' => now(), 'result' => $time]);
 
         $score = MatchScore::firstOrNew([
             'study_set_id' => $studySet->id,

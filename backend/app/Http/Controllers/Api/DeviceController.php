@@ -45,8 +45,14 @@ class DeviceController extends Controller
     /** POST /api/v1/devices/remove {token} — on logout. */
     public function destroy(Request $request)
     {
+        // No token (or not text): nothing to remove, same answer as before.
+        $token = $request->input('token');
+        if (! is_string($token) || $token === '') {
+            return response()->json(['status' => true]);
+        }
+
         try {
-            DeviceToken::where('token', (string) $request->input('token'))
+            DeviceToken::where('token', $token)
                 ->where('user_id', $request->user()->id)
                 ->delete();
 

@@ -76,7 +76,11 @@ class SpeedRoundScoreController extends Controller
             (int) $data['wrong'],
             (int) $data['best_streak'],
         );
-        $run->update(['used_at' => now(), 'result' => $points]);
+
+        // A copy of this request got here first: it saves the score.
+        if (!$run->claim($points)) {
+            return response()->json($this->board($studySet, $seconds, $userId) + ['new_best' => false]);
+        }
 
         if (!$real) {
             Log::warning('[SPEED_ROUND] Score refused: does not add up', [

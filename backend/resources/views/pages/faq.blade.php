@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Help & FAQ – {{ $appName }}</title>
+    <meta name="description" content="Help & FAQ – {{ $appName }}">
     <style>
         body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.5; }
         details { border: 1px solid #ddd; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
@@ -12,7 +13,8 @@
     </style>
 </head>
 <body>
-    <h2>Help & FAQ</h2>
+<main>
+    <h2 role="heading" aria-level="1">Help & FAQ</h2>
     <p class="subtitle">Quick answers to the most common questions.</p>
 
     <details>
@@ -46,5 +48,6 @@
     </details>
 
     <p class="footer-note">Still need help? Email us at <a href="mailto:info@kulmiss.com">info@kulmiss.com</a>.</p>
+</main>
 </body>
 </html>

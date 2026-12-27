@@ -131,8 +131,9 @@ class UserController extends Controller
             ]);
         }
 
-        // Trim and collapse double spaces.
-        $name = trim(preg_replace('/\s+/', ' ', (string) $request->input('name')));
+        // Trim and collapse double spaces (anything that isn't text = empty).
+        $raw  = $request->input('name');
+        $name = is_string($raw) ? trim(preg_replace('/\s+/', ' ', $raw)) : '';
 
         $validator = validator(['name' => $name], [
             'name' => ['required', 'string', 'min:2', 'max:40', "regex:/^[\pL\s'.-]+$/u"],

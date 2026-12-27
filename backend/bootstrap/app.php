@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Security headers on every answer, error pages included.
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         $middleware->alias([
             'verifyApiKey' => \App\Http\Middleware\VerifyApiKey::class,
             'maintenance'    => \App\Http\Middleware\CheckMaintenanceMode::class,  

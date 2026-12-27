@@ -159,13 +159,14 @@ class StudySetController extends Controller
 
             $sets = StudySet::query()
                 ->where('user_id', $me)
-                ->when($request->query('search'), function ($q, $search) {
+                ->when(is_string($search = $request->query('search')) ? mb_substr(trim($search), 0, 100) : '', function ($q, $search) {
                     $q->where('title', 'like', '%' . addcslashes($search, '%_\\') . '%');
                 })
                 ->withCount('flashcards')
                 ->withCount($this->progressCounts($me))
                 ->with(self::AUTHOR)
                 ->latest()
+                ->orderByDesc('id') // same-second items: stable pages
                 ->paginate($perPage);
 
             return response()->json([
@@ -223,6 +224,7 @@ class StudySetController extends Controller
                 ->withCount($this->progressCounts($me))
                 ->with(self::AUTHOR)
                 ->orderByDesc('r.last_studied_at')
+                ->orderByDesc('study_sets.id') // same-second items: stable pages
                 ->paginate($perPage);
 
             $data = collect($sets->items())->map(function (StudySet $s) use ($me) {

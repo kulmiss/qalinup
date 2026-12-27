@@ -51,6 +51,9 @@ class Config extends Model
     {
         $key = $config->key;
 
+        // This process's memory of it.
+        unset(self::$memo[$key]);
+
         // Specific key caches
         Cache::forget('config:' . $key);
         Cache::forget('config:global:' . $key);
@@ -69,8 +72,30 @@ class Config extends Model
         return 'config:global:' . $key;
     }
 
+    /**
+     * Values already read in this PHP process: [key => [value, expires]].
+     * One page can ask for the same setting hundreds of times (e.g. every
+     * badge title asks for the app name); each ask used to be a cache
+     * lookup, which is a database query with the database cache store.
+     * Kept for a few seconds only, so long-running workers see changes.
+     */
+    private static array $memo = [];
+
+    private const MEMO_SECONDS = 5;
+
+    /** Forget everything remembered in this process (tests, workers). */
+    public static function flushMemo(): void
+    {
+        self::$memo = [];
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
+        $hit = self::$memo[$key] ?? null;
+        if ($hit && $hit[1] > microtime(true)) {
+            return $hit[0] === '__missing__' ? $default : $hit[0];
+        }
+
         $cached = Cache::remember(
             self::cacheKey($key),
             self::CACHE_TTL,
@@ -79,6 +104,8 @@ class Config extends Model
                 return $value ?? '__missing__';
             }
         );
+
+        self::$memo[$key] = [$cached, microtime(true) + self::MEMO_SECONDS];
 
         return $cached === '__missing__' ? $default : $cached;
     }
