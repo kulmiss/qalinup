@@ -12,15 +12,24 @@ abstract class TestCase extends BaseTestCase
      * Runs after the app boots and BEFORE RefreshDatabase wipes the
      * database: never let that be your real one (e.g. after
      * `php artisan config:cache`, phpunit.xml's settings are ignored).
+     * Allowed: in-memory SQLite, or a database whose name ends in _test
+     * (CI uses MySQL `ilays_test`, like the live server).
      */
     protected function setUpTraits()
     {
-        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:') {
+        $connection = config('database.default');
+        $database   = (string) config("database.connections.{$connection}.database");
+        $safe = $database === ':memory:' || str_ends_with($database, '_test');
+
+        if (! $safe) {
             throw new \RuntimeException(
-                'Tests must use the in-memory SQLite database, not ' . config('database.default')
-                . '. Run `php artisan config:clear` and try again.'
+                "Tests must use the in-memory SQLite database or a database named *_test, not '{$database}'. "
+                . 'Run `php artisan config:clear` and try again.'
             );
         }
+
+        // Settings remembered by a previous test must not leak into this one.
+        \App\Models\Config::flushMemo();
 
         return parent::setUpTraits();
     }

@@ -21,7 +21,7 @@
                 <div class="avatar">{{ mb_strtoupper(mb_substr($name, 0, 1)) }}</div>
             @endif
             <div>
-                <div class="name">{{ $name }}</div>
+                <div class="name" role="heading" aria-level="1">{{ $name }}</div>
                 <div class="meta">{{ $post->created_at?->diffForHumans() }}</div>
             </div>
         </div>

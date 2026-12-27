@@ -143,16 +143,20 @@ class SubscriptionController extends Controller
         }
 
         $validator = validator($request->all(), [
-            'plan_id' => 'required|exists:plans,id',
+            // Type first (bail): a list here must never reach the database check.
+            'plan_id' => 'bail|required|integer|exists:plans,id',
             'phone' => [
+                'bail',
                 Rule::requiredIf(! $user->phone),
                 'nullable',
+                'string',
                 'regex:/^[679]\d{8}$/',
                 Rule::unique('users', 'phone')->ignore($user->id),
             ],
         ], [
             'phone.required' => 'Enter your phone number.',
             'phone.regex' => 'Enter a valid number, e.g. 61xxxxxxx.',
+            'phone.string' => 'Enter a valid number, e.g. 61xxxxxxx.',
             'phone.unique' => 'This phone number is already used by another account.',
         ]);
 
@@ -366,11 +370,15 @@ class SubscriptionController extends Controller
         if ($code) {
             $parts[] = "code {$code}";
         }
-        if ($request->filled('platform')) {
-            $parts[] = Str::limit((string) $request->platform, 20, '');
+        // Extra details from the app: only plain text is used (never crash
+        // here, it runs after the answer was sent and decides the status).
+        $platform = $request->input('platform');
+        $version  = $request->input('app_version');
+        if (is_string($platform) && $platform !== '') {
+            $parts[] = Str::limit($platform, 20, '');
         }
-        if ($request->filled('app_version')) {
-            $parts[] = 'v' . Str::limit((string) $request->app_version, 20, '');
+        if (is_string($version) && $version !== '') {
+            $parts[] = 'v' . Str::limit($version, 20, '');
         }
 
         return Str::limit(implode(' · ', $parts), 250);

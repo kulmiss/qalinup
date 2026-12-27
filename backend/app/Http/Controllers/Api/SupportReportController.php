@@ -21,9 +21,17 @@ class SupportReportController extends Controller
         $data = $request->validate([
             'note'   => ['required', 'string', 'min:5', 'max:1000'],
             'report' => ['nullable', 'array'],
+            // Read below as text: anything else is refused, not crashed on.
+            'report.logs'                => ['nullable', 'string'],
+            'report.device'              => ['nullable', 'array'],
+            'report.device.app_version'  => ['nullable', 'string', 'max:32'],
+            'report.device.platform'     => ['nullable', 'string', 'max:16'],
+            'report.device.model'        => ['nullable', 'string', 'max:64'],
         ]);
 
-        $report = $data['report'] ?? [];
+        // The whole report as sent: $data only keeps the fields with a rule
+        // above, and would lose the rest (phone state, OS version, ...).
+        $report = $request->input('report') ?? [];
 
         // Trim the logs if they're huge, then cap the whole thing.
         $logs = (string) Arr::get($report, 'logs', '');

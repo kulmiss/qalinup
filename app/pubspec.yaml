@@ -2,7 +2,7 @@ name: ilays_flutter
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 3.66.0+366
+version: 3.67.0+367
 
 environment:
   sdk: ^3.13.2

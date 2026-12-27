@@ -53,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen>
     NotificationService.refreshUnread();
 
     // Open a shared link that arrived during startup/login.
+    DeepLinkService.homeOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeepLinkService.markReady();
       // App open ad on start, if one already loaded (free users).
@@ -73,6 +74,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    // Logout / session expired: links now wait for the next login.
+    DeepLinkService.homeClosed();
     WidgetsBinding.instance.removeObserver(this);
     _fade.dispose();
     _bar.dispose();

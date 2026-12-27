@@ -58,6 +58,24 @@ class GameRun extends Model
         return $run && $run->elapsedMs() <= self::MAX_AGE_MS ? $run : null;
     }
 
+    /**
+     * Marks the run as used, with its result. Only one request can do this
+     * (a re-sent score can arrive while the first is still running), so
+     * only the winner saves the score and notifies.
+     */
+    public function claim(int $result): bool
+    {
+        $claimed = self::whereKey($this->id)
+            ->whereNull('used_at')
+            ->update(['used_at' => now(), 'result' => $result]) > 0;
+
+        if ($claimed) {
+            $this->refresh();
+        }
+
+        return $claimed;
+    }
+
     /** Milliseconds since the run started, by the server's clock. */
     public function elapsedMs(): int
     {

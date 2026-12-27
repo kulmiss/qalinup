@@ -5,24 +5,19 @@ class Constants {
   // ------ 1. CORE APP & IDENTITY ------
   static String appName = dotenv.get('APP_NAME', fallback: 'Ilays');
   static String appNameStill = dotenv.get('APP_NAME', fallback: 'Ilays');
-  static int gradeId = int.tryParse(dotenv.get('GRADE_ID', fallback: '0')) ?? 0;
   static String packageName = "";
   static String firebaseTopic = "ilays_topics";
   static String currentVersion = "1.0.0";
 
   // ------ 2. NETWORK & API ------
-  static final String appId = dotenv.get('APP_ID', fallback: '0');
   static final String key = dotenv.get('APP_SECRET_KEY', fallback: '0000');
   static final String baseUrl = dotenv.get(
     'BASE_URL',
     fallback: 'http://localhost:8000',
   );
 
-
-  static String get subjectWithPdfsApi => "$baseUrl/api/v1/subjects-with-pdfs";
   static String hiveApiCache = "api_cache";
   static String hiveAuth = "auth_box";
-  static String hivePdf = 'pdf_cache';
   static String hiveFlashcards = 'flashcard_box';
   static String hivePendingSync = "pending_sync";
   static bool isCaching = true;
@@ -50,13 +45,7 @@ class Constants {
   static String maintenanceMessage = "";
   static String lottiePath = "";
 
-  // ------ 5. STORE & BILLING ------
-  static String removeAdsId = dotenv.get('REMOVE_ADS_ID', fallback: '0');
-  static String playStoreLink =
-      "https://play.google.com/store/apps/details?id=$packageName";
-  static String appleStoreLink = "https://apps.apple.com/app/id123456789";
-
-  // ------ 6. DESIGN & THEME ------
+  // ------ 5. DESIGN & THEME ------
   static Color appAccent = Color(0xFF4255FF);
   static const Color aiColor = Color(0xFF4255FF);
   static const Color isSelected = Color(0xFF4255FF);
@@ -96,10 +85,5 @@ class Constants {
   /// What the winner takes: both stakes. Under the pot model this IS the
   /// prize -- pvp_match_victory no longer exists as a config key.
   static int get pvpPot => pvpFeeValue * 2;
-
-
-
-  static double get paymentAmount =>
-      double.tryParse(dotenv.env['PAYMENT_AMOUNT'] ?? '0.99') ?? 0.99;
 
 }

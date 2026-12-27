@@ -26,8 +26,16 @@ Schedule::command('payments:expire-pending')->everyFiveMinutes()->withoutOverlap
 
 // Daily study reminder for people who haven't opened the app today.
 // Time is set in Nova (configs: daily_reminder_time), Somalia time.
+// Typed by hand in Nova: anything that isn't a real HH:MM time (e.g.
+// "25:00", "7pm") falls back to 19:00. A bad cron time would otherwise
+// stop EVERY scheduled job, not just this one.
+$reminderTime = trim((string) rescue(fn () => \App\Models\Config::get('daily_reminder_time', '19:00'), '19:00', false));
+if (! preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', $reminderTime)) {
+    $reminderTime = '19:00';
+}
+
 Schedule::command('reminders:daily')
-    ->dailyAt(rescue(fn () => \App\Models\Config::get('daily_reminder_time', '19:00'), '19:00', false) ?: '19:00')
+    ->dailyAt($reminderTime)
     ->timezone('Africa/Mogadishu')
     ->withoutOverlapping()
     ->runInBackground();

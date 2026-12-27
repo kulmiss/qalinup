@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'free_trial_button.dart';
+import 'plus_buttons.dart';
 import '../l10n/l10n.dart';
 
 class SubscriptionPromoCard extends StatelessWidget {
@@ -53,8 +53,8 @@ class SubscriptionPromoCard extends StatelessWidget {
 
           const SizedBox(width: 12),
 
-          // Right Side: Custom FreeTrialButton
-          FreeTrialButton(
+          // Right Side: Custom GetPlusButton
+          GetPlusButton(
             text: tr('Get Plus'),
             height: 42.0,
             fontSize: 15.5,

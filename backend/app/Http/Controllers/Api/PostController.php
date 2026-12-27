@@ -332,6 +332,7 @@ class PostController extends Controller
                 ->withLikeInfo($me)
                 ->with(self::AUTHOR)
                 ->latest()
+                ->orderByDesc('id') // same-second items: stable pages
                 ->paginate($perPage);
 
             return response()->json([

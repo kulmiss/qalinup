@@ -34,6 +34,7 @@ class StudySetBookmarkController extends Controller
                 ->withCount('flashcards')
                 ->with(self::AUTHOR)
                 ->orderByDesc('b.created_at')
+                ->orderByDesc('b.id') // same-second items: stable pages
                 ->paginate($perPage);
 
             return response()->json([

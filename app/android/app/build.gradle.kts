@@ -18,6 +18,26 @@ val keyProps = Properties().apply {
 }
 val hasReleaseKey = keyProps.containsKey("storeFile")
 
+// Shrink release builds (smaller app, harder to reverse-engineer).
+// Switch: shrinkRelease=true|false in android/gradle.properties.
+// If a release build crashes on launch, set it to false and tell us.
+val shrinkRelease = (findProperty("shrinkRelease") as String?)?.toBoolean() ?: false
+
+// A Play Store bundle (flutter build appbundle) must be signed with the
+// upload key. Without key.properties, stop instead of quietly signing it
+// with the debug key. `flutter run --release` / `build apk` still work.
+gradle.taskGraph.whenReady {
+    // Only the .aab tasks: an APK build also runs "bundleRelease…" helper
+    // tasks (bundleReleaseResources, …), which must not trip this.
+    val storeBundle = allTasks.any { it.name == "bundleRelease" || it.name.endsWith("ReleaseBundle") }
+    if (storeBundle && !hasReleaseKey) {
+        throw GradleException(
+            "android/key.properties is missing: the Play Store bundle would be " +
+                "signed with the debug key. Add key.properties (upload key) and build again."
+        )
+    }
+}
+
 android {
     namespace = "com.kulmis.ilays"
     compileSdk = flutter.compileSdkVersion
@@ -59,16 +79,17 @@ android {
         release {
             // Upload key when key.properties exists; debug key otherwise,
             // so `flutter run --release` still works on other machines.
+            // (A store bundle without the upload key is refused above.)
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
             }
 
-            // R8 was stripping WorkManager's database -> crash on launch.
-            // Shrinking off = safe. Rules file stays for if you turn it on.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 once stripped WorkManager's database (crash on launch);
+            // proguard-rules.pro keeps it now. Turned on/off by shrinkRelease.
+            isMinifyEnabled = shrinkRelease
+            isShrinkResources = shrinkRelease
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -17,6 +17,7 @@ import '../screens/games/true_false_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/premium/premium_screen.dart';
+import '../screens/premium/subscription_screen.dart';
 import '../screens/premium/premium_welcome_screen.dart';
 import '../screens/settings/report_problem_screen.dart';
 import '../screens/settings/settings_screen.dart';
@@ -64,6 +65,7 @@ class AppRoutes {
   static const String search = '/search';
   static const String notifications = '/notifications';
   static const String premium = '/premium';
+  static const String subscription = '/subscription';
   static const String reportProblem = '/report_problem';
   static const String supportAbout = '/support_about';
 
@@ -101,6 +103,7 @@ class AppRoutes {
     search: (_) => const SearchScreen(),
     notifications: (_) => const NotificationsScreen(),
     premium: (_) => const PremiumScreen(),
+    subscription: (_) => const SubscriptionScreen(),
     reportProblem: (_) => const ReportProblemScreen(),
     supportAbout: (_) => const SupportAboutScreen(),
   };
@@ -136,7 +139,8 @@ class AppRoutes {
         );
 
       case postDetail:
-        return _page(settings, PostDetailScreen(postId: args as int));
+        // An id (notifications, pushes) or a share code (links).
+        return _page(settings, PostDetailScreen(postKey: '$args'));
 
       case createPost:
         // null = new post, a Post = edit it.
@@ -265,6 +269,7 @@ class AppRoutes {
                   int setId,
                   String title,
                   List<Flashcard> cards,
+                  String? shareKey,
                   CardResults? onResults,
                 });
         return _page(
@@ -273,6 +278,7 @@ class AppRoutes {
             setId: a.setId,
             title: a.title,
             cards: a.cards,
+            shareKey: a.shareKey,
             onResults: a.onResults,
           ),
           fullscreen: true,
@@ -317,6 +323,7 @@ class AppRoutes {
                   int setId,
                   String title,
                   List<Flashcard> cards,
+                  String? shareKey,
                   CardResults? onResults,
                 });
         return _page(
@@ -325,6 +332,7 @@ class AppRoutes {
             setId: a.setId,
             title: a.title,
             cards: a.cards,
+            shareKey: a.shareKey,
             onResults: a.onResults,
           ),
           fullscreen: true,
@@ -417,6 +425,10 @@ class AppRoutes {
   static Future<T?> openPremium<T>(BuildContext context) =>
       _push<T>(context, premium);
 
+  /// "My subscription": Plus status, payments with receipts, history.
+  static Future<T?> openSubscription<T>(BuildContext context) =>
+      _push<T>(context, subscription);
+
   /// Swaps the paywall for the "Welcome to Plus" screen. [result] goes
   /// back to whoever opened the paywall.
   static Future<void> replaceWithPremiumWelcome(
@@ -459,8 +471,9 @@ class AppRoutes {
     arguments: (userId: userId, initialUser: initialUser),
   );
 
-  static Future<T?> openPostDetail<T>(BuildContext context, int postId) =>
-      _push<T>(context, postDetail, arguments: postId);
+  /// [postKey]: the post id, or the share code from a link.
+  static Future<T?> openPostDetail<T>(BuildContext context, Object postKey) =>
+      _push<T>(context, postDetail, arguments: postKey);
 
   /// With posts turned off, only a topic page opens (its sets only).
   static Future<T?> openPostsFeed<T>(BuildContext context, {Topic? topic}) {
@@ -593,11 +606,12 @@ class AppRoutes {
     required int setId,
     required String title,
     required List<Flashcard> cards,
+    String? shareKey,
     CardResults? onResults,
   }) => _push<T>(
     context,
     match,
-    arguments: (setId: setId, title: title, cards: cards, onResults: onResults),
+    arguments: (setId: setId, title: title, cards: cards, shareKey: shareKey, onResults: onResults),
   );
 
   static Future<T?> openTrueFalse<T>(
@@ -627,11 +641,12 @@ class AppRoutes {
     required int setId,
     required String title,
     required List<Flashcard> cards,
+    String? shareKey,
     CardResults? onResults,
   }) => _push<T>(
     context,
     speedRound,
-    arguments: (setId: setId, title: title, cards: cards, onResults: onResults),
+    arguments: (setId: setId, title: title, cards: cards, shareKey: shareKey, onResults: onResults),
   );
 
   /// "You've finished your free …" screen. True if they went to Premium.

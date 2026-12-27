@@ -510,23 +510,23 @@
             </div>
             <div class="tiles">
                 <a href="#features" class="tile t1">
-                    <h3>Flashcards</h3>
+                    <h3 role="heading" aria-level="2">Flashcards</h3>
                     <div class="art">🗂️</div>
                 </a>
                 <a href="#features" class="tile t2">
-                    <h3>Practice</h3>
+                    <h3 role="heading" aria-level="2">Practice</h3>
                     <div class="art">✍️</div>
                 </a>
                 <a href="#community" class="tile t3">
-                    <h3>Feed</h3>
+                    <h3 role="heading" aria-level="2">Feed</h3>
                     <div class="art">📰</div>
                 </a>
                 <a href="#community" class="tile t4">
-                    <h3>Share sets</h3>
+                    <h3 role="heading" aria-level="2">Share sets</h3>
                     <div class="art">🤝</div>
                 </a>
                 <a href="#plus" class="tile t5">
-                    <h3>{{ $appName }} Plus</h3>
+                    <h3 role="heading" aria-level="2">{{ $appName }} Plus</h3>
                     <div class="art">⭐</div>
                 </a>
             </div>
@@ -608,14 +608,14 @@
         <div class="wrap">
             <div class="foot-grid">
                 <div>
-                    <h5>About</h5>
+                    <h5 role="heading" aria-level="2">About</h5>
                     <ul>
                         <li><a href="https://kulmiss.com">Kulmiss</a></li>
                         <li><a href="mailto:info@kulmiss.com">Contact</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h5>Study</h5>
+                    <h5 role="heading" aria-level="2">Study</h5>
                     <ul>
                         <li><a href="#features">Flashcards</a></li>
                         <li><a href="#community">Feed</a></li>
@@ -623,14 +623,14 @@
                     </ul>
                 </div>
                 <div>
-                    <h5>Legal</h5>
+                    <h5 role="heading" aria-level="2">Legal</h5>
                     <ul>
                         <li><a href="#">Privacy</a></li>
                         <li><a href="#">Terms</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h5>Admin</h5>
+                    <h5 role="heading" aria-level="2">Admin</h5>
                     <ul>
                         <li><a href="{{ url(config('nova.path', '/nova') . '/login') }}">Admin Login</a></li>
                     </ul>

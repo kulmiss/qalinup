@@ -109,7 +109,6 @@ Future<void> _initHive() async {
     await Future.wait([
       Hive.openBox<dynamic>(Constants.hiveApiCache),
       Hive.openBox<dynamic>(Constants.hiveAuth),
-      Hive.openBox<dynamic>(Constants.hivePdf),
       Hive.openBox<dynamic>(Constants.hiveFlashcards),
       Hive.openBox<dynamic>(Constants.hivePendingSync),
     ]);

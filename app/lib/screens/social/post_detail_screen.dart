@@ -12,9 +12,10 @@ import '../../widgets/post_card.dart';
 
 /// One post on its own page — opened from notifications and pushes.
 class PostDetailScreen extends StatefulWidget {
-  final int postId;
+  /// The post id, or the share code from a link (/p/{code}).
+  final String postKey;
 
-  const PostDetailScreen({super.key, required this.postId});
+  const PostDetailScreen({super.key, required this.postKey});
 
   @override
   State<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -38,17 +39,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _loading = true;
       _error = null;
     });
-    AppLogger.i('Loading post ${widget.postId}', _tag);
+    AppLogger.i('Loading post ${widget.postKey}', _tag);
     try {
       final res = await ApiService().get(
-        'posts/${widget.postId}',
+        'posts/${widget.postKey}',
         requireAuth: true,
         forceRefresh: true,
       );
       if (!mounted) return;
       setState(() => _post = Post.fromJson(Map<String, dynamic>.from(res)));
     } catch (e) {
-      AppLogger.w('Post ${widget.postId} unavailable: $e', _tag);
+      AppLogger.w('Post ${widget.postKey} unavailable: $e', _tag);
       if (mounted) setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _loading = false);

@@ -184,7 +184,7 @@ class _PostCardState extends State<PostCard> {
   }
 
   /// Public link to this post (a web page with a preview for social apps).
-  String get _shareUrl => '${Constants.baseUrl}/p/${post.id}';
+  String get _shareUrl => post.shareUrl;
 
   /// "Only me" posts have no public page, so they can't be shared.
   bool get _canShare => post.visibleTo != 'just_me';

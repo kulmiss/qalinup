@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Caawimaad & Su'aalo – {{ $appName }}</title>
+    <meta name="description" content="Caawimaad & Su'aalo – {{ $appName }}">
     <style>
         body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.5; }
         details { border: 1px solid #ddd; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
@@ -12,7 +13,8 @@
     </style>
 </head>
 <body>
-    <h2>Caawimaad & Su'aalaha Badanaa La Is Weydiiyo</h2>
+<main>
+    <h2 role="heading" aria-level="1">Caawimaad & Su'aalaha Badanaa La Is Weydiiyo</h2>
     <p class="subtitle">Jawaabo degdeg ah oo ku saabsan su'aalaha ugu badan.</p>
 
     <details>
@@ -46,5 +48,6 @@
     </details>
 
     <p class="footer-note">Weli caawimaad ma u baahan tahay? Noogu soo qor <a href="mailto:info@kulmiss.com">info@kulmiss.com</a>.</p>
+</main>
 </body>
 </html>

@@ -10,7 +10,7 @@ import 'package:ilays_flutter/services/config_service.dart';
 import 'package:ilays_flutter/services/notification_service.dart';
 import 'package:ilays_flutter/widgets/achievements_section.dart';
 import 'package:ilays_flutter/widgets/custom_app_bar.dart';
-import 'package:ilays_flutter/widgets/free_trial_button.dart';
+import 'package:ilays_flutter/widgets/plus_buttons.dart';
 import 'package:ilays_flutter/widgets/plus_tick.dart';
 import 'package:ilays_flutter/widgets/avatar_picker_sheet.dart';
 import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
@@ -123,7 +123,7 @@ class ProfileScreen extends StatelessWidget {
         showBackButton: true,
         title: Text(tr('Profile')),
         trailing: [
-          isPremium ? const PlusBadge() : const FreeTrialButton(),
+          isPremium ? const PlusBadge() : const GetPlusButton(),
           const SizedBox(width: 6),
           // Share profile with friends
           Builder(

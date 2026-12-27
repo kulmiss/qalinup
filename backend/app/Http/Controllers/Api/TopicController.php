@@ -19,7 +19,9 @@ class TopicController extends Controller
     public function index(Request $request)
     {
         try {
-            $q = trim((string) $request->query('q', ''));
+            // Same limit as the main search (100 characters).
+            $q = $request->query('q', '');
+            $q = is_string($q) ? mb_substr(trim($q), 0, 100) : '';
 
             // Only count posts people can actually see.
             $countVisible = [

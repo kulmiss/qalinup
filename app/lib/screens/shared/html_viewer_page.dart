@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../Utils/app_logger.dart';
@@ -13,6 +14,20 @@ import '../../l10n/l10n.dart';
 import '../../widgets/custom_app_bar.dart';
 
 class HtmlViewerPage extends StatefulWidget {
+  /// What a tapped link does: web pages open in the WebView; mailto:,
+  /// tel:, whatsapp: and other app links open their app (the WebView
+  /// can't, and showed an error page instead).
+  @visibleForTesting
+  static NavigationDecision linkDecision(String url, void Function(Uri) openOutside) {
+    final uri = Uri.tryParse(url);
+    const inside = {'http', 'https', 'about', 'data'};
+    if (uri == null || inside.contains(uri.scheme)) {
+      return NavigationDecision.navigate;
+    }
+    openOutside(uri);
+    return NavigationDecision.prevent;
+  }
+
   /// Already available HTML.
   final String? htmlContent;
 
@@ -165,7 +180,13 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
                 'HTML_VIEWER',
               );
 
-              return NavigationDecision.navigate;
+              return HtmlViewerPage.linkDecision(request.url, (uri) async {
+                try {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                } catch (e) {
+                  AppLogger.w('Could not open $uri: $e', 'HTML_VIEWER');
+                }
+              });
             },
 
             onPageStarted: (url) {

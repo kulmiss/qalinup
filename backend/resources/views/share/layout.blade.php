@@ -88,7 +88,7 @@
 </head>
 
 <body>
-    <div class="wrap">
+    <main class="wrap">
         <img class="hero" src="{{ $image }}" alt="{{ $imageAlt ?? $title }}" width="1200" height="630">
 
         @yield('content')
@@ -98,7 +98,7 @@
             <a class="cta outline" href="{{ $storeLink }}">Get {{ $brand }} free</a>
         @endif
         <div class="brand">Study smarter with flashcards and your classmates</div>
-    </div>
+    </main>
 
     <script>
         // Android: "Open" hands the link (with ?play=… etc.) straight to the
