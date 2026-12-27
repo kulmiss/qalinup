@@ -18,7 +18,7 @@ class User extends Authenticatable implements HasLocalePreference
 
     /**
      * The attributes that are mass assignable.
-     * (phone, premium_until, name_changed_at, the onboarding fields,
+     * (phone, premium_until, daily_goal, name_changed_at, the onboarding fields,
      * last_active_at and locale are set only with forceFill.)
      *
      * @var list<string>
@@ -64,6 +64,7 @@ class User extends Authenticatable implements HasLocalePreference
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'premium_until' => 'datetime',
+            'daily_goal' => 'integer',
             'name_changed_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'last_active_at' => 'datetime',
@@ -82,6 +83,12 @@ class User extends Authenticatable implements HasLocalePreference
     public function studySets(): HasMany
     {
         return $this->hasMany(StudySet::class);
+    }
+
+    /** Classes this user made. */
+    public function ownedClasses(): HasMany
+    {
+        return $this->hasMany(StudyClass::class, 'owner_id');
     }
 
     public function posts(): HasMany

@@ -15,6 +15,9 @@ use Illuminate\Support\Str;
  *                        share code (/s/aB3xK9pQ2m), never by guessing ids
  *   just_me           -> the owner only
  *
+ * A model can open more doors with orSharedWith() + isSharedWith()
+ * (study sets: the members of a class).
+ *
  * Used by StudySet and Post (both have user_id, visible_to, share_code).
  */
 trait HasShareCode
@@ -53,10 +56,27 @@ trait HasShareCode
                     ->from('link_accesses')
                     ->whereColumn('link_accesses.accessible_id', "{$table}.id")
                     ->where('link_accesses.accessible_type', $type)
-                    ->where('link_accesses.user_id', $userId))));
+                    ->where('link_accesses.user_id', $userId)))
+            ->when(true, fn ($w) => $this->orSharedWith($w, $userId)));
+    }
+
+    /** Adds "or …" to who may open these items. Same rule as isSharedWith(). */
+    protected function orSharedWith(Builder $query, int $userId): void
+    {
+    }
+
+    protected function isSharedWith(int $userId): bool
+    {
+        return false;
     }
 
     public function isOpenableBy(int $userId): bool
+    {
+        return $this->isOpenWithoutSharing($userId) || $this->isSharedWith($userId);
+    }
+
+    /** By owner, visibility or link only. */
+    public function isOpenWithoutSharing(int $userId): bool
     {
         return match (true) {
             $this->user_id === $userId => true,

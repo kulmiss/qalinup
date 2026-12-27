@@ -35,6 +35,19 @@ Why things work the way they do. Add a line (with the date) when you decide some
 
 - `daily_reminder_time` must be `HH:MM`. Anything else falls back to 19:00, so one typo can't stop the other scheduled jobs.
 
+## Study features (Dec 2026)
+
+- **When a card comes back (smart review):** known → 1 day, then 3 days, then the last wait × "ease" (starts at 2.5), at most 365 days. Missed → due right away, starts over, and ease goes down. Answering a card early doesn't change its date.
+- **Cards studied before this feature:** "learning" cards are due at once, "mastered" cards one day after their last answer.
+- **Offline results count for the real day,** at most 7 days late, never in the future. Each result is saved once, even if it's sent twice. For a card, the newest answer wins.
+- **Streak freeze:** every week (Monday to Sunday) has 1 freeze, 2 with Plus. It's used by itself for one missed day. That day doesn't add to the streak number. Two missed days in a row always end the streak. Unused freezes don't carry over. It counts for old weeks too, so some people's streak goes up after the update.
+- **AI cards:** 3 a month free, 50 with Plus (Nova settings). Only a try that gives cards counts. At most 100 tries a day per person, because failed tries cost money too. The photo or PDF is never kept.
+- **AI model:** Claude Haiku, the cheapest. `ANTHROPIC_MODEL` must be a model that allows forced tool use; the newest Sonnet and Opus models refuse it.
+- **Who can open a set in a class:** the teacher and the students, also when it's one of the teacher's private sets. It stops when the set is taken out, the student leaves or is removed, or the class is deleted.
+- **Someone else's set in a class** closes for everybody when its owner makes it private. A teacher can only open up their own private sets.
+- **Students never edit through a class,** and private class sets don't show up in search or on share pages.
+- **Joining tells the student** that the teacher will see their name and what they study in the class. A class link (`/c/{code}`) fills in the code, but the person still has to say yes.
+
 ## API compatibility (always)
 
 - Old app versions stay on people's phones. API fields and URLs may be **added**, never renamed or removed without a plan.

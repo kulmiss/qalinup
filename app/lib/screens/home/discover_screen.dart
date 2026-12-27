@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,16 +10,19 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../dialogs/daily_goal_sheet.dart';
 import '../../l10n/l10n.dart';
 import '../../models/feed_item.dart';
 import '../../models/sponsored_ad.dart';
 import '../../models/study_set.dart';
+import '../../models/today_info.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/ad_service.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/config_service.dart';
+import '../../services/study_events.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/home_feed_set_card.dart';
@@ -27,6 +31,7 @@ import '../../widgets/home_quick_match_card.dart';
 import '../../widgets/home_quick_quiz_card.dart';
 import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
+import '../../widgets/today_card.dart';
 import '../../widgets/topic_picker.dart';
 
 /// A creator shown in the "Top creators" row.
@@ -152,7 +157,7 @@ class DiscoverScreen extends StatefulWidget {
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, RouteAware {
   static const _tag = 'DiscoverScreen';
 
   /// Feed pages load as you scroll, up to this many items.
@@ -204,6 +209,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// Days in a row you've studied (0 = none / broken).
   int _streak = 0;
 
+  /// Cards due for a review now (smart review).
+  int _reviewDue = 0;
+
+  /// Cards studied today and streak freezes (null from older servers).
+  TodayInfo? _today;
+
+  /// Daily goal in cards (null = none), read in build.
+  int? _goal;
+
+  /// Back in the app on a new day: yesterday's numbers are over.
+  late final AppLifecycleListener _lifecycle;
+
+  /// Study results were saved since home was last loaded.
+  bool _studied = false;
+  Timer? _studiedTimer;
+
   /// Sponsored cards (from GET /home).
   List<SponsoredAd> _ads = [];
 
@@ -240,7 +261,44 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    StudyEvents.saved.addListener(_onStudySaved);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        final today = _today;
+        if (today != null && today.date != localDay(DateTime.now())) {
+          _refreshProgress();
+        }
+      },
+    );
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) AppRoutes.routeObserver.subscribe(this, route);
+  }
+
+  /// Back on home from another screen.
+  @override
+  void didPopNext() {
+    if (_studied) _refreshSoon();
+  }
+
+  void _onStudySaved() {
+    _studied = true;
+    _refreshSoon();
+  }
+
+  /// One refresh after the last save (a round saves several things).
+  /// Behind another screen it waits until you're back on home.
+  void _refreshSoon() {
+    _studiedTimer?.cancel();
+    _studiedTimer = Timer(const Duration(milliseconds: 600), () {
+      if (!mounted || !_studied) return;
+      if (ModalRoute.of(context)?.isCurrent ?? true) _refreshProgress();
+    });
   }
 
   void _onScroll() {
@@ -252,6 +310,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   @override
   void dispose() {
+    AppRoutes.routeObserver.unsubscribe(this);
+    StudyEvents.saved.removeListener(_onStudySaved);
+    _studiedTimer?.cancel();
+    _lifecycle.dispose();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _showTop.dispose();
@@ -387,8 +449,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   Future<void> _fetchHome({required bool fresh, bool games = false}) async {
     final gen = _gen;
+    final day = localDay(DateTime.now());
     final res = await ApiService().get(
-      'home',
+      'home?today=$day',
+      cacheAs: 'home',
       requireAuth: true,
       forceRefresh: fresh,
     );
@@ -453,6 +517,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             r,
           ).take(_maxRowItems).toList();
     final streak = int.tryParse('${data['streak'] ?? 0}') ?? 0;
+    // Missing from older servers: no review card.
+    final review = data['review'];
+    final reviewDue = review is Map
+        ? int.tryParse('${review['due']}') ?? 0
+        : 0;
+    final today = TodayInfo.fromJson(data['today']);
     final creators =
         raw('creators')
             .map(
@@ -494,8 +564,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _topTopic = topTopic;
       _topTopicSets = topSets;
       _streak = streak;
+      _reviewDue = reviewDue;
+      _today = today?.on(day);
       _rebuildBlocks();
     });
+
+    // A saved answer from another day: get today's numbers.
+    if (!fresh && today != null && today.date != day) _refreshProgress();
 
     // New users have no started sets: build the games from popular ones.
     if (games && ConfigService.setsEnabled) {
@@ -692,6 +767,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   /// You may have studied: refresh progress-based sections.
   void _refreshProgress() {
+    _studied = false;
     _fetchHome(fresh: true).catchError((Object e) {
       AppLogger.w('Home refresh after study failed: $e', _tag);
     });
@@ -754,6 +830,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         .trim()
         .split(' ')
         .first;
+    _goal = context.select<UserProvider, int?>((u) => u.dailyGoal);
 
     // Space under the floating top bar (in the feed it's in item 0).
     Widget withBar(Widget child) => Padding(
@@ -954,6 +1031,17 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             ],
           ),
         ),
+        if (ConfigService.setsEnabled)
+          TodayCard(
+            reviewDue: _reviewDue,
+            // Home refreshes by itself once the answers are saved.
+            onReview: () => AppRoutes.openReview(context),
+            today: _today,
+            goal: _goal,
+            streak: _streak,
+            onPickGoal: () => DailyGoalSheet.show(context),
+          ),
+        const UnsentStudyHint(),
         // Your favourite topics: one tap to everything in them.
         if (_myTopics.isNotEmpty)
           SizedBox(

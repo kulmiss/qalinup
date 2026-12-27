@@ -6,6 +6,7 @@ import '../../services/app_open_ad_manager.dart';
 import '../../services/app_update_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/offline_queue.dart';
 import '../../services/push_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/home_top_nav_bar.dart';
@@ -52,6 +53,9 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addObserver(this);
     NotificationService.refreshUnread();
 
+    // App start or login: send what was studied without internet.
+    OfflineQueue.flush();
+
     // Open a shared link that arrived during startup/login.
     DeepLinkService.homeOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -87,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       NotificationService.refreshUnread();
+      OfflineQueue.flush();
     }
   }
 

@@ -48,4 +48,11 @@ return [
         'webhook_secret' => env('WAAFI_WEBHOOK_SECRET'),
     ],
 
+    // AI cards from a photo or PDF (AiCardMaker). Without a key the feature is off.
+    'anthropic' => [
+        'key'     => env('ANTHROPIC_API_KEY'),
+        'model'   => env('ANTHROPIC_MODEL') ?: 'claude-haiku-5-5',
+        'timeout' => 60, // seconds
+    ],
+
 ];

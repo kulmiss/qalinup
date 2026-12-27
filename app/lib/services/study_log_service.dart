@@ -1,9 +1,11 @@
 import '../Utils/app_logger.dart';
-import 'api_service.dart';
+import '../models/today_info.dart';
 import 'app_review_service.dart';
+import 'offline_queue.dart';
 
 /// Records a finished study session (powers study, streak and
 /// time-of-day achievements). Fire-and-forget: never blocks the UI.
+/// Without internet it is kept and sent later (see [OfflineQueue]).
 class StudyLogService {
   static const _tag = 'StudyLog';
 
@@ -15,35 +17,34 @@ class StudyLogService {
     /// Which game: flashcards, test, match, true_false, memory,
     /// speed_round. Shows a ✓ on that mode on the set page.
     String? mode,
+
+    /// False for extra sessions of the same round, so one round counts
+    /// once towards the "rate the app" popup.
+    bool countsForReview = true,
   }) async {
     if (cardsStudied <= 0) return;
 
     // The phone's local date/hour, so streaks and "Night Owl" follow the
     // student's own day, not the server's timezone.
     final now = DateTime.now();
-    final localDate =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
     try {
-      await ApiService().post(
-        'study-sessions',
-        {
-          'study_set_id': setId,
-          'cards_count': cardsStudied,
-          'duration_seconds': duration.inSeconds,
-          'local_date': localDate,
-          'local_hour': now.hour,
-          'mode': ?mode,
-        },
-        requireAuth: true,
-      );
+      final sent = await OfflineQueue.add(OfflineQueue.session, {
+        'study_set_id': setId,
+        'cards_count': cardsStudied,
+        'duration_seconds': duration.inSeconds,
+        'local_date': localDay(now),
+        'local_hour': now.hour,
+        'mode': ?mode,
+      });
       AppLogger.i(
-        'Study session logged: set $setId (${mode ?? "?"}), $cardsStudied cards, '
-            '${duration.inSeconds}s',
+        'Study session ${sent ? 'logged' : 'not sent yet'}: set $setId '
+        '(${mode ?? "?"}), $cardsStudied cards, ${duration.inSeconds}s',
         _tag,
       );
+      if (!sent) return;
       // A good moment to ask for a Play review (it decides if/when).
-      AppReviewService.onStudySessionDone();
+      if (countsForReview) AppReviewService.onStudySessionDone();
     } catch (e) {
       AppLogger.w('Study session log failed: $e', _tag);
     }

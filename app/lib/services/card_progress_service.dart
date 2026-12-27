@@ -1,5 +1,6 @@
 import '../Utils/app_logger.dart';
 import 'api_service.dart';
+import 'offline_queue.dart';
 
 /// Per-card study status for the current user:
 /// "mastered", "learning", or missing = not studied.
@@ -10,15 +11,19 @@ class CardProgressService {
   static const learning = 'learning';
 
   /// Save the answers of a flashcards round: {cardId: knewIt}.
+  /// Without internet they are kept and sent later (see [OfflineQueue]).
   static Future<void> save(Map<int, bool> results) async {
     if (results.isEmpty) return;
     try {
-      await ApiService().post('flashcards/progress', {
+      final sent = await OfflineQueue.add(OfflineQueue.progress, {
         'results': [
           for (final e in results.entries) {'id': e.key, 'known': e.value},
         ],
-      }, requireAuth: true);
-      AppLogger.i('Saved progress for ${results.length} cards', _tag);
+      });
+      AppLogger.i(
+        'Progress for ${results.length} cards: ${sent ? 'saved' : 'not sent yet'}',
+        _tag,
+      );
     } catch (e) {
       AppLogger.w('Saving card progress failed: $e', _tag);
     }

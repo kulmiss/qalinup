@@ -21,6 +21,11 @@ Main features:
 - **Study modes and games:** Flashcards, Test, True/False, Match, Speed Round, Memory.
 - **Leaderboards** for Match and Speed Round. Scores are checked by the server (see [decisions](decisions.md)).
 - **Progress:** learning/mastered per card, study streak (days in a row), achievements.
+- **Smart review:** cards from all your sets come back right before you'd forget them ("Review" on home).
+- **Offline study:** results studied without internet stay on the phone and are saved later.
+- **Daily goal and streak freeze:** pick 10, 20, 30 or 50 cards a day; one missed day a week doesn't end the streak (two with Plus).
+- **Cards from a photo or PDF:** AI suggests cards, you check them, then save them as a normal set.
+- **Classes:** a teacher makes a class, shares a code, adds sets and sees who studied what (Profile → Classes).
 - **Social:** posts, likes, profiles, reports.
 - **Plus:** paid plan through Waafi. History and receipts are in the app.
 - **Languages:** English and Somali.
@@ -28,6 +33,7 @@ Main features:
 Important code:
 - `lib/services/api_service.dart`: every call to the backend, caching, forced update and maintenance handling.
 - `lib/providers/user_provider.dart`: the signed-in user, Plus status, logout.
+- `lib/services/offline_queue.dart`: study results waiting to be sent.
 - `lib/services/push_service.dart` and `deep_link_service.dart`: notifications and shared links.
 - `lib/screens/`: all screens. `lib/Utils/`: helpers, routes, translations.
 - `.env` (shipped inside the app): API address, public keys. Nothing secret can live there.
@@ -37,12 +43,39 @@ Important code:
 Laravel 12, PHP 8.4, MySQL 8. Nova 5 is the admin panel.
 
 - `routes/api.php`: the app's API, all under `/api/v1`. Every request needs the API key header. Most need a login token (Sanctum, expires after 90 days).
-- `routes/web.php`: public pages (`/terms`, `/privacy`, ...), share pages (`/s/{code}` sets, `/p/{code}` posts, `/u/{id}` profiles), email unsubscribe.
+- `routes/web.php`: public pages (`/terms`, `/privacy`, ...), share pages (`/s/{code}` sets, `/p/{code}` posts, `/u/{id}` profiles, `/c/{code}` class invitations), email unsubscribe.
 - `routes/console.php`: scheduled jobs (below).
 - `app/Http/Controllers/Api/`: one controller per area (study sets, feed, posts, subscription, ...).
 - `app/Services/`: payments, subscriptions, achievements, leaderboard pushes.
 - `app/Nova/`: admin screens (users, sets, posts, payments, plans, reports, ads, settings).
 - `app/Models/Config.php`: settings you change in Nova (app name, reminder time, forced update, maintenance).
+
+### Study features (Dec 2026)
+
+Everything here is new. Nothing old was renamed or removed, so old app versions keep working.
+
+| Feature | API | Code |
+|---|---|---|
+| Smart review | `GET /review?limit=`; `home` also sends `review.due` | `ReviewScheduler` |
+| Offline study | `POST /study-sessions` takes `client_id` and `studied_at`; `POST /flashcards/progress` takes `answered_at` (all optional) | `StudySessionController`, `FlashcardProgressController` |
+| Daily goal, streak freeze | `POST /user/daily-goal {cards}`; `me` sends `daily_goal`; `home?today=YYYY-MM-DD` sends `today` | `StreakService` |
+| Cards from a photo or PDF | `GET /ai/cards` (how many are left), `POST /ai/cards` (file) | `AiCardController`, `AiCardMaker` |
+| Classes | see below | `StudyClassController`, `StudyClass` |
+
+Classes (all need login):
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /classes` | everyone | my classes, owned and joined |
+| `POST /classes {name}` | everyone | new class (max 10) |
+| `POST /classes/join {code}` | everyone | join (max 200 students, 10 tries a minute) |
+| `GET /classes/{id}` | teacher, students | the class and its sets (code only for the teacher) |
+| `POST /classes/{id}/leave` | student | leave |
+| `PUT` / `DELETE /classes/{id}` | teacher | rename / delete |
+| `POST /classes/{id}/code/reset` | teacher | new code, the old one stops working |
+| `POST /classes/{id}/sets {study_set_id}`, `DELETE /classes/{id}/sets/{setId}` | teacher | add (max 100) / take out a set |
+| `DELETE /classes/{id}/members/{userId}` | teacher | remove a student |
+| `GET /classes/{id}/progress` | teacher | who studied what |
 
 ### Scheduled jobs
 

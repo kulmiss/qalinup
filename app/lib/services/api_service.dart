@@ -24,15 +24,43 @@ import '../l10n/l10n.dart';
 // import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../providers/user_provider.dart';
+import 'offline_queue.dart';
 
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  ApiException(this.message, {this.statusCode});
+  /// The server's whole answer, for errors that carry more than a message.
+  final Map<String, dynamic>? body;
+
+  ApiException(this.message, {this.statusCode, this.body});
 
   @override
   String toString() => message;
+}
+
+/// A file upload that tells how far it is.
+class _UploadRequest extends http.MultipartRequest {
+  final void Function(double sent)? onProgress;
+
+  _UploadRequest(super.method, super.url, this.onProgress);
+
+  @override
+  http.ByteStream finalize() {
+    final stream = super.finalize();
+    final report = onProgress;
+    final total = contentLength;
+    if (report == null || total <= 0) return stream;
+
+    var sent = 0;
+    return http.ByteStream(
+      stream.map((chunk) {
+        sent += chunk.length;
+        report((sent / total).clamp(0.0, 1.0));
+        return chunk;
+      }),
+    );
+  }
 }
 
 class ApiService {
@@ -55,6 +83,10 @@ class ApiService {
   static const Duration cacheTTL = Duration(minutes: 10);
 
   static const Duration requestTimeout = Duration(seconds: 20);
+
+  /// Server time minus phone time, from the last answer. Null until the
+  /// server has answered once.
+  static Duration? clockSkew;
 
   static final ApiService _instance = ApiService._internal();
 
@@ -88,9 +120,13 @@ class ApiService {
     bool forceRefresh = false,
     bool requireAuth = false,
     Duration? timeout,
+
+    /// Save the answer under this name instead of [endpoint]. For URLs that
+    /// change every day (home?today=…), so the last one still opens offline.
+    String? cacheAs,
   }) async {
     final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
-    final cacheKey = url.toString();
+    final cacheKey = "${Constants.baseUrl}/api/v1/${cacheAs ?? endpoint}";
 
     // 1. DEDUPLICATION: Return the existing future if a request is already in-flight
     if (_inflightRequests.containsKey(cacheKey)) {
@@ -209,6 +245,12 @@ class ApiService {
     Map<String, File> files = const {},
     bool requireAuth = false,
     Duration? timeout,
+
+    /// How much of the upload is sent, 0 to 1.
+    void Function(double sent)? onProgress,
+
+    /// Shown when the connection breaks halfway.
+    String droppedMessage = "Connection lost. The post may not have saved.",
   }) async {
     final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
     final headers = await _getHeaders(token ?? "", requireAuth: requireAuth)
@@ -220,7 +262,7 @@ class ApiService {
     try {
       AppLogger.i("MULTIPART POST Request: $url", _tag);
 
-      final request = http.MultipartRequest('POST', url)
+      final request = _UploadRequest('POST', url, onProgress)
         ..headers.addAll(headers)
         ..fields.addAll(fields);
 
@@ -246,7 +288,7 @@ class ApiService {
     } catch (e, stack) {
       if (_isConnectionDrop(e)) {
         AppLogger.w("Connection dropped during MULTIPART $endpoint: $e", _tag);
-        throw ApiException("Connection lost. The post may not have saved.");
+        throw ApiException(droppedMessage);
       }
 
       await _logError(e, stack, "MULTIPART $endpoint");
@@ -430,7 +472,7 @@ class ApiService {
     // 3. Clear user data, cache and sign-ins.
     final ctx = rootNavigatorKey.currentContext;
     if (ctx != null && ctx.mounted) {
-      await ctx.read<UserProvider>().clearUserData();
+      await ctx.read<UserProvider>().clearUserData(keepUnsentStudy: true);
     }
 
     try {
@@ -471,7 +513,9 @@ class ApiService {
     // MAINTENANCE (503)
     // =========================
 
-    if (response.statusCode == 503) {
+    // "ai_unavailable" is only the AI being down, not our server.
+    if (response.statusCode == 503 &&
+        !(body is Map && body['ai_unavailable'] == true)) {
       final map = body is Map
           ? Map<String, dynamic>.from(body)
           : <String, dynamic>{};
@@ -612,6 +656,10 @@ class ApiService {
       _handlingUpdateRequired = false;
       updatePayload = null;
 
+      // We're online: send study results that were kept on the phone.
+      clockSkew = _skewOf(response);
+      OfflineQueue.flushAfterSuccess();
+
       return body is Map && body.containsKey('data') ? body['data'] : body;
     }
 
@@ -624,7 +672,18 @@ class ApiService {
           ? body['message']
           : "Error ${response.statusCode}",
       statusCode: response.statusCode,
+      body: body is Map ? Map<String, dynamic>.from(body) : null,
     );
+  }
+
+  static Duration _skewOf(http.Response response) {
+    try {
+      return HttpDate.parse(
+        response.headers['date']!,
+      ).difference(DateTime.now());
+    } catch (_) {
+      return Duration.zero; // no (readable) Date header: trust the phone
+    }
   }
 
   // =========================

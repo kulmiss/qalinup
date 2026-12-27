@@ -37,6 +37,7 @@ class UserController extends Controller
                 'status' => $user->status,
                 'created_at' => $user->created_at,
                 'can_change_name' => $user->canChangeName(),
+                'daily_goal' => $user->daily_goal,
                 'subscription' => $this->subscriptions->status($user),
                 'onboarding' => OnboardingController::payload($user),
             ],
@@ -116,6 +117,30 @@ class UserController extends Controller
         return response()->json([
             'status'  => true,
             'message' => 'Your account has been deleted.',
+        ]);
+    }
+
+    /** Cards a day people can pick as their goal. */
+    public const DAILY_GOALS = [10, 20, 30, 50];
+
+    /** POST /user/daily-goal  { cards: 10|20|30|50, or null for no goal } */
+    public function updateDailyGoal(Request $request)
+    {
+        $validator = validator($request->all(), [
+            'cards' => ['present', 'nullable', 'integer', Rule::in(self::DAILY_GOALS)],
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status' => false, 'message' => 'Pick one of the daily goals.'], 422);
+        }
+
+        $cards = $request->input('cards');
+        $user  = $request->user();
+        $user->forceFill(['daily_goal' => $cards === null ? null : (int) $cards])->save();
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Daily goal saved',
+            'data'    => ['daily_goal' => $user->daily_goal],
         ]);
     }
 

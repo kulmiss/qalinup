@@ -54,6 +54,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             MenuSection::make('Content', [
                 MenuItem::resource(Nova\StudySet::class),
                 MenuItem::resource(Nova\Flashcard::class),
+                MenuItem::resource(Nova\StudyClass::class),
                 MenuItem::resource(Nova\Post::class),
                 MenuItem::resource(Nova\Topic::class),
             ])->icon('book-open')->collapsable(),

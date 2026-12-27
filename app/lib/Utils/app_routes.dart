@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../services/ai_cards_service.dart';
 import '../services/config_service.dart';
 
 import '../models/post.dart';
@@ -30,9 +33,15 @@ import '../screens/social/post_detail_screen.dart';
 import '../screens/social/posts_feed_screen.dart';
 import '../screens/social/profile_screen.dart';
 import '../screens/social/user_profile_screen.dart';
+import '../screens/study/ai_cards_screen.dart';
 import '../screens/study/collection_screen.dart';
 import '../screens/study/create_set_screen.dart';
 import '../screens/study/flashcards_study_screen.dart';
+import '../screens/study/review_screen.dart';
+import '../screens/classes/class_add_sets_screen.dart';
+import '../screens/classes/class_screen.dart';
+import '../screens/classes/classes_screen.dart';
+import '../services/class_service.dart';
 import '../screens/study/set_cards_screen.dart';
 import '../screens/study/study_set_detail_screen.dart';
 import '../widgets/achievements_section.dart';
@@ -78,12 +87,17 @@ class AppRoutes {
   static const String userProfile = '/user_profile';
   static const String postDetail = '/post_detail';
   static const String achievements = '/achievements';
+  static const String classes = '/classes';
+  static const String studyClass = '/class';
+  static const String classAddSets = '/class/add_sets';
   static const String imageViewer = '/image_viewer';
   static const String premiumWelcome = '/premium_welcome';
 
   // Study (open full screen, like a dialog)
   static const String flashcardsStudy = '/study/flashcards';
+  static const String review = '/study/review';
   static const String setCards = '/study/cards';
+  static const String aiCards = '/study/ai_cards';
   static const String test = '/games/test';
   static const String testOptions = '/games/test_options';
   static const String match = '/games/match';
@@ -239,6 +253,21 @@ class AppRoutes {
           ),
           fullscreen: true,
         );
+
+      case classes:
+        return _page(settings, ClassesScreen(joinCode: args as String?));
+
+      case studyClass:
+        return _page(settings, ClassScreen(summary: args as StudyClass));
+
+      case classAddSets:
+        return _page(settings, ClassAddSetsScreen(studyClass: args as StudyClass));
+
+      case aiCards:
+        return _page(settings, AiCardsScreen(file: args as File?));
+
+      case review:
+        return _page(settings, const ReviewScreen(), fullscreen: true);
 
       case test:
         final a =
@@ -425,6 +454,11 @@ class AppRoutes {
   static Future<T?> openPremium<T>(BuildContext context) =>
       _push<T>(context, premium);
 
+  /// Suggested cards from a photo or PDF; null when nothing was added.
+  /// No [file]: tells that this month's limit is reached.
+  static Future<List<AiCard>?> openAiCards(BuildContext context, File? file) =>
+      _push<List<AiCard>>(context, aiCards, arguments: file);
+
   /// "My subscription": Plus status, payments with receipts, history.
   static Future<T?> openSubscription<T>(BuildContext context) =>
       _push<T>(context, subscription);
@@ -578,6 +612,22 @@ class AppRoutes {
     flashcardsStudy,
     arguments: (setId: setId, title: title, cards: cards, onResults: onResults),
   );
+
+  /// My classes. [joinCode] (from a link) opens "Join class" with it.
+  static Future<void> openClasses(BuildContext context, {String? joinCode}) {
+    if (!ConfigService.setsEnabled) return Future.value();
+    return _push<void>(context, classes, arguments: joinCode);
+  }
+
+  static Future<void> openClass(BuildContext context, StudyClass c) =>
+      _push<void>(context, studyClass, arguments: c);
+
+  static Future<void> openClassAddSets(BuildContext context, StudyClass c) =>
+      _push<void>(context, classAddSets, arguments: c);
+
+  /// Smart review: the cards that are due, from all your sets.
+  static Future<T?> openReview<T>(BuildContext context) =>
+      _push<T>(context, review);
 
   static Future<T?> openTest<T>(
     BuildContext context, {

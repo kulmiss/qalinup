@@ -5,6 +5,8 @@ import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 import 'package:ilays_flutter/services/device_info_service.dart';
+import 'package:ilays_flutter/services/ai_cards_service.dart';
+import 'package:ilays_flutter/services/offline_queue.dart';
 
 class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
@@ -20,6 +22,9 @@ class UserProvider extends ChangeNotifier {
 
   /// False once the user has used their one name change.
   bool _canChangeName = true;
+
+  /// Cards a day they want to study, null = no goal.
+  int? _dailyGoal;
 
   // Subscription
   DateTime? _premiumUntil;
@@ -49,6 +54,8 @@ class UserProvider extends ChangeNotifier {
   String get status => _status;
 
   bool get canChangeName => _canChangeName;
+
+  int? get dailyGoal => _dailyGoal;
 
   DateTime? get premiumUntil => _premiumUntil;
 
@@ -90,6 +97,8 @@ class UserProvider extends ChangeNotifier {
     _premiumUntil = DateTime.tryParse(
       SharedPrefsManager.getString(SharedPrefsKeys.userPremiumUntil),
     );
+    final goal = SharedPrefsManager.getInt(SharedPrefsKeys.userDailyGoal);
+    _dailyGoal = goal > 0 ? goal : null;
     _onboardingDone = SharedPrefsManager.getBool(
       SharedPrefsKeys.onboardingDone,
     );
@@ -138,6 +147,8 @@ class UserProvider extends ChangeNotifier {
       SharedPrefsKeys.userNameLocked,
       _canChangeName ? 'false' : 'true',
     );
+
+    await _storeDailyGoal(int.tryParse(_clean(userData['daily_goal'])));
 
     // Onboarding: the server is the source of truth, so a reinstall or a
     // second phone never shows the walkthrough again.
@@ -195,6 +206,20 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// After picking a daily goal (null = no goal).
+  Future<void> setDailyGoal(int? cards) async {
+    await _storeDailyGoal(cards);
+    notifyListeners();
+  }
+
+  Future<void> _storeDailyGoal(int? cards) async {
+    _dailyGoal = (cards ?? 0) > 0 ? cards : null;
+    await SharedPrefsManager.saveInt(
+      SharedPrefsKeys.userDailyGoal,
+      _dailyGoal ?? 0,
+    );
+  }
+
   /// New profile picture (DiceBear avatar URL).
   Future<void> setPhoto(String photo) async {
     _photo = photo;
@@ -213,7 +238,13 @@ class UserProvider extends ChangeNotifier {
 
   /// Logout: clears the token, the API cache and every user-scoped pref.
   /// Device settings (theme, language, cached config) are kept.
-  Future<void> clearUserData() async {
+  ///
+  /// [keepUnsentStudy]: the session ended by itself (not a logout). Results
+  /// studied offline wait for the same person to log in again.
+  Future<void> clearUserData({bool keepUnsentStudy = false}) async {
+    if (!keepUnsentStudy) await OfflineQueue.clear();
+    AiCardsService.usage.value = null;
+
     _id = 0;
     _name = '';
     _email = '';
@@ -223,6 +254,7 @@ class UserProvider extends ChangeNotifier {
     _description = '';
     _status = '';
     _canChangeName = true;
+    _dailyGoal = null;
     _premiumUntil = null;
     _onboardingDone = false;
     _level = '';

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AchievementController;
+use App\Http\Controllers\Api\AiCardController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\DeviceController;
@@ -17,7 +18,9 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\StudyClassController;
 use App\Http\Controllers\Api\SponsoredAdController;
 use App\Http\Controllers\Api\SupportReportController;
 use App\Http\Controllers\Api\StudySessionController;
@@ -71,6 +74,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/user/avatar', [UserController::class, 'updateAvatar'])
             ->middleware('throttle:20,1');
 
+        Route::post('/user/daily-goal', [UserController::class, 'updateDailyGoal'])
+            ->middleware('throttle:20,1,daily-goal');
+
         // Search
         Route::get('/search', [SearchController::class, 'index']);
 
@@ -98,6 +104,23 @@ Route::prefix('v1')->group(function () {
         // Speed Round leaderboard (per round length: ?seconds=30|60|90|120)
         Route::get('study-sets/{studySet}/speed-round-scores', [SpeedRoundScoreController::class, 'index']);
         Route::post('study-sets/{studySet}/speed-round-scores', [SpeedRoundScoreController::class, 'store']);
+
+        // Classes (teachers and students). 'join' must come before '{id}'.
+        Route::get('/classes', [StudyClassController::class, 'index']);
+        Route::post('/classes', [StudyClassController::class, 'store'])
+            ->middleware('throttle:20,1,class-new');
+        Route::post('/classes/join', [StudyClassController::class, 'join'])
+            ->middleware('throttle:10,1,class-join'); // stops guessing codes
+        Route::get('/classes/{id}', [StudyClassController::class, 'show']);
+        Route::put('/classes/{id}', [StudyClassController::class, 'update']);
+        Route::delete('/classes/{id}', [StudyClassController::class, 'destroy']);
+        Route::post('/classes/{id}/leave', [StudyClassController::class, 'leave']);
+        Route::post('/classes/{id}/code/reset', [StudyClassController::class, 'resetCode'])
+            ->middleware('throttle:20,1,class-code');
+        Route::post('/classes/{id}/sets', [StudyClassController::class, 'addSet']);
+        Route::delete('/classes/{id}/sets/{setId}', [StudyClassController::class, 'removeSet']);
+        Route::delete('/classes/{id}/members/{userId}', [StudyClassController::class, 'removeMember']);
+        Route::get('/classes/{id}/progress', [StudyClassController::class, 'progress']);
 
         // Posts
         Route::get('/posts', [PostController::class, 'index']);
@@ -138,6 +161,15 @@ Route::prefix('v1')->group(function () {
         // Achievements & study
         Route::get('/achievements', [AchievementController::class, 'index']);
         Route::post('/study-sessions', [StudySessionController::class, 'store']);
+
+        // Smart review: cards that are due, from all your sets
+        Route::get('/review', [ReviewController::class, 'index']);
+
+        // Cards from a photo or PDF (AI). Every try costs money, also the
+        // ones that don't count for the monthly limit: so a daily cap too.
+        Route::get('/ai/cards', [AiCardController::class, 'show']);
+        Route::post('/ai/cards', [AiCardController::class, 'store'])
+            ->middleware(['throttle:10,1,ai-min', 'throttle:100,1440,ai-day']);
 
         // Flashcards
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);

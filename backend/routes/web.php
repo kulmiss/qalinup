@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppOpenController;
+use App\Http\Controllers\ClassShareController;
 use App\Http\Controllers\EmailUnsubscribeController;
 use App\Http\Controllers\PostShareController;
 use App\Http\Controllers\SetShareController;
@@ -32,6 +33,11 @@ Route::get('/u/{id}', [UserShareController::class, 'show'])
 Route::get('/s/{key}', [SetShareController::class, 'show'])
     ->where('key', '[A-Za-z0-9]{1,16}')
     ->name('set.share');
+
+// Invitation to a class. Never says if the code is right (no guessing here).
+Route::get('/c/{code}', ClassShareController::class)
+    ->where('code', '[A-Za-z0-9]{1,16}')
+    ->name('class.share');
 
 // Preview pictures for those links (og:image)
 Route::get('/og/app.jpg', [ShareImageController::class, 'app'])->name('og.app');
