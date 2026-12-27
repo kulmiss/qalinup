@@ -147,11 +147,11 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     _titleController.addListener(_onTextChanged);
     _descriptionController.addListener(_onTextChanged);
 
-    if (set != null && set.flashcards.isEmpty) {
-      // The list endpoint doesn't include cards — fetch them first.
+    if (set != null) {
+      // Always the server's latest version: [set] can come without its
+      // cards, or be older than the last edit.
       _loadCards(set.id);
     } else {
-      _baseline = _isEdit ? _draftJson() : null;
       _restoreDraft();
     }
   }
@@ -370,11 +370,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
     final set = widget.set;
     if (set != null) {
-      if (set.flashcards.isNotEmpty) {
-        setState(() => _applySet(set));
-      } else {
-        _loadCards(set.id, restoreDraft: false);
-      }
+      _loadCards(set.id, restoreDraft: false);
       return;
     }
 

@@ -58,6 +58,10 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
   int _answered = 0; // across rounds, for the study log
   final _results = <int, bool>{}; // cardId -> knew it (latest answer)
 
+  /// What each answered card of this round was before (null = no answer
+  /// yet), so Undo can put it back.
+  final _before = <bool?>[];
+
   bool get _finished => _index >= _deck.length;
 
   /// Played to the end at least once (unlocks nothing, but marks the
@@ -92,6 +96,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
         _learning.add(id);
         _know.remove(id);
       }
+      _before.add(_results[id]);
       _results[id] = known;
       _answered++;
       _index++;
@@ -104,14 +109,27 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
     setState(() {
       _index--;
       final id = _deck[_index].id;
+      final before = _before.removeLast();
       _know.remove(id);
       _learning.remove(id);
-      _results.remove(id);
+      if (before == null) {
+        _results.remove(id);
+      } else {
+        _results[id] = before;
+        // "Keep reviewing" goes on counting on top of the last round.
+        if (_onlyLearning) (before ? _know : _learning).add(id);
+      }
+      _answered--;
     });
   }
 
+  /// This round only has the cards that were still being learned.
+  bool _onlyLearning = false;
+
   void _restart({bool onlyLearning = false}) {
     setState(() {
+      _onlyLearning = onlyLearning;
+      _before.clear();
       _deck = onlyLearning
           ? widget.cards.where((c) => _learning.contains(c.id)).toList()
           : widget.cards;

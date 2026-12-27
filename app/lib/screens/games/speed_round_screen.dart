@@ -192,10 +192,16 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         : _pool;
     final card = choices[_rng.nextInt(choices.length)];
 
-    // 3 wrong terms with different text.
+    // 3 wrong terms with different text. Not the terms of cards with the
+    // same definition: those would be right too.
     final wrong =
         _pool
-            .where((c) => c.id != card.id && c.term.trim() != card.term.trim())
+            .where(
+              (c) =>
+                  c.id != card.id &&
+                  c.term.trim() != card.term.trim() &&
+                  c.definition.trim() != card.definition.trim(),
+            )
             .map((c) => c.term.trim())
             .toSet()
             .toList()

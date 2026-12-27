@@ -129,7 +129,13 @@ QuickQuiz? _quizFrom(
   for (final c in ordered.take(3)) {
     final wrong =
         ordered
-            .where((o) => o.id != c.id && o.definition != c.definition)
+            .where(
+              (o) =>
+                  o.id != c.id &&
+                  o.definition != c.definition &&
+                  // Another meaning of the same term is right too.
+                  o.term.trim() != c.term.trim(),
+            )
             .map((o) => o.definition)
             .toSet()
             .toList()

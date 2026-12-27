@@ -211,12 +211,30 @@ class OfflineQueue {
     if (code == null) return false; // no internet, timeout, dropped
     // Log in again, update the app, too many calls, maintenance: later.
     if (const [401, 408, 426, 429, 503].contains(code)) return false;
-    if (code >= 400 && code < 500) return true;
+    // Our server always answers in JSON. Without it this is a page of
+    // something in between: a Wi-Fi login page (same as no internet) or a
+    // blocked request (tried again, but not forever).
+    final ours = (e as ApiException).body != null;
+    if (!ours && code < 400) return false;
+    if (ours && code >= 400 && code < 500) return true;
 
     final errors = (int.tryParse('${item['errors'] ?? 0}') ?? 0) + 1;
     item['errors'] = errors;
     _write();
     return errors >= maxServerErrors;
+  }
+
+  /// Cards answered on this phone that the server doesn't know about yet:
+  /// {cardId: knewIt}, latest answer wins.
+  static Map<int, bool> waitingAnswers() {
+    final me = SharedPrefsManager.getString(SharedPrefsKeys.userId);
+    return {
+      for (final item in _list)
+        if (item['type'] == progress && '${item['user'] ?? ''}' == me)
+          for (final r in ((item['body'] as Map)['results'] as List? ?? []))
+            if (r is Map && int.tryParse('${r['id']}') != null)
+              int.parse('${r['id']}'): r['known'] == true,
+    };
   }
 
   /// A round is one "progress" and one "session" (a review: one session

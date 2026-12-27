@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
+import '../../models/pair_tile.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
@@ -16,15 +17,6 @@ const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
 const _green = Color(0xFF18AE79);
 const _red = Color(0xFFFF4D67);
-
-/// One tile: a term or a definition of a card.
-class _Tile {
-  final int cardId;
-  final String text;
-  final bool isTerm;
-
-  const _Tile(this.cardId, this.text, this.isTerm);
-}
 
 class MemoryScreen extends StatefulWidget {
   final String title;
@@ -48,7 +40,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
   static const _pairs = 6;
 
   final _rng = Random();
-  late List<_Tile> _tiles;
+  late List<PairTile> _tiles;
 
   final Set<int> _open = {}; // tile indexes face up right now
   final Set<int> _matched = {}; // card ids already matched
@@ -97,8 +89,8 @@ class _MemoryScreenState extends State<MemoryScreen> {
 
     _tiles = [
       for (final c in cards.take(_pairs)) ...[
-        _Tile(c.id, c.term, true),
-        _Tile(c.id, c.definition, false),
+        PairTile(c.id, c.term, true),
+        PairTile(c.id, c.definition, false),
       ],
     ]..shuffle(_rng);
 
@@ -131,7 +123,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     final [a, b] = _open.toList();
     final ta = _tiles[a], tb = _tiles[b];
 
-    if (ta.cardId == tb.cardId && ta.isTerm != tb.isTerm) {
+    if (PairTile.isPair(_tiles, a, b)) {
       HapticFeedback.lightImpact();
       setState(() {
         _matched.add(ta.cardId);

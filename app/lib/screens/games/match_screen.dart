@@ -11,6 +11,7 @@ import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
 import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
+import '../../models/pair_tile.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../providers/user_provider.dart';
@@ -58,14 +59,6 @@ class MatchScreen extends StatefulWidget {
   State<MatchScreen> createState() => _MatchScreenState();
 }
 
-class _Tile {
-  final int cardId;
-  final String text;
-  final bool isTerm;
-
-  const _Tile(this.cardId, this.text, this.isTerm);
-}
-
 /// One leaderboard row.
 class _Score {
   final int rank;
@@ -92,9 +85,9 @@ class _MatchScreenState extends State<MatchScreen> {
   static const _tag = 'MatchScreen';
   static const _pairs = 6;
 
-  List<_Tile> _tiles = [];
+  List<PairTile> _tiles = [];
   final Set<int> _cleared = {};
-  Set<int> _flash = {}; // just matched: green for a moment
+  final Set<int> _flash = {}; // just matched: green for a moment
   int? _selected;
   Set<int> _wrong = {};
   int _wrongTick = 0; // bumps to re-trigger the shake
@@ -187,12 +180,12 @@ class _MatchScreenState extends State<MatchScreen> {
     final pick = ([...widget.cards]..shuffle()).take(_pairs);
     _tiles = [
       for (final c in pick) ...[
-        _Tile(c.id, c.term, true),
-        _Tile(c.id, c.definition, false),
+        PairTile(c.id, c.term, true),
+        PairTile(c.id, c.definition, false),
       ],
     ]..shuffle();
     _cleared.clear();
-    _flash = {};
+    _flash.clear();
     _selected = null;
     _wrong = {};
     _newBest = false;
@@ -225,17 +218,18 @@ class _MatchScreenState extends State<MatchScreen> {
       return;
     }
     final a = _tiles[sel], b = _tiles[k];
-    if (a.cardId == b.cardId && a.isTerm != b.isTerm) {
+    if (PairTile.isPair(_tiles, sel, k)) {
       HapticFeedback.lightImpact();
       setState(() {
-        _flash = {sel, k};
+        _flash.addAll([sel, k]);
         _selected = null;
       });
       Future.delayed(const Duration(milliseconds: 280), () {
         if (!mounted) return;
         setState(() {
+          // Only this pair: the next one may already be glowing.
           _cleared.addAll([sel, k]);
-          _flash = {};
+          _flash.removeAll([sel, k]);
         });
         _results[a.cardId] = !_missed.contains(a.cardId);
         if (_finished) _finish();
@@ -971,7 +965,7 @@ class _ScoreRow extends StatelessWidget {
 
 /// One Match tile with enhanced UI badges and feedback animations.
 class _MatchTile extends StatelessWidget {
-  final _Tile tile;
+  final PairTile tile;
   final bool cleared, matched, selected, wrong;
   final int shakeKey;
   final VoidCallback onTap;

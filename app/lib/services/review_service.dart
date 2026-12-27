@@ -2,6 +2,7 @@ import '../Utils/app_logger.dart';
 import '../models/study_set.dart';
 import 'api_service.dart';
 import 'card_progress_service.dart';
+import 'offline_queue.dart';
 import 'study_log_service.dart';
 
 /// A card that is due for review, and the set it comes from.
@@ -56,6 +57,18 @@ class ReviewData {
     this.cards = const [],
   });
 
+  /// Without the cards you already knew in a round that isn't sent yet, so
+  /// a review without internet doesn't ask them again.
+  ReviewData without(Map<int, bool> waiting) {
+    final left = [for (final c in cards) if (waiting[c.card.id] != true) c];
+    if (left.length == cards.length) return this;
+    return ReviewData(
+      dueCount: dueCount - (cards.length - left.length),
+      nextDueAt: nextDueAt,
+      cards: left,
+    );
+  }
+
   factory ReviewData.fromJson(Object? raw) {
     final data = raw is Map ? raw : const {};
     final list = data['cards'];
@@ -83,7 +96,7 @@ class ReviewService {
       requireAuth: true,
       forceRefresh: true,
     );
-    final data = ReviewData.fromJson(res);
+    final data = ReviewData.fromJson(res).without(OfflineQueue.waitingAnswers());
     AppLogger.i('${data.dueCount} cards due, ${data.cards.length} loaded', _tag);
     return data;
   }
