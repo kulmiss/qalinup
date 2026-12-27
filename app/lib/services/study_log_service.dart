@@ -1,0 +1,51 @@
+import '../Utils/app_logger.dart';
+import 'api_service.dart';
+import 'app_review_service.dart';
+
+/// Records a finished study session (powers study, streak and
+/// time-of-day achievements). Fire-and-forget: never blocks the UI.
+class StudyLogService {
+  static const _tag = 'StudyLog';
+
+  static Future<void> log({
+    required int setId,
+    required int cardsStudied,
+    required Duration duration,
+
+    /// Which game: flashcards, test, match, true_false, memory,
+    /// speed_round. Shows a ✓ on that mode on the set page.
+    String? mode,
+  }) async {
+    if (cardsStudied <= 0) return;
+
+    // The phone's local date/hour, so streaks and "Night Owl" follow the
+    // student's own day, not the server's timezone.
+    final now = DateTime.now();
+    final localDate =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    try {
+      await ApiService().post(
+        'study-sessions',
+        {
+          'study_set_id': setId,
+          'cards_count': cardsStudied,
+          'duration_seconds': duration.inSeconds,
+          'local_date': localDate,
+          'local_hour': now.hour,
+          'mode': ?mode,
+        },
+        requireAuth: true,
+      );
+      AppLogger.i(
+        'Study session logged: set $setId (${mode ?? "?"}), $cardsStudied cards, '
+            '${duration.inSeconds}s',
+        _tag,
+      );
+      // A good moment to ask for a Play review (it decides if/when).
+      AppReviewService.onStudySessionDone();
+    } catch (e) {
+      AppLogger.w('Study session log failed: $e', _tag);
+    }
+  }
+}

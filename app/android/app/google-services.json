@@ -1,0 +1,70 @@
+{
+  "project_info": {
+    "project_number": "1013560111866",
+    "project_id": "ilays-d371b",
+    "storage_bucket": "ilays-d371b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1013560111866:android:67c25dc163faf1bf870f43",
+        "android_client_info": {
+          "package_name": "com.kulmis.ilays"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1013560111866-fmuk3b6467kushiueakunkeask77pe63.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kulmis.ilays",
+            "certificate_hash": "6ecc8e37d3c2f878160cc5c05f427c1476b1bc3a"
+          }
+        },
+        {
+          "client_id": "1013560111866-o7bmviq7aun3mj9aq220o91l8v9arf6i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kulmis.ilays",
+            "certificate_hash": "b35b6745154b3d348955a3cdfd746995f49ea12a"
+          }
+        },
+        {
+          "client_id": "1013560111866-t89redu7errebe8nt5kms3qq86ld0sg7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kulmis.ilays",
+            "certificate_hash": "fa4f09382707258c62b7c604dee94ebc62c2639c"
+          }
+        },
+        {
+          "client_id": "1013560111866-s9ee5dptvb12a94pmf5er6tgaacn6qam.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3nvo8QSohHxsBMAouEY7x4I5swmhgk3I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1013560111866-s9ee5dptvb12a94pmf5er6tgaacn6qam.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1013560111866-qv8qqeo7gaftsssfq20gjp56lcg46rdt.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.kulmis.ilays"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
