@@ -1,5 +1,6 @@
 import '../Utils/app_logger.dart';
 import 'api_service.dart';
+import 'study_events.dart';
 
 /// Per-card study status for the current user:
 /// "mastered", "learning", or missing = not studied.
@@ -19,6 +20,7 @@ class CardProgressService {
         ],
       }, requireAuth: true);
       AppLogger.i('Saved progress for ${results.length} cards', _tag);
+      StudyEvents.notifySaved();
     } catch (e) {
       AppLogger.w('Saving card progress failed: $e', _tag);
     }

@@ -1,0 +1,120 @@
+import '../Utils/app_logger.dart';
+import '../models/study_set.dart';
+import 'api_service.dart';
+import 'card_progress_service.dart';
+import 'study_log_service.dart';
+
+/// A card that is due for review, and the set it comes from.
+class ReviewCard {
+  final Flashcard card;
+  final int setId;
+  final String setTitle;
+
+  const ReviewCard({
+    required this.card,
+    required this.setId,
+    this.setTitle = '',
+  });
+
+  /// Null when the item is broken (no id, no set, no text).
+  static ReviewCard? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = int.tryParse('${raw['id']}');
+    final setId = int.tryParse('${raw['study_set_id']}');
+    final term = '${raw['term'] ?? ''}'.trim();
+    final definition = '${raw['definition'] ?? ''}'.trim();
+    if (id == null || setId == null || term.isEmpty || definition.isEmpty) {
+      return null;
+    }
+    final image = raw['image_path'];
+    return ReviewCard(
+      card: Flashcard(
+        id: id,
+        term: term,
+        definition: definition,
+        position: int.tryParse('${raw['position']}') ?? 0,
+        imagePath: image is String ? image : null,
+      ),
+      setId: setId,
+      setTitle: '${raw['set_title'] ?? ''}',
+    );
+  }
+}
+
+/// What GET /review answers.
+class ReviewData {
+  /// All cards that are due (can be more than [cards]).
+  final int dueCount;
+
+  /// When the next card comes back. Only sent when nothing is due.
+  final DateTime? nextDueAt;
+  final List<ReviewCard> cards;
+
+  const ReviewData({
+    this.dueCount = 0,
+    this.nextDueAt,
+    this.cards = const [],
+  });
+
+  factory ReviewData.fromJson(Object? raw) {
+    final data = raw is Map ? raw : const {};
+    final list = data['cards'];
+    final cards = (list is List ? list : const [])
+        .map(ReviewCard.fromJson)
+        .whereType<ReviewCard>()
+        .toList();
+    return ReviewData(
+      dueCount: int.tryParse('${data['due_count']}') ?? cards.length,
+      nextDueAt: DateTime.tryParse('${data['next_due_at'] ?? ''}')?.toLocal(),
+      cards: cards,
+    );
+  }
+}
+
+/// Smart review: cards from all your sets, right before you'd forget them.
+class ReviewService {
+  ReviewService._();
+
+  static const _tag = 'Review';
+
+  static Future<ReviewData> fetch() async {
+    final res = await ApiService().get(
+      'review',
+      requireAuth: true,
+      forceRefresh: true,
+    );
+    final data = ReviewData.fromJson(res);
+    AppLogger.i('${data.dueCount} cards due, ${data.cards.length} loaded', _tag);
+    return data;
+  }
+
+  /// Saves a round: the answers, plus one study session per set (that
+  /// set's cards, and its share of the time).
+  static Future<void> saveRound(
+    Map<int, bool> results,
+    List<ReviewCard> cards,
+    Duration duration,
+  ) async {
+    if (results.isEmpty) return;
+    await CardProgressService.save(results);
+
+    final perSet = <int, int>{};
+    for (final c in cards) {
+      if (results.containsKey(c.card.id)) {
+        perSet[c.setId] = (perSet[c.setId] ?? 0) + 1;
+      }
+    }
+    final total = perSet.values.fold(0, (a, b) => a + b);
+    var first = true;
+    for (final e in perSet.entries) {
+      await StudyLogService.log(
+        setId: e.key,
+        cardsStudied: e.value,
+        duration: duration * (e.value / total),
+        // One round = one good moment, however many sets were in it.
+        countsForReview: first,
+      );
+      first = false;
+    }
+  }
+}

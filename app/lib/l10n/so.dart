@@ -989,4 +989,20 @@ const Map<String, String> soStrings = {
   'Payment details': 'Faahfaahinta lacag-bixinta',
   'Copy reference': 'Koobiyee tixraaca',
   'Thank you for learning with us!': 'Waad ku mahadsan tahay inaad nala barato!',
+
+  // Smart review
+  'Review': 'Dib u eegis',
+  'Review · 1 card': 'Dib u eegis · 1 kaar',
+  'Review · {0} cards': 'Dib u eegis · {0} kaar',
+  '1 card to review': '1 kaar oo dib loo eego',
+  '{0} cards to review': '{0} kaar oo dib loo eego',
+  'Before you forget them': 'Ka hor intaadan ilaawin',
+  'All caught up!': 'Waad dhammaysay dhammaan!',
+  'Couldn\'t load your cards': 'Kaararkaaga lama soo rari karin',
+  'Study some flashcards and they will come back here right before you forget them.': 'Wax ka baro kaararka, waxayna halkan kugu soo noqon doonaan ka hor intaadan ilaawin.',
+  'Your next cards come back in less than an hour.': 'Kaararkaaga xiga waxay soo noqonayaan saacad ka yar gudaheed.',
+  'Your next cards come back in 1 hour.': 'Kaararkaaga xiga waxay soo noqonayaan 1 saac kaddib.',
+  'Your next cards come back in {0} hours.': 'Kaararkaaga xiga waxay soo noqonayaan {0} saacadood kaddib.',
+  'Your next cards come back in 1 day.': 'Kaararkaaga xiga waxay soo noqonayaan 1 maalin kaddib.',
+  'Your next cards come back in {0} days.': 'Kaararkaaga xiga waxay soo noqonayaan {0} maalmood kaddib.',
 };

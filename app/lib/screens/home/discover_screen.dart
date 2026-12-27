@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import '../../services/ad_service.dart';
 import '../../services/api_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/config_service.dart';
+import '../../services/study_events.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/home_feed_set_card.dart';
@@ -27,6 +29,7 @@ import '../../widgets/home_quick_match_card.dart';
 import '../../widgets/home_quick_quiz_card.dart';
 import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
+import '../../widgets/today_card.dart';
 import '../../widgets/topic_picker.dart';
 
 /// A creator shown in the "Top creators" row.
@@ -152,7 +155,7 @@ class DiscoverScreen extends StatefulWidget {
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, RouteAware {
   static const _tag = 'DiscoverScreen';
 
   /// Feed pages load as you scroll, up to this many items.
@@ -204,6 +207,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// Days in a row you've studied (0 = none / broken).
   int _streak = 0;
 
+  /// Cards due for a review now (smart review).
+  int _reviewDue = 0;
+
+  /// Study results were saved since home was last loaded.
+  bool _studied = false;
+  Timer? _studiedTimer;
+
   /// Sponsored cards (from GET /home).
   List<SponsoredAd> _ads = [];
 
@@ -240,7 +250,36 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    StudyEvents.saved.addListener(_onStudySaved);
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) AppRoutes.routeObserver.subscribe(this, route);
+  }
+
+  /// Back on home from another screen.
+  @override
+  void didPopNext() {
+    if (_studied) _refreshSoon();
+  }
+
+  void _onStudySaved() {
+    _studied = true;
+    _refreshSoon();
+  }
+
+  /// One refresh after the last save (a round saves several things).
+  /// Behind another screen it waits until you're back on home.
+  void _refreshSoon() {
+    _studiedTimer?.cancel();
+    _studiedTimer = Timer(const Duration(milliseconds: 600), () {
+      if (!mounted || !_studied) return;
+      if (ModalRoute.of(context)?.isCurrent ?? true) _refreshProgress();
+    });
   }
 
   void _onScroll() {
@@ -252,6 +291,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   @override
   void dispose() {
+    AppRoutes.routeObserver.unsubscribe(this);
+    StudyEvents.saved.removeListener(_onStudySaved);
+    _studiedTimer?.cancel();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _showTop.dispose();
@@ -453,6 +495,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             r,
           ).take(_maxRowItems).toList();
     final streak = int.tryParse('${data['streak'] ?? 0}') ?? 0;
+    // Missing from older servers: no review card.
+    final review = data['review'];
+    final reviewDue = review is Map
+        ? int.tryParse('${review['due']}') ?? 0
+        : 0;
     final creators =
         raw('creators')
             .map(
@@ -494,6 +541,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _topTopic = topTopic;
       _topTopicSets = topSets;
       _streak = streak;
+      _reviewDue = reviewDue;
       _rebuildBlocks();
     });
 
@@ -692,6 +740,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   /// You may have studied: refresh progress-based sections.
   void _refreshProgress() {
+    _studied = false;
     _fetchHome(fresh: true).catchError((Object e) {
       AppLogger.w('Home refresh after study failed: $e', _tag);
     });
@@ -953,6 +1002,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ],
           ),
+        ),
+        TodayCard(
+          reviewDue: ConfigService.setsEnabled ? _reviewDue : 0,
+          // Home refreshes by itself once the answers are saved.
+          onReview: () => AppRoutes.openReview(context),
         ),
         // Your favourite topics: one tap to everything in them.
         if (_myTopics.isNotEmpty)

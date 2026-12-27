@@ -33,6 +33,7 @@ import '../screens/social/user_profile_screen.dart';
 import '../screens/study/collection_screen.dart';
 import '../screens/study/create_set_screen.dart';
 import '../screens/study/flashcards_study_screen.dart';
+import '../screens/study/review_screen.dart';
 import '../screens/study/set_cards_screen.dart';
 import '../screens/study/study_set_detail_screen.dart';
 import '../widgets/achievements_section.dart';
@@ -83,6 +84,7 @@ class AppRoutes {
 
   // Study (open full screen, like a dialog)
   static const String flashcardsStudy = '/study/flashcards';
+  static const String review = '/study/review';
   static const String setCards = '/study/cards';
   static const String test = '/games/test';
   static const String testOptions = '/games/test_options';
@@ -239,6 +241,9 @@ class AppRoutes {
           ),
           fullscreen: true,
         );
+
+      case review:
+        return _page(settings, const ReviewScreen(), fullscreen: true);
 
       case test:
         final a =
@@ -578,6 +583,10 @@ class AppRoutes {
     flashcardsStudy,
     arguments: (setId: setId, title: title, cards: cards, onResults: onResults),
   );
+
+  /// Smart review: the cards that are due, from all your sets.
+  static Future<T?> openReview<T>(BuildContext context) =>
+      _push<T>(context, review);
 
   static Future<T?> openTest<T>(
     BuildContext context, {

@@ -11,6 +11,7 @@ use App\Models\StudySet;
 use App\Models\Topic;
 use App\Models\User;
 use App\Services\InterestService;
+use App\Services\ReviewScheduler;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -205,6 +206,7 @@ class FeedController extends Controller
                         'topics'          => [],
                         'top_topic'       => null,
                         'streak'          => 0,
+                        'review'          => ['due' => 0],
                         'sponsored'       => rescue(fn() => SponsoredAd::forHome(), collect(), false),
                     ],
                 ]);
@@ -355,6 +357,8 @@ class FeedController extends Controller
                     'topics'          => $topTopics,
                     'top_topic'       => $topTopic,
                     'streak'          => $this->currentStreak($me),
+                    // Cards to review today (see GET /review).
+                    'review'          => ['due' => ReviewScheduler::dueCount($me)],
                     'sponsored'       => $sponsored,
                 ],
             ]);

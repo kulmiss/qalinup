@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SponsoredAdController;
 use App\Http\Controllers\Api\SupportReportController;
@@ -138,6 +139,9 @@ Route::prefix('v1')->group(function () {
         // Achievements & study
         Route::get('/achievements', [AchievementController::class, 'index']);
         Route::post('/study-sessions', [StudySessionController::class, 'store']);
+
+        // Smart review: cards that are due, from all your sets
+        Route::get('/review', [ReviewController::class, 'index']);
 
         // Flashcards
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);

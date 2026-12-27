@@ -27,12 +27,21 @@ class FlashcardsStudyScreen extends StatefulWidget {
   /// Called when the screen closes with {cardId: knewIt} (last answer wins).
   final void Function(Map<int, bool> results, bool finished) onResults;
 
+  /// False when the caller logs the study session itself (a review round
+  /// mixes cards from several sets).
+  final bool logSession;
+
+  /// Text of the button that closes the summary. Null = "Back to set".
+  final String? closeLabel;
+
   const FlashcardsStudyScreen({
     super.key,
     required this.setId,
     required this.title,
     required this.cards,
     required this.onResults,
+    this.logSession = true,
+    this.closeLabel,
   });
 
   @override
@@ -61,7 +70,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
 
     // Counts once a few cards were answered (or all of a small set).
     final minCards = widget.cards.length < 3 ? widget.cards.length : 3;
-    if (_answered >= minCards) {
+    if (widget.logSession && _answered >= minCards) {
       StudyLogService.log(
         setId: widget.setId,
         cardsStudied: _answered,
@@ -386,7 +395,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
           const SizedBox(height: 6),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(tr('Back to set')),
+            child: Text(widget.closeLabel ?? tr('Back to set')),
           ),
         ],
       ),

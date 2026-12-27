@@ -1,6 +1,7 @@
 import '../Utils/app_logger.dart';
 import 'api_service.dart';
 import 'app_review_service.dart';
+import 'study_events.dart';
 
 /// Records a finished study session (powers study, streak and
 /// time-of-day achievements). Fire-and-forget: never blocks the UI.
@@ -15,6 +16,10 @@ class StudyLogService {
     /// Which game: flashcards, test, match, true_false, memory,
     /// speed_round. Shows a ✓ on that mode on the set page.
     String? mode,
+
+    /// False for extra sessions of the same round, so one round counts
+    /// once towards the "rate the app" popup.
+    bool countsForReview = true,
   }) async {
     if (cardsStudied <= 0) return;
 
@@ -42,8 +47,9 @@ class StudyLogService {
             '${duration.inSeconds}s',
         _tag,
       );
+      StudyEvents.notifySaved();
       // A good moment to ask for a Play review (it decides if/when).
-      AppReviewService.onStudySessionDone();
+      if (countsForReview) AppReviewService.onStudySessionDone();
     } catch (e) {
       AppLogger.w('Study session log failed: $e', _tag);
     }

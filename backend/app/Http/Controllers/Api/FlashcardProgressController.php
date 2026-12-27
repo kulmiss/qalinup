@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Flashcard;
 use App\Models\FlashcardProgress;
 use App\Models\StudySet;
+use App\Services\ReviewScheduler;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -17,8 +19,12 @@ class FlashcardProgressController extends Controller
 
     /**
      * Save a flashcards round.
-     * POST /api/v1/flashcards/progress  {results: [{id, known}]}
+     * POST /api/v1/flashcards/progress  {results: [{id, known}], answered_at?}
      * known=true → mastered, false → learning (latest answer wins).
+     * Also plans when each card comes back (see ReviewScheduler).
+     *
+     * answered_at: when the round was really played, for rounds saved
+     * offline and sent later. Missing (older apps, online rounds) = now.
      */
     public function store(Request $request)
     {
@@ -26,6 +32,7 @@ class FlashcardProgressController extends Controller
             'results'         => 'required|array|min:1|max:1000',
             'results.*.id'    => 'required|integer',
             'results.*.known' => 'required|boolean',
+            'answered_at'     => 'nullable|string|max:40|date',
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => false, 'message' => 'Invalid progress'], 422);
@@ -34,6 +41,8 @@ class FlashcardProgressController extends Controller
         try {
             $me      = $request->user()->id;
             $answers = collect($request->results)->keyBy('id'); // last one per card wins
+            $sentAt  = $this->answeredAt($request->input('answered_at'));
+            $at      = $sentAt ?? now()->startOfSecond();
 
             // Only cards in sets you can see.
             $visibleSets = StudySet::openableBy($me)->select('id');
@@ -41,7 +50,7 @@ class FlashcardProgressController extends Controller
                 ->whereIn('study_set_id', $visibleSets)
                 ->pluck('id');
 
-            DB::transaction(function () use ($cardIds, $answers, $me) {
+            DB::transaction(function () use ($cardIds, $answers, $me, $sentAt, $at) {
                 foreach ($cardIds as $cardId) {
                     $known = (bool) $answers[$cardId]['known'];
 
@@ -49,6 +58,17 @@ class FlashcardProgressController extends Controller
                         'user_id'      => $me,
                         'flashcard_id' => $cardId,
                     ]);
+
+                    // Sent later, but this card was answered again since (or
+                    // this is the same round sent twice): newest answer wins.
+                    if ($sentAt && $row->last_reviewed_at?->gte($sentAt)) {
+                        continue;
+                    }
+
+                    ReviewScheduler::apply($row, $known, $at);
+                    if ($sentAt) {
+                        $row->updated_at = $sentAt; // "last studied" = the real time
+                    }
                     $row->status       = $known ? 'mastered' : 'learning';
                     $row->times_known  = ($row->times_known ?? 0) + ($known ? 1 : 0);
                     $row->times_missed = ($row->times_missed ?? 0) + ($known ? 0 : 1);
@@ -64,6 +84,20 @@ class FlashcardProgressController extends Controller
         } catch (\Throwable $e) {
             return $this->fail($request, 'CARD_PROGRESS', $e, [], 'Failed to save progress');
         }
+    }
+
+    /** answered_at in server time: never in the future, at most 7 days ago. */
+    private function answeredAt(?string $raw): ?Carbon
+    {
+        if (blank($raw)) {
+            return null;
+        }
+
+        return Carbon::parse($raw)
+            ->setTimezone(config('app.timezone'))
+            ->max(now()->subDays(7))
+            ->min(now())
+            ->startOfSecond();
     }
 
     /**

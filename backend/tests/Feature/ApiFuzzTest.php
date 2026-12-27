@@ -41,6 +41,7 @@ class ApiFuzzTest extends TestCase
         'before', 'per_page', 'page', 'sort', 'unread', 'image', 'fcm_token', 'search', 'topic',
         'duration_seconds', 'cards_studied', 'studied_on', 'app_version', 'build_number', 'locale',
         'timezone', 'utc_offset', 'sdk_int', 'is_physical', 'event', 'payment', 'interests', 'lang',
+        'answered_at',
     ];
 
     private array $failures = [];
@@ -238,7 +239,7 @@ class ApiFuzzTest extends TestCase
             'search' => 'bio', 'topic' => 'biology', 'duration_seconds' => 60, 'cards_studied' => 5,
             'studied_on' => now()->toDateString(), 'app_version' => '3.67.0', 'build_number' => '367',
             'locale' => 'en', 'timezone' => 'Africa/Mogadishu', 'utc_offset' => 180, 'sdk_int' => 33,
-            'is_physical' => true, 'lang' => 'so',
+            'is_physical' => true, 'lang' => 'so', 'answered_at' => now()->subHour()->toIso8601String(),
         ];
     }
 
