@@ -13,6 +13,7 @@ use App\Services\WaafiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
@@ -21,6 +22,9 @@ class SubscriptionController extends Controller
 {
     /** A pending payment younger than this blocks a new charge (no double pay). */
     private const PENDING_WINDOW_MINUTES = 3;
+
+    /** Most payment requests one phone number can get in an hour. */
+    private const REQUESTS_PER_HOUR = 10;
 
     /** GET /subscription/payments/latest looks this far back. */
     private const LATEST_WINDOW_MINUTES = 5;
@@ -189,6 +193,19 @@ class SubscriptionController extends Controller
                     'data' => ['reference' => $open->reference_id, 'pending' => true, 'resumed' => true],
                 ]);
             }
+
+            // Each request makes that phone ask for a PIN, and the number can
+            // be anybody's: counted per number, whichever account sends it.
+            $limit = "payment-requests:{$phone}";
+            if (RateLimiter::tooManyAttempts($limit, self::REQUESTS_PER_HOUR)) {
+                Log::warning('[SUBSCRIPTION] Too many requests for one number', ['user_id' => $user->id, 'phone' => '***' . substr($phone, -3)]);
+
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Too many payment requests for this number. Please try again in an hour.',
+                ]);
+            }
+            RateLimiter::hit($limit, 3600);
 
             // The number is NOT linked to the account here. It is linked
             // only when a payment from it succeeds (PaymentService::markPaid),

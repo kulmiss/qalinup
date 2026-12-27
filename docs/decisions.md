@@ -7,6 +7,7 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **No free trial.** The server always sends `trial_available: false`. The app button says "Upgrade to Plus".
 - **The phone number is locked only after a successful payment.** Typing a number doesn't link it. `PaymentService::markPaid` links it, unless another account owns it. `POST /user/phone` refuses (old apps only).
 - **Plus confirmed later is still delivered.** If the app stops waiting, the Waafi webhook can still turn Plus on, and the app switches to Plus when the "Plus is on" push arrives (Dec 2026).
+- **One phone number gets at most 10 payment requests an hour,** whichever account sends them (Dec 2026).
 
 ## Accounts and security (Nov 2026)
 
