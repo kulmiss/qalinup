@@ -630,6 +630,8 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: PostCard(
+                // The like belongs to this post, not to this place in the list.
+                key: ValueKey(p.id),
                 post: p,
                 onAuthorTap: () => _openProfile(p.user, p.userId),
               ),

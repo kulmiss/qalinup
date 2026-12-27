@@ -35,6 +35,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _oldestFirst = false;
   bool _unreadOnly = false;
 
+  /// Ignores answers that arrive after a new load (filter changed, refresh).
+  int _requestId = 0;
+
   bool get _filtered => _oldestFirst || _unreadOnly;
 
   @override
@@ -79,8 +82,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load() async {
+    final id = ++_requestId;
     setState(() {
       _loading = true;
+      _loadingMore = false;
       _error = null;
     });
     try {
@@ -89,7 +94,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         oldestFirst: _oldestFirst,
         unreadOnly: _unreadOnly,
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       AppLogger.i('Notifications: ${r.items.length}', _tag);
       setState(() {
         _items = _view(r.items);
@@ -98,14 +103,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
     } catch (e) {
       AppLogger.e('Notifications load failed: $e', tag: _tag);
-      if (mounted) setState(() => _error = AppErrors.friendly(e));
+      if (mounted && id == _requestId) {
+        setState(() => _error = AppErrors.friendly(e));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && id == _requestId) setState(() => _loading = false);
     }
   }
 
   Future<void> _loadMore() async {
     if (_loadingMore || _loading || !_more) return;
+    final id = _requestId;
     setState(() => _loadingMore = true);
     try {
       final r = await NotificationService.page(
@@ -113,16 +121,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         oldestFirst: _oldestFirst,
         unreadOnly: _unreadOnly,
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
+      // A new notification moves the pages: the last ones come again.
+      final seen = {for (final n in _items) n.id};
       setState(() {
-        _items = _view([..._items, ...r.items]);
+        _items = _view([
+          ..._items,
+          ...r.items.where((n) => !seen.contains(n.id)),
+        ]);
         _page++;
         _more = r.more;
       });
     } catch (e) {
       AppLogger.w('Notifications load-more failed: $e', _tag);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
   }
 
@@ -215,6 +228,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _oldestFirst = picked.oldest;
       _unreadOnly = picked.unread;
+      _items = []; // if it can't load, don't show the old filter's list
+      _more = false;
     });
     _load();
   }

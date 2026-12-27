@@ -142,8 +142,6 @@ class _PostCardState extends State<PostCard> {
     final wasCount = _likes;
     final nowLiked = !wasLiked;
     HapticFeedback.lightImpact();
-
-    HapticFeedback.lightImpact();
     setState(() {
       _busy = true;
       _liked = nowLiked;
@@ -192,7 +190,9 @@ class _PostCardState extends State<PostCard> {
   Future<void> _share(BuildContext buttonContext) async {
     final name = post.user?.name ?? tr('Someone');
     final body = (post.body ?? '').trim();
-    final excerpt = body.length > 120 ? '${body.substring(0, 120)}…' : body;
+    // By characters: an emoji is never cut in half.
+    final letters = body.characters;
+    final excerpt = letters.length > 120 ? '${letters.take(120)}…' : body;
 
     final text = [
       if (excerpt.isNotEmpty) '"$excerpt"',
