@@ -10,10 +10,12 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../dialogs/daily_goal_sheet.dart';
 import '../../l10n/l10n.dart';
 import '../../models/feed_item.dart';
 import '../../models/sponsored_ad.dart';
 import '../../models/study_set.dart';
+import '../../models/today_info.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/ad_service.dart';
@@ -210,6 +212,15 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   /// Cards due for a review now (smart review).
   int _reviewDue = 0;
 
+  /// Cards studied today and streak freezes (null from older servers).
+  TodayInfo? _today;
+
+  /// Daily goal in cards (null = none), read in build.
+  int? _goal;
+
+  /// Back in the app on a new day: yesterday's numbers are over.
+  late final AppLifecycleListener _lifecycle;
+
   /// Study results were saved since home was last loaded.
   bool _studied = false;
   Timer? _studiedTimer;
@@ -251,6 +262,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     super.initState();
     _scroll.addListener(_onScroll);
     StudyEvents.saved.addListener(_onStudySaved);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        final today = _today;
+        if (today != null && today.date != localDay(DateTime.now())) {
+          _refreshProgress();
+        }
+      },
+    );
     _load();
   }
 
@@ -294,6 +313,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     AppRoutes.routeObserver.unsubscribe(this);
     StudyEvents.saved.removeListener(_onStudySaved);
     _studiedTimer?.cancel();
+    _lifecycle.dispose();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _showTop.dispose();
@@ -429,8 +449,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   Future<void> _fetchHome({required bool fresh, bool games = false}) async {
     final gen = _gen;
+    final day = localDay(DateTime.now());
     final res = await ApiService().get(
-      'home',
+      'home?today=$day',
+      cacheAs: 'home',
       requireAuth: true,
       forceRefresh: fresh,
     );
@@ -500,6 +522,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final reviewDue = review is Map
         ? int.tryParse('${review['due']}') ?? 0
         : 0;
+    final today = TodayInfo.fromJson(data['today']);
     final creators =
         raw('creators')
             .map(
@@ -542,8 +565,12 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       _topTopicSets = topSets;
       _streak = streak;
       _reviewDue = reviewDue;
+      _today = today?.on(day);
       _rebuildBlocks();
     });
+
+    // A saved answer from another day: get today's numbers.
+    if (!fresh && today != null && today.date != day) _refreshProgress();
 
     // New users have no started sets: build the games from popular ones.
     if (games && ConfigService.setsEnabled) {
@@ -803,6 +830,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         .trim()
         .split(' ')
         .first;
+    _goal = context.select<UserProvider, int?>((u) => u.dailyGoal);
 
     // Space under the floating top bar (in the feed it's in item 0).
     Widget withBar(Widget child) => Padding(
@@ -1003,11 +1031,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             ],
           ),
         ),
-        TodayCard(
-          reviewDue: ConfigService.setsEnabled ? _reviewDue : 0,
-          // Home refreshes by itself once the answers are saved.
-          onReview: () => AppRoutes.openReview(context),
-        ),
+        if (ConfigService.setsEnabled)
+          TodayCard(
+            reviewDue: _reviewDue,
+            // Home refreshes by itself once the answers are saved.
+            onReview: () => AppRoutes.openReview(context),
+            today: _today,
+            goal: _goal,
+            streak: _streak,
+            onPickGoal: () => DailyGoalSheet.show(context),
+          ),
         const UnsentStudyHint(),
         // Your favourite topics: one tap to everything in them.
         if (_myTopics.isNotEmpty)

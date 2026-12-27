@@ -93,9 +93,13 @@ class ApiService {
     bool forceRefresh = false,
     bool requireAuth = false,
     Duration? timeout,
+
+    /// Save the answer under this name instead of [endpoint]. For URLs that
+    /// change every day (home?today=…), so the last one still opens offline.
+    String? cacheAs,
   }) async {
     final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
-    final cacheKey = url.toString();
+    final cacheKey = "${Constants.baseUrl}/api/v1/${cacheAs ?? endpoint}";
 
     // 1. DEDUPLICATION: Return the existing future if a request is already in-flight
     if (_inflightRequests.containsKey(cacheKey)) {

@@ -92,7 +92,7 @@ class AchievementService
             'study_sessions'      => $mySessions()->count(),
             'cards_studied'       => (int) $mySessions()->sum('cards_count'),
             'study_days'          => $mySessions()->distinct()->count('local_date'),
-            'study_streak'        => $this->bestStreak($userId),
+            'study_streak'        => app(StreakService::class)->best($userId),
             'sets_studied'        => $mySessions()->whereNotNull('study_set_id')
                 ->distinct()->count('study_set_id'),
             'others_sets_studied' => $mySessions()->whereNotNull('study_set_id')
@@ -118,28 +118,6 @@ class AchievementService
 
             default => 0,
         };
-    }
-
-    /** Longest run of consecutive study days. */
-    private function bestStreak(int $userId): int
-    {
-        $days = StudySession::where('user_id', $userId)
-            ->distinct()
-            ->orderBy('local_date')
-            ->pluck('local_date')
-            ->map(fn($d) => Carbon::parse($d)->startOfDay());
-
-        $best = 0;
-        $run  = 0;
-        $prev = null;
-
-        foreach ($days as $day) {
-            $run  = ($prev && $prev->copy()->addDay()->equalTo($day)) ? $run + 1 : 1;
-            $best = max($best, $run);
-            $prev = $day;
-        }
-
-        return $best;
     }
 
     /**

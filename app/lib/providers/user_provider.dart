@@ -22,6 +22,9 @@ class UserProvider extends ChangeNotifier {
   /// False once the user has used their one name change.
   bool _canChangeName = true;
 
+  /// Cards a day they want to study, null = no goal.
+  int? _dailyGoal;
+
   // Subscription
   DateTime? _premiumUntil;
 
@@ -50,6 +53,8 @@ class UserProvider extends ChangeNotifier {
   String get status => _status;
 
   bool get canChangeName => _canChangeName;
+
+  int? get dailyGoal => _dailyGoal;
 
   DateTime? get premiumUntil => _premiumUntil;
 
@@ -91,6 +96,8 @@ class UserProvider extends ChangeNotifier {
     _premiumUntil = DateTime.tryParse(
       SharedPrefsManager.getString(SharedPrefsKeys.userPremiumUntil),
     );
+    final goal = SharedPrefsManager.getInt(SharedPrefsKeys.userDailyGoal);
+    _dailyGoal = goal > 0 ? goal : null;
     _onboardingDone = SharedPrefsManager.getBool(
       SharedPrefsKeys.onboardingDone,
     );
@@ -139,6 +146,8 @@ class UserProvider extends ChangeNotifier {
       SharedPrefsKeys.userNameLocked,
       _canChangeName ? 'false' : 'true',
     );
+
+    await _storeDailyGoal(int.tryParse(_clean(userData['daily_goal'])));
 
     // Onboarding: the server is the source of truth, so a reinstall or a
     // second phone never shows the walkthrough again.
@@ -196,6 +205,20 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// After picking a daily goal (null = no goal).
+  Future<void> setDailyGoal(int? cards) async {
+    await _storeDailyGoal(cards);
+    notifyListeners();
+  }
+
+  Future<void> _storeDailyGoal(int? cards) async {
+    _dailyGoal = (cards ?? 0) > 0 ? cards : null;
+    await SharedPrefsManager.saveInt(
+      SharedPrefsKeys.userDailyGoal,
+      _dailyGoal ?? 0,
+    );
+  }
+
   /// New profile picture (DiceBear avatar URL).
   Future<void> setPhoto(String photo) async {
     _photo = photo;
@@ -229,6 +252,7 @@ class UserProvider extends ChangeNotifier {
     _description = '';
     _status = '';
     _canChangeName = true;
+    _dailyGoal = null;
     _premiumUntil = null;
     _onboardingDone = false;
     _level = '';

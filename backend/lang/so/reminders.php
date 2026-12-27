@@ -28,6 +28,9 @@ return [
     'set_progress' => 'Waxaad baratay :mastered ka mid ah :total kaar. :left ayaa kaa hadhay 💪',
     'set_resume'   => 'Ka sii wad meeshii aad ka joogsatay. Dhowr kaar oo keliya 👆',
 
+    // Added after any message when today's goal isn't reached yet.
+    'goal_left' => '🎯 :count kaar ayaa kaaga haray yoolka maanta.',
+
     // Fun everyday nudges.
     'daily' => [
         ['icon' => '🧠', 'title' => 'Maskaxdaada ayaa ku soo wacday…', 'body' => 'Waxay rabtaa jimicsi 5 daqiiqo ah, :name. Ma rogaysaa dhowr kaar? 💪'],

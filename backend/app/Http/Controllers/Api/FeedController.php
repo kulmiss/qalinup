@@ -12,6 +12,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Services\InterestService;
 use App\Services\ReviewScheduler;
+use App\Services\StreakService;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -185,7 +186,10 @@ class FeedController extends Controller
      * their topics and favourite authors first, then what's popular and
      * fresh. No randomness here, so rows only change when the data does;
      * the app adds a light shuffle on pull-to-refresh.
-     * GET /api/v1/home
+     * GET /api/v1/home?today=YYYY-MM-DD
+     *
+     * today: the phone's date, for the streak and the daily goal. Missing
+     * (older apps) or more than a day off = the server's date.
      */
     public function home(Request $request)
     {
@@ -207,6 +211,7 @@ class FeedController extends Controller
                         'top_topic'       => null,
                         'streak'          => 0,
                         'review'          => ['due' => 0],
+                        'today'           => $this->today($request)['today'],
                         'sponsored'       => rescue(fn() => SponsoredAd::forHome(), collect(), false),
                     ],
                 ]);
@@ -332,6 +337,8 @@ class FeedController extends Controller
                 $sponsored = collect();
             }
 
+            $today = $this->today($request);
+
             $this->debug($request, 'HOME', 'Home sections served', [
                 'jump_back_in'    => $jumpBackIn->count(),
                 'others_studying' => $othersStudying->count(),
@@ -356,9 +363,10 @@ class FeedController extends Controller
                     // Same, as chips: id, name, slug.
                     'topics'          => $topTopics,
                     'top_topic'       => $topTopic,
-                    'streak'          => $this->currentStreak($me),
+                    'streak'          => $today['streak'],
                     // Cards to review today (see GET /review).
                     'review'          => ['due' => ReviewScheduler::dueCount($me)],
+                    'today'           => $today['today'],
                     'sponsored'       => $sponsored,
                 ],
             ]);
@@ -612,38 +620,31 @@ class FeedController extends Controller
         return 1 / (1 + $hours / 48);
     }
 
-    /**
-     * Days in a row you've studied, up to today or yesterday (your own
-     * dates, so it follows your timezone). 0 once a day is missed.
-     */
-    private function currentStreak(int $me): int
+    /** The streak, and the "today" block: daily goal, progress and freezes. */
+    private function today(Request $request): array
     {
-        $days = DB::table('study_sessions')
-            ->where('user_id', $me)
-            ->where('created_at', '>=', now()->subDays(400))
-            ->distinct()
-            ->orderByDesc('local_date')
-            ->pluck('local_date');
+        $me    = $request->user();
+        $today = now()->toDateString();
 
-        if ($days->isEmpty()) {
-            return 0;
+        $sent = $request->query('today');
+        if (is_string($sent) && Carbon::hasFormat($sent, 'Y-m-d')
+            && abs(Carbon::parse($sent)->diffInDays(now()->startOfDay(), false)) <= 1) {
+            $today = $sent;
         }
 
-        $expected = Carbon::parse($days->first())->startOfDay();
-        if ($expected->lt(now()->subDay()->startOfDay())) {
-            return 0; // last study day was before yesterday
-        }
+        $streaks = app(StreakService::class);
+        $summary = $streaks->summary($me->id, $today);
 
-        $streak = 0;
-        foreach ($days as $day) {
-            if (!Carbon::parse($day)->isSameDay($expected)) {
-                break;
-            }
-            $streak++;
-            $expected = $expected->copy()->subDay();
-        }
-
-        return $streak;
+        return [
+            'streak' => $summary['streak'],
+            'today'  => [
+                'date'                  => $today,
+                'goal'                  => $me->daily_goal,
+                'done'                  => $streaks->cardsOn($me->id, $today),
+                'freezes_left'          => $summary['freezes_left'],
+                'freeze_used_this_week' => $summary['freeze_used_this_week'],
+            ],
+        ];
     }
 
     /** posts_enabled config row; missing = on. */

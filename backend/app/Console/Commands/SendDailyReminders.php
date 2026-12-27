@@ -8,6 +8,7 @@ use App\Models\StudySet;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Services\PushService;
+use App\Services\StreakService;
 use App\Support\ReminderMessages;
 use App\Support\ShareCards;
 use App\Support\UserLocale;
@@ -56,7 +57,6 @@ class SendDailyReminders extends Command
         $now        = now(self::TZ);
         $todayStart = $now->copy()->startOfDay()->utc();
         $today      = $now->toDateString();
-        $yesterday  = $now->copy()->subDay()->toDateString();
         $app        = Config::appName();
 
         $sent = $skipped = 0;
@@ -66,8 +66,8 @@ class SendDailyReminders extends Command
         User::query()
             ->whereIn('id', DeviceToken::select('user_id'))
             ->when($this->option('user'), fn ($q, $id) => $q->where('id', $id))
-            ->select('id', 'name', 'locale', 'created_at', 'last_active_at')
-            ->chunkById(200, function ($users) use (&$sent, &$skipped, &$rows, $push, $force, $dry, $todayStart, $today, $yesterday, $app, $now) {
+            ->select('id', 'name', 'locale', 'daily_goal', 'created_at', 'last_active_at')
+            ->chunkById(200, function ($users) use (&$sent, &$skipped, &$rows, $push, $force, $dry, $todayStart, $today, $app, $now) {
                 $ids = $users->pluck('id');
 
                 // Last time each one used the app: launches, any API call, studying.
@@ -109,7 +109,8 @@ class SendDailyReminders extends Command
                         'app'     => $app,
                         'user_id' => $user->id,
                         'day'     => $now->dayOfYear,
-                        'streak'  => $this->streak($user->id, $yesterday),
+                        'streak'  => app(StreakService::class)->current($user->id, $today),
+                        'goal_left' => $this->goalLeft($user, $today),
                         'set'     => $this->recentSet($user->id),
                         'new'     => $user->created_at?->gt(now()->subDays(7)) && !isset($lastStudy[$user->id]),
                     ]));
@@ -169,31 +170,12 @@ class SendDailyReminders extends Command
         ]), $image);
     }
 
-    /** Days in a row studied, ending yesterday (0 if yesterday was missed). */
-    private function streak(int $userId, string $yesterday): int
+    /** Cards still to go for today's goal (0 = no goal, or reached). */
+    private function goalLeft(User $user, string $today): int
     {
-        $days = DB::table('study_sessions')
-            ->where('user_id', $userId)
-            ->where('created_at', '>=', now()->subDays(400))
-            ->distinct()
-            ->orderByDesc('local_date')
-            ->pluck('local_date')
-            ->map(fn ($d) => Carbon::parse($d)->toDateString());
-
-        $expected = Carbon::parse($yesterday);
-        $streak = 0;
-        foreach ($days as $day) {
-            if ($day > $expected->toDateString()) {
-                continue; // today (their timezone may be ahead)
-            }
-            if ($day !== $expected->toDateString()) {
-                break;
-            }
-            $streak++;
-            $expected = $expected->copy()->subDay();
-        }
-
-        return $streak;
+        return $user->daily_goal
+            ? max(0, $user->daily_goal - app(StreakService::class)->cardsOn($user->id, $today))
+            : 0;
     }
 
     /** The set they studied most recently (last 2 weeks), with progress. */

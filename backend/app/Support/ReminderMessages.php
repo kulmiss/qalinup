@@ -13,13 +13,24 @@ namespace App\Support;
  * $ctx keys: name, app, day (day of year), user_id, streak (days in a row
  * up to yesterday), set (['id','title','mastered','total'] or null),
  * new (bool: joined < 7 days ago and never studied), away (days since
- * last seen).
+ * last seen), goal_left (cards to go for today's goal, 0 = none).
  *
  * Returns ['icon','title','body','set_id'].
  */
 class ReminderMessages
 {
     public static function pick(array $ctx): array
+    {
+        $msg  = self::message($ctx);
+        $left = (int) ($ctx['goal_left'] ?? 0);
+        if ($left > 0) {
+            $msg['body'] .= ' ' . __('reminders.goal_left', ['count' => $left]);
+        }
+
+        return $msg;
+    }
+
+    private static function message(array $ctx): array
     {
         $streak = (int) ($ctx['streak'] ?? 0);
         $set    = $ctx['set'] ?? null;

@@ -107,6 +107,9 @@ class SharedPrefsKeys {
   static const String lastFlashcardSubjectId = 'last_flashcard_subject_id';
   static const String keyLastCardIndex = 'last_flashcard_card_index';
 
+  /// Cards a day (0 = no goal).
+  static const String userDailyGoal = 'user_daily_goal';
+
   /// Study results waiting to be sent (OfflineQueue). Each one knows whose
   /// it is; cleared on logout, kept when only the session expired.
   static const String offlineQueue = 'offline_queue';
@@ -166,6 +169,7 @@ class SharedPrefsKeys {
     legacyRegionIdKey,
 
     // Activity
+    userDailyGoal,
     unreadNotifications,
     currentStreak,
     longestStreak,

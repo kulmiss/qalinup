@@ -72,6 +72,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/user/avatar', [UserController::class, 'updateAvatar'])
             ->middleware('throttle:20,1');
 
+        Route::post('/user/daily-goal', [UserController::class, 'updateDailyGoal'])
+            ->middleware('throttle:20,1');
+
         // Search
         Route::get('/search', [SearchController::class, 'index']);
 

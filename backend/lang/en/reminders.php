@@ -28,6 +28,9 @@ return [
     'set_progress' => "You've mastered :mastered of :total cards. Only :left to go 💪",
     'set_resume'   => 'Pick up right where you left off. Just a few cards 👆',
 
+    // Added after any message when today's goal isn't reached yet.
+    'goal_left' => '🎯 :count cards to reach your goal today.',
+
     // Fun everyday nudges.
     'daily' => [
         ['icon' => '🧠', 'title' => 'Your brain called…', 'body' => 'It wants a quick 5-minute workout, :name. Flip some cards? 💪'],

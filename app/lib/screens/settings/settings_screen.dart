@@ -11,6 +11,7 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
 import '../../dialogs/appearance_bottom_sheet.dart';
+import '../../dialogs/daily_goal_sheet.dart';
 import '../../dialogs/logout_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../main.dart';
@@ -443,6 +444,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: tr('Language'),
                   subtitle: AppLang.isSomali ? 'Soomaali' : 'English',
                   onTap: () => _showLanguageSheet(context),
+                ),
+                _buildDivider(isDarkMode),
+                _SettingsTile(
+                  icon: Icons.flag_rounded,
+                  iconColor: _teal,
+                  title: tr('Daily goal'),
+                  subtitle: DailyGoalSheet.label(
+                    context.select<UserProvider, int?>((u) => u.dailyGoal),
+                  ),
+                  onTap: () => DailyGoalSheet.show(context),
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsSwitchTile(

@@ -1,4 +1,5 @@
 import '../Utils/app_logger.dart';
+import '../models/today_info.dart';
 import 'app_review_service.dart';
 import 'offline_queue.dart';
 
@@ -26,15 +27,13 @@ class StudyLogService {
     // The phone's local date/hour, so streaks and "Night Owl" follow the
     // student's own day, not the server's timezone.
     final now = DateTime.now();
-    final localDate =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
     try {
       final sent = await OfflineQueue.add(OfflineQueue.session, {
         'study_set_id': setId,
         'cards_count': cardsStudied,
         'duration_seconds': duration.inSeconds,
-        'local_date': localDate,
+        'local_date': localDay(now),
         'local_hour': now.hour,
         'mode': ?mode,
       });

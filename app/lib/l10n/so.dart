@@ -1011,4 +1011,20 @@ const Map<String, String> soStrings = {
       '1 natiijo waxbarasho ayaa la kaydin doonaa marka aad internet hesho',
   '{0} study results will be saved when you\'re online':
       '{0} natiijo waxbarasho ayaa la kaydin doonaa marka aad internet hesho',
+
+  // Daily goal and streak freeze
+  'Daily goal': 'Yoolka maalinlaha ah',
+  'How many cards do you want to study a day?':
+      'Immisa kaar ayaad rabtaa inaad maalintii barato?',
+  '{0} cards a day': '{0} kaar maalintii',
+  'No goal': 'Yool la\'aan',
+  'Set a daily goal': 'Dejiso yool maalinle ah',
+  '{0} / {1} cards today': '{0} / {1} kaar maanta',
+  'Daily goal reached! 🎉': 'Yoolkii maanta waad gaartay! 🎉',
+  '❄️ 1 streak freeze left this week':
+      '❄️ Toddobaadkan 1 maalin oo aad seegto way kuu badbaadaysaa',
+  '❄️ {0} streak freezes left this week':
+      '❄️ Toddobaadkan {0} maalmood oo aad seegto way kuu badbaadayaan',
+  '❄️ Streak freeze used this week':
+      '❄️ Badbaadadii maalinta seegtay toddobaadkan waa la isticmaalay',
 };

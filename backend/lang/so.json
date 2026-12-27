@@ -137,5 +137,7 @@
     "Subscription history fetched successfully": "Taariikhda rukummada waa la helay",
     "This study session is too old to save.": "Casharkan aad buu u duugoobay, lama kaydin karo.",
     "The study time is in the future. Check your phone's date and time.": "Waqtiga casharku waa mustaqbal. Hubi taariikhda iyo saacadda taleefankaaga.",
+    "Pick one of the daily goals.": "Dooro mid ka mid ah yoolalka maalinlaha ah.",
+    "Daily goal saved": "Yoolka maalinlaha ah waa la kaydiyay",
     "Failed to load review cards": "Kaararka dib-u-eegista lama soo rari karin"
 }
