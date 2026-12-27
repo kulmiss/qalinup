@@ -11,6 +11,7 @@ use App\Services\AchievementService;
 use App\Services\PushService;
 use App\Support\UserLocale;
 use App\Support\ApiLogging;
+use App\Support\PhotoPrivacy;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ class PostController extends Controller
     {
         $paths = [];
         foreach ($files as $file) {
+            PhotoPrivacy::cleanFile($file->getRealPath()); // no GPS place in public photos
             $paths[] = $file->store('posts', 'public');
         }
         return $paths;

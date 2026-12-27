@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
 /**
  * The Nova admin account (log in at /admin).
  *
- * Default: admin@admin.com / admin. Override with ADMIN_EMAIL,
- * ADMIN_PASSWORD and ADMIN_NAME in .env. Skips if an admin already exists.
+ * Set ADMIN_EMAIL, ADMIN_PASSWORD and ADMIN_NAME in .env. Without them:
+ * admin@admin.com, with the password "admin" on your own PC and a random
+ * one (shown once) on a server. Skips if an admin already exists.
  *
  *   php artisan db:seed --class=AdminSeeder --force
  */
@@ -26,7 +27,9 @@ class AdminSeeder extends Seeder
         }
 
         $email    = strtolower(trim((string) (env('ADMIN_EMAIL') ?: 'admin@admin.com')));
-        $password = (string) (env('ADMIN_PASSWORD') ?: 'admin');
+        // The easy default is for your own PC only, never for a real server.
+        $default  = app()->environment('local', 'testing') ? 'admin' : Str::password(20, symbols: false);
+        $password = (string) (env('ADMIN_PASSWORD') ?: $default);
         $name     = (string) (env('ADMIN_NAME') ?: 'Admin');
 
         $user = User::firstOrNew(['email' => $email]);
@@ -39,6 +42,10 @@ class AdminSeeder extends Seeder
         ])->save();
 
         $this->command?->info("Admin: {$user->email} (id {$user->id}).");
+
+        if (! env('ADMIN_PASSWORD') && $password !== 'admin') {
+            $this->command?->warn("⚠️  Password (shown only once, write it down): {$password}");
+        }
 
         if ($password === 'admin') {
             $this->command?->warn('⚠️  Default password "admin" — change it in Nova (top right → Update Password) right after you log in.');

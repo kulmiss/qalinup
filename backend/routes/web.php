@@ -57,7 +57,7 @@ foreach (['faq', 'about', 'terms', 'privacy', 'delete-account'] as $page) {
 // "Unsubscribe" link in reminder emails (signed, so it can't be guessed).
 Route::match(['get', 'post'], '/email/unsubscribe/{user}', EmailUnsubscribeController::class)
     ->whereNumber('user')
-    ->middleware(['signed', 'throttle:30,1'])
+    ->middleware(['signed', 'throttle:30,1,unsubscribe'])
     ->name('email.unsubscribe');
 
 // Button in emails: opens the app (Android App Link), else Google Play.

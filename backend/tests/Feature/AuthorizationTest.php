@@ -80,6 +80,18 @@ class AuthorizationTest extends TestCase
         }
     }
 
+    public function test_quick_quiz_stops_when_a_set_goes_private(): void
+    {
+        foreach ([3, 4] as $n) {
+            Flashcard::create(['study_set_id' => $this->publicSet->id, 'term' => "Term {$n}", 'definition' => "Def {$n}", 'position' => $n]);
+        }
+        $this->assertSame($this->publicSet->id, $this->asBob()->getJson('/api/v1/home')->json('data.quick_quiz.set.id'));
+
+        // The list of quiz sets is remembered for 10 minutes.
+        $this->publicSet->update(['visible_to' => 'just_me']);
+        $this->asBob()->getJson('/api/v1/home')->assertOk()->assertJsonPath('data.quick_quiz', null);
+    }
+
     public function test_bob_cannot_change_or_delete_alices_things(): void
     {
         $set = ['title' => 'Hacked', 'visible_to' => 'everyone', 'editable_by' => 'just_me',

@@ -15,6 +15,10 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **The old login without a Firebase ID token is removed.**
 - **Security headers** on every response (nosniff, frame options, referrer policy, HSTS on HTTPS). `X-Powered-By` is hidden (Dec 2026).
 
+- **Admin panel (Dec 2026):** a new password signs the admin out on every other browser. Password reset emails only go to admins.
+- **Uploaded photos** are saved without their hidden notes (place, phone model). The picture itself doesn't change (Dec 2026).
+- **Every rate limit in `routes/api.php` has its own name.** Without a name, all limits share one counter (Dec 2026).
+
 ## Sharing (Nov 2026)
 
 - **Share links use random codes:** `/s/{code}` for sets, `/p/{code}` for posts. Old numeric links open public items only.
