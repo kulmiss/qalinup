@@ -46,6 +46,7 @@ class ConfigSeeder extends Seeder
 
         return [
             ['app_name', 'QalinUp', "The app's name, shown on web pages, share previews, notifications and in the app."],
+            ['play_store_live', '0', 'Website: 1 = the buttons open Google Play, 0 = they say "Coming soon on Google Play". Set to 1 after the release.'],
             ['posts_enabled', '1', 'Show posts in the app: 1 = on, 0 = off.'],
             ['sets_enabled', '1', 'Show flashcard sets in the app: 1 = on, 0 = off.'],
             ['show_ads', '1', 'AdMob ads for free users: 1 = on, 0 = off. Plus users never see ads.'],
