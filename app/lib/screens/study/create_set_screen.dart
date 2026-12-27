@@ -18,8 +18,10 @@ import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../models/topic.dart';
 import '../../providers/user_provider.dart';
+import '../../services/ai_cards_service.dart';
 import '../../services/api_service.dart';
 import '../../services/topic_service.dart';
+import '../../widgets/ai_cards_button.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/topic_picker.dart';
 
@@ -128,6 +130,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   void initState() {
     super.initState();
     TopicService.popular(); // warm the list so the picker opens instantly
+    AiCardsService.refreshUsage(); // shows the AI button when it's on
 
     final set = widget.set;
     if (set == null) {
@@ -456,6 +459,48 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       _cards.removeAt(index);
     });
     _scheduleDraftSave();
+  }
+
+  // ---------------------------------------------------------- AI cards
+
+  /// Suggested cards the user checked: they fill the empty cards first,
+  /// the rest go at the end. Saving works as always.
+  void _addAiCards(List<AiCard> cards) {
+    AppLogger.i('${cards.length} AI cards added to the form', _tag);
+    setState(() {
+      final blank = _cards.where(
+        (c) =>
+            c.id == null &&
+            !c.uploading &&
+            !c.hasImage &&
+            c.imagePath == null &&
+            c.termController.text.trim().isEmpty &&
+            c.definitionController.text.trim().isEmpty,
+      ).toList();
+      for (final c in blank) {
+        _cards.remove(c);
+      }
+      for (final c in cards) {
+        _cards.add(_newCard(term: c.term, definition: c.definition));
+      }
+      while (_cards.length < 2) {
+        _cards.add(_newCard());
+      }
+      // Their text fields may still be on screen until the next frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final c in blank) {
+          c.dispose();
+        }
+      });
+    });
+    _scheduleDraftSave();
+    AppToast.success(
+      context,
+      cards.length == 1
+          ? tr('1 card added')
+          : trf('{0} cards added', [cards.length]),
+      description: tr('Save the set when you are ready.'),
+    );
   }
 
   // ---------------------------------------------------------- card image
@@ -928,6 +973,14 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                           ],
                         ),
                       ),
+                    ),
+                  ),
+
+                  // ── Cards from a photo or PDF ──────────────────────────
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverToBoxAdapter(
+                      child: AiCardsButton(onCards: _addAiCards),
                     ),
                   ),
 

@@ -1027,4 +1027,37 @@ const Map<String, String> soStrings = {
       '❄️ Toddobaadkan {0} maalmood oo aad seegto way kuu badbaadayaan',
   '❄️ Streak freeze used this week':
       '❄️ Badbaadadii maalinta seegtay toddobaadkan waa la isticmaalay',
+
+  // Cards from a photo or PDF (AI)
+  'Make cards from photo or PDF': 'Kaarar ka samee sawir ama PDF',
+  '{0} of {1} free this month': '{0} ka mid ah {1} bilaash ah ayaa bishan kuu haray',
+  '{0} of {1} left this month': '{0} ka mid ah {1} ayaa bishan kuu haray',
+  'Choose a PDF': 'Dooro PDF',
+  'Up to 20 pages': 'Ilaa 20 bog',
+  'Couldn\'t open the file': 'Faylka lama furi karin',
+  'Cards from your notes': 'Kaararka qoraalkaaga',
+  'Uploading your notes…': 'Qoraalkaaga waa la soo gelinayaa…',
+  'Making your cards…': 'Kaararkaaga waa la samaynayaa…',
+  'This can take up to a minute.': 'Waxay qaadan kartaa ilaa hal daqiiqo.',
+  'AI can make mistakes. Check the cards before you add them.':
+      'AI-gu wuu khaldami karaa. Hubi kaararka ka hor intaadan ku darin.',
+  'Add 1 card to the set': 'Ku dar 1 kaar xirmada',
+  'Add {0} cards to the set': 'Ku dar {0} kaar xirmada',
+  'Some cards are empty. Fill them in or delete them.':
+      'Kaararka qaarkood waa madhan yihiin. Buuxi ama tirtir.',
+  '1 card added': '1 kaar ayaa lagu daray',
+  '{0} cards added': '{0} kaar ayaa lagu daray',
+  'Save the set when you are ready.': 'Kaydi xirmada markaad diyaar tahay.',
+  'Leave without adding?': 'Ma baxaysaa adigoon ku darin?',
+  'The suggested cards will be lost.': 'Kaararka la soo jeediyay way lumi doonaan.',
+  'Stay': 'Joog',
+  'You\'ve used them all this month': 'Bishan waad wada isticmaashay',
+  'You can make more cards with AI next month.':
+      'Bisha dambe ayaad kaarar kale AI ku samayn kartaa.',
+  'Get Plus to make more cards from photos and PDFs.':
+      'Qaado Plus si aad kaarar badan uga samayso sawirro iyo PDF-yo.',
+  'Couldn\'t make cards': 'Kaararka lama samayn karin',
+  'Choose another file': 'Dooro fayl kale',
+  'The PDF must be 10 MB or smaller.': 'PDF-ku waa inuu ahaadaa 10 MB ama ka yar.',
+  'We couldn\'t find any text to turn into cards.': 'Ma helin qoraal kaarar laga sameeyo.',
 };

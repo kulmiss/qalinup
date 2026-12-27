@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../services/ai_cards_service.dart';
 import '../services/config_service.dart';
 
 import '../models/post.dart';
@@ -30,6 +33,7 @@ import '../screens/social/post_detail_screen.dart';
 import '../screens/social/posts_feed_screen.dart';
 import '../screens/social/profile_screen.dart';
 import '../screens/social/user_profile_screen.dart';
+import '../screens/study/ai_cards_screen.dart';
 import '../screens/study/collection_screen.dart';
 import '../screens/study/create_set_screen.dart';
 import '../screens/study/flashcards_study_screen.dart';
@@ -86,6 +90,7 @@ class AppRoutes {
   static const String flashcardsStudy = '/study/flashcards';
   static const String review = '/study/review';
   static const String setCards = '/study/cards';
+  static const String aiCards = '/study/ai_cards';
   static const String test = '/games/test';
   static const String testOptions = '/games/test_options';
   static const String match = '/games/match';
@@ -241,6 +246,9 @@ class AppRoutes {
           ),
           fullscreen: true,
         );
+
+      case aiCards:
+        return _page(settings, AiCardsScreen(file: args as File?));
 
       case review:
         return _page(settings, const ReviewScreen(), fullscreen: true);
@@ -429,6 +437,11 @@ class AppRoutes {
 
   static Future<T?> openPremium<T>(BuildContext context) =>
       _push<T>(context, premium);
+
+  /// Suggested cards from a photo or PDF; null when nothing was added.
+  /// No [file]: tells that this month's limit is reached.
+  static Future<List<AiCard>?> openAiCards(BuildContext context, File? file) =>
+      _push<List<AiCard>>(context, aiCards, arguments: file);
 
   /// "My subscription": Plus status, payments with receipts, history.
   static Future<T?> openSubscription<T>(BuildContext context) =>

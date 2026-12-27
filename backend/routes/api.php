@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AchievementController;
+use App\Http\Controllers\Api\AiCardController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\DeviceController;
@@ -73,7 +74,7 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:20,1');
 
         Route::post('/user/daily-goal', [UserController::class, 'updateDailyGoal'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:20,1,daily-goal');
 
         // Search
         Route::get('/search', [SearchController::class, 'index']);
@@ -145,6 +146,12 @@ Route::prefix('v1')->group(function () {
 
         // Smart review: cards that are due, from all your sets
         Route::get('/review', [ReviewController::class, 'index']);
+
+        // Cards from a photo or PDF (AI). Every try costs money, also the
+        // ones that don't count for the monthly limit: so a daily cap too.
+        Route::get('/ai/cards', [AiCardController::class, 'show']);
+        Route::post('/ai/cards', [AiCardController::class, 'store'])
+            ->middleware(['throttle:10,1,ai-min', 'throttle:100,1440,ai-day']);
 
         // Flashcards
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);

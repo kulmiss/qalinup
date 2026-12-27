@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -42,7 +43,7 @@ class ApiFuzzTest extends TestCase
         'duration_seconds', 'cards_studied', 'studied_on', 'app_version', 'build_number', 'locale',
         'timezone', 'utc_offset', 'sdk_int', 'is_physical', 'event', 'payment', 'interests', 'lang',
         'answered_at', 'client_id', 'studied_at', 'cards_count', 'local_date', 'local_hour',
-        'cards', 'today',
+        'cards', 'today', 'file', 'language', 'max_cards',
     ];
 
     private array $failures = [];
@@ -60,6 +61,9 @@ class ApiFuzzTest extends TestCase
         $this->mock(WaafiService::class, fn ($m) => $m->shouldReceive('pay')->andReturn([
             'success' => false, 'pending' => false, 'transaction_id' => null, 'message' => 'Declined', 'code' => 'x',
         ]));
+        // AI cards on, but the real AI is never called.
+        config(['services.anthropic.key' => 'test-key']);
+        Http::preventStrayRequests();
         Event::listen(MessageLogged::class, function (MessageLogged $e) {
             if (in_array($e->level, ['error', 'critical', 'emergency'], true)) {
                 $this->lastError = $e->message;
@@ -242,6 +246,7 @@ class ApiFuzzTest extends TestCase
             'locale' => 'en', 'timezone' => 'Africa/Mogadishu', 'utc_offset' => 180, 'sdk_int' => 33,
             'is_physical' => true, 'lang' => 'so', 'answered_at' => now()->subHour()->toIso8601String(),
             'client_id' => '3f0c9a52-6f0e-4b35-9f5e-0d6c4a1b2c3d', 'studied_at' => now()->subHour()->toIso8601String(),
+            'language' => 'so', 'max_cards' => 10,
             'cards' => 20, 'today' => now()->toDateString(),
             'cards_count' => 5, 'local_date' => now()->toDateString(), 'local_hour' => 12,
         ];

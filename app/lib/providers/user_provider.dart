@@ -5,6 +5,7 @@ import 'package:ilays_flutter/Utils/constants.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 import 'package:ilays_flutter/services/device_info_service.dart';
+import 'package:ilays_flutter/services/ai_cards_service.dart';
 import 'package:ilays_flutter/services/offline_queue.dart';
 
 class UserProvider extends ChangeNotifier {
@@ -242,6 +243,7 @@ class UserProvider extends ChangeNotifier {
   /// studied offline wait for the same person to log in again.
   Future<void> clearUserData({bool keepUnsentStudy = false}) async {
     if (!keepUnsentStudy) await OfflineQueue.clear();
+    AiCardsService.usage.value = null;
 
     _id = 0;
     _name = '';

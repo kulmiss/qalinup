@@ -30,10 +30,37 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  ApiException(this.message, {this.statusCode});
+  /// The server's whole answer, for errors that carry more than a message.
+  final Map<String, dynamic>? body;
+
+  ApiException(this.message, {this.statusCode, this.body});
 
   @override
   String toString() => message;
+}
+
+/// A file upload that tells how far it is.
+class _UploadRequest extends http.MultipartRequest {
+  final void Function(double sent)? onProgress;
+
+  _UploadRequest(super.method, super.url, this.onProgress);
+
+  @override
+  http.ByteStream finalize() {
+    final stream = super.finalize();
+    final report = onProgress;
+    final total = contentLength;
+    if (report == null || total <= 0) return stream;
+
+    var sent = 0;
+    return http.ByteStream(
+      stream.map((chunk) {
+        sent += chunk.length;
+        report((sent / total).clamp(0.0, 1.0));
+        return chunk;
+      }),
+    );
+  }
 }
 
 class ApiService {
@@ -218,6 +245,12 @@ class ApiService {
     Map<String, File> files = const {},
     bool requireAuth = false,
     Duration? timeout,
+
+    /// How much of the upload is sent, 0 to 1.
+    void Function(double sent)? onProgress,
+
+    /// Shown when the connection breaks halfway.
+    String droppedMessage = "Connection lost. The post may not have saved.",
   }) async {
     final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
     final headers = await _getHeaders(token ?? "", requireAuth: requireAuth)
@@ -229,7 +262,7 @@ class ApiService {
     try {
       AppLogger.i("MULTIPART POST Request: $url", _tag);
 
-      final request = http.MultipartRequest('POST', url)
+      final request = _UploadRequest('POST', url, onProgress)
         ..headers.addAll(headers)
         ..fields.addAll(fields);
 
@@ -255,7 +288,7 @@ class ApiService {
     } catch (e, stack) {
       if (_isConnectionDrop(e)) {
         AppLogger.w("Connection dropped during MULTIPART $endpoint: $e", _tag);
-        throw ApiException("Connection lost. The post may not have saved.");
+        throw ApiException(droppedMessage);
       }
 
       await _logError(e, stack, "MULTIPART $endpoint");
@@ -480,7 +513,9 @@ class ApiService {
     // MAINTENANCE (503)
     // =========================
 
-    if (response.statusCode == 503) {
+    // "ai_unavailable" is only the AI being down, not our server.
+    if (response.statusCode == 503 &&
+        !(body is Map && body['ai_unavailable'] == true)) {
       final map = body is Map
           ? Map<String, dynamic>.from(body)
           : <String, dynamic>{};
@@ -637,6 +672,7 @@ class ApiService {
           ? body['message']
           : "Error ${response.statusCode}",
       statusCode: response.statusCode,
+      body: body is Map ? Map<String, dynamic>.from(body) : null,
     );
   }
 
