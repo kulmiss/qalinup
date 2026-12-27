@@ -31,7 +31,6 @@ import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
 import 'package:ilays_flutter/screens/study/study_set_detail_screen.dart';
 import 'package:ilays_flutter/services/ai_cards_service.dart';
 import 'package:ilays_flutter/services/class_service.dart';
-import 'package:ilays_flutter/widgets/achievements_section.dart';
 
 import '../test/helpers/fake_api.dart';
 
@@ -125,17 +124,6 @@ final _class = {
   'join_url': 'https://example.test/c/BIO2A47',
 };
 
-Map<String, dynamic> _badge(String key, String title, String icon, String metric, int goal, int progress) => {
-  'key': key,
-  'title': title,
-  'description': title,
-  'icon': icon,
-  'metric': metric,
-  'goal': goal,
-  'progress': progress,
-  'unlocked_at': progress >= goal ? _ago(const Duration(days: 3)) : null,
-};
-
 Object? _answer(ApiCall call) {
   final path = call.path.split('?').first;
   return switch (path) {
@@ -202,14 +190,6 @@ Object? _answer(ApiCall call) {
       'remaining_this_month': 2,
       'is_premium': false,
     },
-    'achievements' => [
-      _badge('a', 'First set', '📚', 'sets_created', 1, 1),
-      _badge('b', '7-day streak', '🔥', 'study_streak', 7, 6),
-      _badge('c', '100 cards studied', '🧠', 'cards_studied', 100, 100),
-      _badge('d', 'Early bird', '🌅', 'early_sessions', 5, 5),
-      _badge('e', 'Night owl', '🦉', 'night_sessions', 5, 2),
-      _badge('f', '30-day streak', '🏆', 'study_streak', 30, 6),
-    ],
     _ => <String, dynamic>{},
   };
 }
@@ -401,6 +381,4 @@ void main() {
       ..writeAsStringSync('%PDF-1.4 demo');
     return AiCardsScreen(file: photo);
   });
-
-  _shot('achievements', () => const AchievementsScreen());
 }
