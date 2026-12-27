@@ -1,12 +1,23 @@
-name: tests
+name: App
 
 on:
   push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app.yml']
   pull_request:
+    paths: ['app/**', '.github/workflows/app.yml']
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   flutter:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

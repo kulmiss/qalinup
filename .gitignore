@@ -1,0 +1,3 @@
+# Each project has its own .gitignore in backend/ and app/.
+.DS_Store
+Thumbs.db
