@@ -4,38 +4,21 @@
 
 Live today: cPanel hosting (`tonic.hostns.io`, LiteSpeed), site **ilays.kulmiss.com**, MySQL on the same account.
 
-### One-time: switch the server to this repo
+The server runs a clone of this repo in `~/qalinup` since 27 Dec 2026 (before that: the old `kulmiss/ilays` clone).
 
-The server today runs a clone of the old `kulmiss/ilays` repo. The code is the same; only the folder changes: the Laravel project is now in `backend/`. Do this once, when the site is quiet:
+| What | Value |
+|---|---|
+| Document root (cPanel → Domains) | `qalinup/backend/public` |
+| PHP | 8.4, `/opt/alt/php84/usr/bin/php` |
+| Cron, every minute | `/opt/alt/php84/usr/bin/php ~/qalinup/backend/artisan schedule:run` |
+| Not in git, only on the server | `backend/.env`, `backend/storage/app` (pictures, Firebase key) |
+| Old folder | `~/ilays.kulmiss.com`: kept as a fallback, delete it after a week or more |
 
-1. **Back up the database:** cPanel → phpMyAdmin → Export (or `mysqldump`). Also download the old folder's `.env` and `storage/app` (uploaded card and post pictures).
-2. **Clone this repo next to the old one** (in cPanel Terminal or SSH):
-   ```
-   cd ~
-   git clone https://github.com/kulmiss/qalinup.git
-   cd qalinup/backend
-   composer install --no-dev --optimize-autoloader
-   ```
-3. **Bring over what isn't in git:**
-   ```
-   cp ~/OLD_FOLDER/.env ~/qalinup/backend/.env
-   cp -a ~/OLD_FOLDER/storage/app/. ~/qalinup/backend/storage/app/
-   cd ~/qalinup/backend && php artisan storage:link
-   ```
-   `OLD_FOLDER` is where the old clone lives.
-4. **Point the website at the new folder:** cPanel → Domains → ilays.kulmiss.com → Document Root = `qalinup/backend/public`.
-5. **Update the cron job** (cPanel → Cron Jobs), every minute:
-   ```
-   cd ~/qalinup/backend && php artisan schedule:run >> /dev/null 2>&1
-   ```
-6. **Finish:**
-   ```
-   php artisan migrate --force
-   php artisan optimize:clear && php artisan optimize
-   ```
-7. **Check:** the website, `/admin` login, and the app (sign in, open a set). Keep the old folder for a week as a fallback, then delete it.
+**Go back to the old folder** (while it still exists): set the document root back to `ilays.kulmiss.com`, point the cron job at `~/ilays.kulmiss.com/artisan`, and run `php artisan cache:clear` there. Don't undo the database changes: the old code works with them.
 
-Nothing changes for users: same domain, same API addresses, same database. The Waafi webhook address stays the same.
+cPanel can show "500 Request Timeout" when you save a document root, although the change was saved. Check it with `uapi DomainInfo single_domain_data domain=ilays.kulmiss.com | grep documentroot` before you try again.
+
+**When this repo becomes private,** `git pull` on the server needs a read-only deploy key (GitHub → Settings → Deploy keys, without write access). The live site itself keeps working.
 
 ### Every deploy
 
@@ -57,11 +40,11 @@ php artisan optimize:clear && php artisan optimize
    ```
    Set a monthly spending limit in the Anthropic console too.
 2. **PHP** (cPanel → Select PHP Version → Options): `upload_max_filesize` at least `10M`, `post_max_size` at least `12M`. Extensions `gd` and `exif` on. The web server must allow a request of 60 seconds or a little more.
-3. **`php artisan migrate --force`** runs 5 new migrations (`2026_12_27_100000` to `2026_12_27_140000`). They only add columns and tables.
+3. **The database changes are done** (27 Dec 2026): 6 migrations, `2026_12_02_100000` to `2026_12_27_140000`. They only added an index, columns and tables.
 4. **Nova → Settings** has 3 new values, already filled in: `ai_cards_enabled` (1), `ai_cards_free_per_month` (3), `ai_cards_plus_per_month` (50).
 5. **Release the app after the backend.** The old app works fine with the new backend.
 
-To go back: `php artisan migrate:rollback --step=5` (this deletes review dates, daily goals and classes).
+To remove these features from the database: `php artisan migrate:rollback --step=6`. This deletes review dates, daily goals and classes. Never run it while the new code is live, because that code needs these tables. The old code works with or without them.
 
 ### Rollback
 
@@ -85,7 +68,7 @@ Afterwards, go back to `main` with `git checkout main`.
 
 ### Moving to the VPS later
 
-Same steps as the one-time switch above, on the VPS. You'll also need: PHP 8.4 with OPcache, MySQL 8, Nginx (or Apache) with the site root at `backend/public`, HTTPS (Let's Encrypt), the cron line, and the database imported from a backup. Then switch the domain's DNS to the VPS.
+Clone this repo, copy `backend/.env` and `backend/storage/app` from the old server, then run the "Every deploy" steps. You'll also need: PHP 8.4 with OPcache, MySQL 8, Nginx (or Apache) with the site root at `backend/public`, HTTPS (Let's Encrypt), the cron line, and the database imported from a backup. Then switch the domain's DNS to the VPS.
 
 ## App release
 
