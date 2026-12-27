@@ -244,6 +244,15 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ],
 
+              if (ConfigService.setsEnabled) ...[
+                const SizedBox(height: 16),
+                _ProfileActionButton(
+                  icon: Icons.school_outlined,
+                  label: tr('Classes'),
+                  onTap: () => AppRoutes.openClasses(context),
+                ),
+              ],
+
               const SizedBox(height: 40),
 
               // 5. Clean modular Achievements Section

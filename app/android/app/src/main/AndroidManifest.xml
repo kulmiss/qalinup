@@ -56,6 +56,10 @@
                     android:host="ilays.kulmiss.com"
                     android:pathPrefix="/s/"
                     android:scheme="https" />
+                <data
+                    android:host="ilays.kulmiss.com"
+                    android:pathPrefix="/c/"
+                    android:scheme="https" />
                 <!-- Buttons in emails: /open, /open/plus -->
                 <data
                     android:host="ilays.kulmiss.com"

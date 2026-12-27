@@ -1060,4 +1060,73 @@ const Map<String, String> soStrings = {
   'Choose another file': 'Dooro fayl kale',
   'The PDF must be 10 MB or smaller.': 'PDF-ku waa inuu ahaadaa 10 MB ama ka yar.',
   'We couldn\'t find any text to turn into cards.': 'Ma helin qoraal kaarar laga sameeyo.',
+
+  // Classes
+  'Classes': 'Fasallo',
+  'Create class': 'Samee fasal',
+  'Join class': 'Ku biir fasal',
+  'Class name': 'Magaca fasalka',
+  'Class code': 'Koodhka fasalka',
+  'Your teacher will see your name and what you study in this class.':
+      'Macallinkaagu wuxuu arki doonaa magacaaga iyo waxa aad fasalkan ka barato.',
+  'Couldn\'t load your classes': 'Fasalladaada way soo bixi waayeen',
+  'No classes yet': 'Weli fasal ma jiro',
+  'Join with the code from your teacher, or create a class and share the code with your students.':
+      'Ku biir koodhka macallinkaaga, ama samee fasal oo koodhka la wadaag ardaydaada.',
+  'You are the teacher': 'Adiga ayaa macallin ka ah',
+  'Teacher: {0}': 'Macallin: {0}',
+  '1 student': '1 arday',
+  '{0} students': '{0} arday',
+  '1 set': '1 xirmo',
+  '{0} sets': '{0} xirmo',
+  '1 card': '1 kaar',
+  'Join my class "{0}" on Ilays. Code: {1}\n{2}':
+      'Ku soo biir fasalkayga "{0}" ee Ilays. Koodhka: {1}\n{2}',
+  'Rename class': 'Beddel magaca fasalka',
+  'Make a new code?': 'Ma samaysaa koodh cusub?',
+  'The old code and link stop working. Students who already joined stay in the class.':
+      'Koodhkii iyo linkigii hore way joogsanayaan. Ardaydii hore u soo biirtay fasalka way ku sii jirayaan.',
+  'New code': 'Koodh cusub',
+  'New class code': 'Koodh cusub oo fasalka',
+  'Delete class?': 'Ma tirtirtaa fasalka?',
+  'Delete class': 'Tirtir fasalka',
+  'Leave class?': 'Ma ka baxaysaa fasalka?',
+  'Leave class': 'Ka bax fasalka',
+  'Students lose the class and its private sets. Your sets are not deleted.':
+      'Ardaydu way waayi doonaan fasalka iyo xirmooyinkiisa qarsoon. Xirmooyinkaaga lama tirtiro.',
+  'You will lose access to the private sets of this class.':
+      'Ma furi kari doontid xirmooyinka qarsoon ee fasalkan.',
+  'Remove from class?': 'Ma ka saartaa fasalka?',
+  'Remove from class': 'Ka saar fasalka',
+  '"{0}" is only taken out of this class. The set itself is not deleted.':
+      '"{0}" fasalkan oo keliya ayaa laga saarayaa. Xirmada lafteeda lama tirtiro.',
+  'Remove': 'Ka saar',
+  'Remove {0}?': 'Ma saartaa {0}?',
+  'Remove student': 'Ka saar ardayga',
+  'They lose access to the class. They can join again with the code, unless you make a new code.':
+      'Fasalka ma furi kari doonaan. Koodhka ayay mar kale ku soo biiri karaan, ilaa aad koodh cusub samayso.',
+  'More': 'Wax kale',
+  'Couldn\'t open the class': 'Fasalka lama furi karin',
+  'Sets': 'Xirmooyin',
+  'Add sets': 'Ku dar xirmooyin',
+  'Add your flashcard sets, so your students can study them.':
+      'Ku dar xirmooyinkaaga kaararka si ardaydaadu u bartaan.',
+  'Your teacher has not added any sets yet.': 'Macallinkaagu weli xirmo kuma darin.',
+  'Students': 'Ardayda',
+  'No students yet': 'Weli arday ma jirto',
+  'Share the class code. Students enter it under Classes.':
+      'La wadaag koodhka fasalka. Ardaydu waxay geliyaan qaybta Fasallo.',
+  'Copy': 'Koobi',
+  '{0}% mastered': '{0}% waa la xafiday',
+  'Not started yet': 'Weli lama bilaabin',
+  '{0} of {1} sets': '{0} / {1} xirmo',
+  '1 session': '1 jeer',
+  '{0} sessions': '{0} jeer',
+  '{0} cards studied': '{0} kaar la bartay',
+  '{0} still learning': '{0} weli la baranayo',
+  'You have no sets yet': 'Weli xirmo ma lihid',
+  'Create a flashcard set first, then add it here.':
+      'Marka hore samee xirmo kaarar, ka dibna halkan ku dar.',
+  'Your students can also open the private sets you add here. They can\'t change them.':
+      'Ardaydaadu waxay sidoo kale furi karaan xirmooyinka qarsoon ee aad halkan ku darto. Ma beddeli karaan.',
 };

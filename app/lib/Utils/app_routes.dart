@@ -38,6 +38,10 @@ import '../screens/study/collection_screen.dart';
 import '../screens/study/create_set_screen.dart';
 import '../screens/study/flashcards_study_screen.dart';
 import '../screens/study/review_screen.dart';
+import '../screens/classes/class_add_sets_screen.dart';
+import '../screens/classes/class_screen.dart';
+import '../screens/classes/classes_screen.dart';
+import '../services/class_service.dart';
 import '../screens/study/set_cards_screen.dart';
 import '../screens/study/study_set_detail_screen.dart';
 import '../widgets/achievements_section.dart';
@@ -83,6 +87,9 @@ class AppRoutes {
   static const String userProfile = '/user_profile';
   static const String postDetail = '/post_detail';
   static const String achievements = '/achievements';
+  static const String classes = '/classes';
+  static const String studyClass = '/class';
+  static const String classAddSets = '/class/add_sets';
   static const String imageViewer = '/image_viewer';
   static const String premiumWelcome = '/premium_welcome';
 
@@ -246,6 +253,15 @@ class AppRoutes {
           ),
           fullscreen: true,
         );
+
+      case classes:
+        return _page(settings, ClassesScreen(joinCode: args as String?));
+
+      case studyClass:
+        return _page(settings, ClassScreen(summary: args as StudyClass));
+
+      case classAddSets:
+        return _page(settings, ClassAddSetsScreen(studyClass: args as StudyClass));
 
       case aiCards:
         return _page(settings, AiCardsScreen(file: args as File?));
@@ -596,6 +612,18 @@ class AppRoutes {
     flashcardsStudy,
     arguments: (setId: setId, title: title, cards: cards, onResults: onResults),
   );
+
+  /// My classes. [joinCode] (from a link) opens "Join class" with it.
+  static Future<void> openClasses(BuildContext context, {String? joinCode}) {
+    if (!ConfigService.setsEnabled) return Future.value();
+    return _push<void>(context, classes, arguments: joinCode);
+  }
+
+  static Future<void> openClass(BuildContext context, StudyClass c) =>
+      _push<void>(context, studyClass, arguments: c);
+
+  static Future<void> openClassAddSets(BuildContext context, StudyClass c) =>
+      _push<void>(context, classAddSets, arguments: c);
 
   /// Smart review: the cards that are due, from all your sets.
   static Future<T?> openReview<T>(BuildContext context) =>

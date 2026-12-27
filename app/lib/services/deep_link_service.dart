@@ -25,6 +25,7 @@ import 'config_service.dart';
 ///   https://ilays.kulmiss.com/s/{code}?play=match  -> Match challenge
 ///   ({code} = the item's share code; old links with the numeric id
 ///   still open public items.)
+///   https://ilays.kulmiss.com/c/{code}             -> join a class
 ///   https://ilays.kulmiss.com/open                 -> just opens the app (emails)
 ///   https://ilays.kulmiss.com/open/plus            -> Plus (emails)
 ///
@@ -71,7 +72,7 @@ class DeepLinkService {
       final raw = Uri.decodeComponent(details.installReferrer ?? '').trim();
 
       // Normal installs say "utm_source=google-play&utm_medium=organic".
-      if (!RegExp(r'^/?([sp]/[A-Za-z0-9]{1,16}|u/\d+)(\?.*)?$').hasMatch(raw)) {
+      if (!RegExp(r'^/?([spc]/[A-Za-z0-9]{1,16}|u/\d+)(\?.*)?$').hasMatch(raw)) {
         AppLogger.i('Install referrer: none ($raw)', _tag);
         return;
       }
@@ -189,6 +190,11 @@ class DeepLinkService {
         case 's': // flashcard set (?play=match / ?play=speed opens the game)
           if (!ConfigService.setsEnabled) return; // sets turned off
           openSet(key, play: uri.queryParameters['play']);
+          return;
+
+        case 'c': // class: asks before joining
+          AppLogger.i('Opening class code from link', _tag);
+          AppRoutes.openClasses(ctx, joinCode: key);
           return;
       }
     }
