@@ -182,6 +182,34 @@ class AiCardsTest extends TestCase
         });
     }
 
+    /** Phones save a sideways photo plus a note "turn me" (EXIF). */
+    #[\PHPUnit\Framework\Attributes\TestWith([4500, 900, 400, 2000])]
+    #[\PHPUnit\Framework\Attributes\TestWith([600, 300, 300, 600])]
+    public function test_a_sideways_phone_photo_is_sent_upright(int $w, int $h, int $sentW, int $sentH): void
+    {
+        $this->aiSays();
+
+        // Left half black. Turned a quarter to the right, that's the top.
+        $image = imagecreatetruecolor($w, $h);
+        imagefill($image, 0, 0, 0xFFFFFF);
+        imagefilledrectangle($image, 0, 0, intdiv($w, 2), $h, 0x000000);
+        ob_start();
+        imagejpeg($image, null, 90);
+        $jpeg = ob_get_clean();
+        $tiff = "MM\0*" . pack('N', 8) . pack('n', 1) . pack('nnNnn', 0x0112, 3, 1, 6, 0) . pack('N', 0);
+        $exif = "Exif\0\0" . $tiff;
+        $jpeg = substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
+
+        $this->send(User::factory()->create(), UploadedFile::fake()->createWithContent('notes.jpg', $jpeg))->assertOk();
+
+        Http::assertSent(function (Request $r) use ($sentW, $sentH) {
+            $sent = imagecreatefromstring(base64_decode($r['messages'][0]['content'][0]['source']['data']));
+            $isDark = fn (int $y) => (imagecolorat($sent, 50, $y) & 0xFF) < 100;
+
+            return [imagesx($sent), imagesy($sent)] === [$sentW, $sentH] && $isDark(20) && ! $isDark($sentH - 20);
+        });
+    }
+
     public function test_the_uploaded_temp_file_is_deleted(): void
     {
         $this->aiSays();

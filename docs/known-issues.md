@@ -18,7 +18,16 @@ Last updated 27 Dec 2026. Remove a line when it's done.
 - Account deletion removes the user's card pictures without checking whether the same picture file is also used in someone else's set. That needs the same file reused by hand, so it's very unlikely.
 - Names with combining accent marks (e.g. Arabic with tashkeel) are refused as "Use letters only".
 
+- **AI cards were only tested with fake answers.** The real AI has never been called, so try a few real photos and PDFs after adding the key.
+- A student who was removed from a class can join again with the code. Make a new code to stop that.
+- Class progress shows everything a student did in a set, also from before they joined the class.
+- Page counting for unusual PDFs is our own code. A PDF it can't count is refused.
+- Offline results wait on one phone. Logging out deletes the ones that weren't sent.
+- The new Somali texts were not checked by a native speaker.
+
 ## Server to-do
+
+- Add `ANTHROPIC_API_KEY` for AI cards (see [deploy](deploy.md)). Until then the button is hidden.
 
 - Turn on **OPcache** on the host.
 - Set `LOG_STACK=daily`, `LOG_DAILY_DAYS=14`.
@@ -26,6 +35,8 @@ Last updated 27 Dec 2026. Remove a line when it's done.
 - Remove the old FTP account whose password was once in `.vscode/sftp.json`.
 
 ## App to-do
+
+- Try on a real phone: taking a photo and picking a PDF, studying in airplane mode, and opening a class link.
 
 - `app/.env` and `app/android/app/google-services.json` are tracked in git. They only hold public values (they ship inside the app), so nothing needs changing, but keep real secrets out of them.
 - Release build size and start time haven't been measured.

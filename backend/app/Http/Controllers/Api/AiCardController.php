@@ -206,7 +206,7 @@ class AiCardController extends Controller
     }
 
     /**
-     * The photo, made smaller when it's too big for the AI.
+     * The photo, upright, and made smaller when it's too big for the AI.
      * [null, ''] when it isn't a readable photo.
      *
      * @return array{0: ?string, 1: string}
@@ -220,7 +220,8 @@ class AiCardController extends Controller
 
         [$width, $height] = $size;
         $side = max($width, $height);
-        if (strlen($data) <= self::SEND_MAX_BYTES && $side <= self::SEND_MAX_SIDE) {
+        $turn = $this->turn($data, $mime);
+        if ($turn === 0 && strlen($data) <= self::SEND_MAX_BYTES && $side <= self::SEND_MAX_SIDE) {
             return [$data, $mime];
         }
         if ($width * $height > self::MAX_PIXELS) {
@@ -241,9 +242,34 @@ class AiCardController extends Controller
         imagefill($small, 0, 0, imagecolorallocate($small, 255, 255, 255));
         imagecopyresampled($small, $photo, 0, 0, 0, 0, $w, $h, $width, $height);
 
+        if ($turn !== 0) {
+            $small = imagerotate($small, $turn, 0) ?: $small;
+        }
+
         ob_start();
         imagejpeg($small, null, 82);
 
         return [(string) ob_get_clean(), 'image/jpeg'];
+    }
+
+    /**
+     * Phones often save a photo sideways with a note (EXIF) how to turn it.
+     * Making it smaller drops that note, so we turn it ourselves.
+     *
+     * @return int degrees for imagerotate (counterclockwise), 0 = upright
+     */
+    private function turn(string $data, string $mime): int
+    {
+        if ($mime !== 'image/jpeg' || ! function_exists('exif_read_data')) {
+            return 0;
+        }
+        $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($data));
+
+        return match ((int) ($exif['Orientation'] ?? 1)) {
+            3 => 180,
+            6 => 270,
+            8 => 90,
+            default => 0,
+        };
     }
 }

@@ -48,6 +48,21 @@ php artisan migrate --force
 php artisan optimize:clear && php artisan optimize
 ```
 
+### Study features (Dec 2026): extra steps, once
+
+1. **Before `php artisan optimize`,** add to `backend/.env`:
+   ```
+   ANTHROPIC_API_KEY=...            # from console.anthropic.com; empty = the feature stays off
+   ANTHROPIC_MODEL=claude-haiku-5-5 # must be a model that allows forced tool use (Haiku)
+   ```
+   Set a monthly spending limit in the Anthropic console too.
+2. **PHP** (cPanel → Select PHP Version → Options): `upload_max_filesize` at least `10M`, `post_max_size` at least `12M`. Extensions `gd` and `exif` on. The web server must allow a request of 60 seconds or a little more.
+3. **`php artisan migrate --force`** runs 5 new migrations (`2026_12_27_100000` to `2026_12_27_140000`). They only add columns and tables.
+4. **Nova → Settings** has 3 new values, already filled in: `ai_cards_enabled` (1), `ai_cards_free_per_month` (3), `ai_cards_plus_per_month` (50).
+5. **Release the app after the backend.** The old app works fine with the new backend.
+
+To go back: `php artisan migrate:rollback --step=5` (this deletes review dates, daily goals and classes).
+
 ### Rollback
 
 ```
