@@ -78,7 +78,7 @@ return [
     |
     */
 
-    'passwords' => env('NOVA_PASSWORDS', null),
+    'passwords' => env('NOVA_PASSWORDS', 'admins'),
 
     /*
     |--------------------------------------------------------------------------
@@ -100,7 +100,8 @@ return [
     'api_middleware' => [
         'nova',
         \Laravel\Nova\Http\Middleware\Authenticate::class,
-        // \Laravel\Nova\Http\Middleware\AuthenticateSession::class,
+        // A new password signs the admin out everywhere else.
+        \Laravel\Nova\Http\Middleware\AuthenticateSession::class,
         // \Laravel\Nova\Http\Middleware\EnsureEmailIsVerified::class,
         \Laravel\Nova\Http\Middleware\Authorize::class,
     ],

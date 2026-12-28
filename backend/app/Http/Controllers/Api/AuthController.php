@@ -56,7 +56,7 @@ class AuthController extends Controller
                 // Same Google account = same uid. Email only as a fallback for
                 // accounts created before uids were stored.
                 $user = User::where('uid', $identity['uid'])->first()
-                    ?? User::where('email', $identity['email'])->first();
+                    ?? $this->userByEmail($identity['email']);
 
                 $isNewUser = false;
 
@@ -135,7 +135,7 @@ class AuthController extends Controller
                 $uid   = (string) $claims->get('sub');
                 $email = (string) $claims->get('email', '');
 
-                if ($uid === '' || $email === '' || $claims->get('email_verified') === false) {
+                if ($uid === '' || $email === '' || $claims->get('email_verified') !== true) {
                     return 'Your Google account has no verified email.';
                 }
 
@@ -160,6 +160,16 @@ class AuthController extends Controller
         $this->warn($request, 'AUTH', 'Login without ID token refused');
 
         return 'Please update the app to sign in.';
+    }
+
+    /**
+     * MySQL compares emails loosely ("jose@" also finds "josé@"), so the
+     * address is compared again here: only the same letters are the same person.
+     */
+    private function userByEmail(string $email): ?User
+    {
+        return User::where('email', $email)->get()
+            ->first(fn (User $user) => mb_strtolower(trim((string) $user->email)) === mb_strtolower($email));
     }
 
     /** Only https profile pictures are kept (no local or internal URLs). */

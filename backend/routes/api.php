@@ -35,8 +35,11 @@ use App\Http\Controllers\WaafiWebhookController;
 // Waafi payment webhook (server-to-server, checked by signature, no API key).
 // URL: https://ilays.kulmiss.com/api/waafi/webhook
 Route::post('/waafi/webhook', WaafiWebhookController::class)
-    ->middleware('throttle:120,1');
+    ->middleware('throttle:120,1,waafi-hook');
 
+// Every limit needs its own name (the 3rd value, e.g. "throttle:5,1,subscribe").
+// Limits without a name share ONE counter per user: checking a payment a few
+// times would then also block paying again or saving a set.
 Route::prefix('v1')->group(function () {
 
     Route::middleware(['verifyApiKey'])->group(function () {
@@ -45,13 +48,13 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['verifyApiKey', 'checkVersion', 'maintenance'])->group(function () {
         Route::post('/auth/login', [AuthController::class, 'registerOrLogin'])
-            ->middleware('throttle:30,1');
+            ->middleware('throttle:30,1,login');
     });
 
     Route::middleware(['verifyApiKey', 'checkVersion', 'maintenance', 'auth:sanctum'])->group(function () {
 
         Route::post('/support/report', [SupportReportController::class, 'store'])
-            ->middleware('throttle:5,1');
+            ->middleware('throttle:5,1,support');
 
 
         // Auth
@@ -60,19 +63,19 @@ Route::prefix('v1')->group(function () {
         // Me
         Route::get('/user/me', [UserController::class, 'me']);
         Route::delete('/user', [UserController::class, 'destroy'])
-            ->middleware('throttle:3,1');
+            ->middleware('throttle:3,1,account-delete');
 
         // Onboarding (first sign-up walkthrough)
         Route::post('/onboarding', [OnboardingController::class, 'store'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:10,1,onboarding');
 
         // One-time changes (rate-limited)
         Route::post('/user/phone', [UserController::class, 'updatePhone'])
-            ->middleware('throttle:5,1');
+            ->middleware('throttle:5,1,phone');
         Route::post('/user/name', [UserController::class, 'updateName'])
-            ->middleware('throttle:5,1');
+            ->middleware('throttle:5,1,name');
         Route::post('/user/avatar', [UserController::class, 'updateAvatar'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:20,1,avatar');
 
         Route::post('/user/daily-goal', [UserController::class, 'updateDailyGoal'])
             ->middleware('throttle:20,1,daily-goal');
@@ -89,14 +92,14 @@ Route::prefix('v1')->group(function () {
         Route::get('/study-sets', [StudySetController::class, 'index']);
         Route::get('/study-sets/{id}', [StudySetController::class, 'show']);
         Route::post('/study-sets', [StudySetController::class, 'store'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:20,1,set-new');
         Route::put('/study-sets/{id}', [StudySetController::class, 'update'])
-            ->middleware('throttle:30,1');
+            ->middleware('throttle:30,1,set-edit');
         Route::delete('/study-sets/{id}', [StudySetController::class, 'destroy']);
 
         // A game starts on the server, so leaderboard scores can be checked.
         Route::post('study-sets/{studySet}/game-runs', [GameRunController::class, 'store'])
-            ->middleware('throttle:30,1');
+            ->middleware('throttle:30,1,game-run');
 
         Route::get('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'index']);
         Route::post('study-sets/{studySet}/match-scores', [MatchScoreController::class, 'store']);
@@ -125,10 +128,10 @@ Route::prefix('v1')->group(function () {
         // Posts
         Route::get('/posts', [PostController::class, 'index']);
         Route::post('/posts', [PostController::class, 'store'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:10,1,post-new');
         Route::get('/posts/{id}', [PostController::class, 'show']);
         Route::post('/posts/{id}', [PostController::class, 'update'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:20,1,post-edit');
         Route::delete('/posts/{id}', [PostController::class, 'destroy']);
         Route::post('/posts/{id}/like', [PostController::class, 'like']);
         Route::delete('/posts/{id}/like', [PostController::class, 'unlike']);
@@ -145,13 +148,13 @@ Route::prefix('v1')->group(function () {
 
         // Moderation
         Route::post('/reports', [ReportController::class, 'store'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:10,1,report');
 
         // Devices: push tokens + launch check-in (model, OS, app version...)
         Route::post('/devices', [DeviceController::class, 'store']);
         Route::post('/devices/remove', [DeviceController::class, 'destroy']);
         Route::post('/devices/info', [DeviceInfoController::class, 'store'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:20,1,device-info');
 
         // Notifications
         Route::get('/notifications', [NotificationController::class, 'index']);
@@ -175,7 +178,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/flashcards/progress', [FlashcardProgressController::class, 'store']);
         Route::delete('/study-sets/{id}/progress', [FlashcardProgressController::class, 'reset']);
         Route::post('/flashcards/images', [FlashcardImageController::class, 'store'])
-            ->middleware('throttle:60,1');
+            ->middleware('throttle:60,1,card-image');
         Route::post('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'store']);
         Route::delete('/flashcards/{id}/bookmark', [FlashcardBookmarkController::class, 'destroy']);
 
@@ -188,8 +191,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/subscription/plans', [SubscriptionController::class, 'plans']);
         Route::get('/subscription/history', [SubscriptionController::class, 'history']);
         Route::post('/subscription/subscribe', [SubscriptionController::class, 'subscribe'])
-            ->middleware('throttle:5,1');
+            ->middleware('throttle:5,1,subscribe');
         Route::get('/subscription/payments/{reference}', [SubscriptionController::class, 'paymentStatus'])
-            ->middleware('throttle:120,1');
+            ->middleware('throttle:120,1,payment-status');
     });
 });

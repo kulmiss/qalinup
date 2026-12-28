@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\EmailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Kreait\Laravel\Firebase\Facades\Firebase;
 use Mockery;
 use Tests\TestCase;
@@ -93,6 +94,34 @@ class AuthTest extends TestCase
 
         $this->login(['id_token' => 'token'])->assertJsonPath('status', false);
         $this->assertSame(0, User::count());
+    }
+
+    public function test_an_email_google_says_nothing_about_is_refused(): void
+    {
+        $victim = User::factory()->create(['uid' => 'uid-1', 'email' => 'victim@example.com']);
+        $this->firebaseReturns(['sub' => 'other', 'email' => 'victim@example.com']);
+
+        $this->login(['id_token' => 'token'])->assertJsonPath('status', false)->assertJsonMissingPath('token');
+        $this->assertSame(0, $victim->tokens()->count());
+    }
+
+    /** MySQL treats é and e as the same letter in an email; we must not. */
+    public function test_a_look_alike_email_never_opens_someone_elses_account(): void
+    {
+        $victim = User::factory()->create(['uid' => 'uid-1', 'email' => 'jose@example.com']);
+        $this->firebaseReturns(['sub' => 'other', 'email' => 'josé@example.com', 'email_verified' => true]);
+
+        $this->login(['id_token' => 'token']);
+        $this->assertSame(0, $victim->tokens()->count());
+    }
+
+    public function test_an_old_account_without_uid_is_still_found_by_email(): void
+    {
+        $old = User::factory()->create(['uid' => null, 'email' => 'old@example.com']);
+        $this->firebaseReturns(['sub' => 'new-uid', 'email' => 'Old@example.com', 'email_verified' => true]);
+
+        $this->login(['id_token' => 'token'])->assertJsonPath('is_new_user', false);
+        $this->assertSame('new-uid', $old->fresh()->uid);
     }
 
     public function test_invalid_id_token_is_refused(): void
