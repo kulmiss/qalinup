@@ -19,6 +19,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
 
 /// Create a new post, or edit an existing one when [post] is given.
 /// Returns the saved [Post], or null if cancelled.
@@ -398,7 +399,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ListTile(
                 leading: Icon(
                   PostCard.visibilityIcon(v),
-                  color: scheme.primary,
+                  color: AppTheme.accentText(context),
                 ),
                 title: Text(
                   PostVisibility.label(v),
@@ -412,7 +413,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   style: TextStyle(color: subtext),
                 ),
                 trailing: v == _visibility
-                    ? Icon(Icons.check_circle_rounded, color: scheme.primary)
+                    ? Icon(Icons.check_circle_rounded, color: AppTheme.accentText(context))
                     : null,
                 onTap: () => Navigator.pop(ctx, v),
               ),
@@ -603,7 +604,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           avatar: Icon(
                             Icons.tag_rounded,
                             size: 16,
-                            color: accent,
+                            color: AppTheme.accentText(context),
                           ),
                           label: Text(_topics.isEmpty ? tr('Add topics') : tr('Edit')),
                           labelStyle: TextStyle(
@@ -714,7 +715,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       tooltip: tr('Photos'),
                       icon: Icon(
                         Icons.photo_library_outlined,
-                        color: _remaining == 0 ? subtext : accent,
+                        color: _remaining == 0 ? subtext : AppTheme.accentText(context),
                       ),
                       onPressed: _pickFromGallery,
                     ),
@@ -722,31 +723,39 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       tooltip: tr('Camera'),
                       icon: Icon(
                         Icons.photo_camera_outlined,
-                        color: _remaining == 0 ? subtext : accent,
+                        color: _remaining == 0 ? subtext : AppTheme.accentText(context),
                       ),
                       onPressed: _pickFromCamera,
                     ),
                     const SizedBox(width: 4),
-                    ActionChip(
-                      onPressed: _pickVisibility,
-                      avatar: Icon(
-                        PostCard.visibilityIcon(_visibility),
-                        size: 16,
-                        color: accent,
-                      ),
-                      label: Text(PostVisibility.label(_visibility)),
-                      labelStyle: TextStyle(
-                        color: text,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                      backgroundColor: accent.withValues(alpha: 0.10),
-                      side: BorderSide.none,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ActionChip(
+                          onPressed: _pickVisibility,
+                          avatar: Icon(
+                            PostCard.visibilityIcon(_visibility),
+                            size: 16,
+                            color: AppTheme.accentText(context),
+                          ),
+                          label: Text(
+                            PostVisibility.label(_visibility),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          labelStyle: TextStyle(
+                            color: text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                          backgroundColor: accent.withValues(alpha: 0.10),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     Text(
                       '$remainingChars',
                       style: TextStyle(

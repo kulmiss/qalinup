@@ -12,6 +12,7 @@ import '../../providers/user_provider.dart';
 import '../../services/ai_cards_service.dart';
 import '../../services/api_service.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../Utils/app_theme.dart';
 
 /// Reads [file] with AI and shows the suggested cards to check and edit.
 /// Pops with the kept cards (`List<AiCard>`), or null.
@@ -237,7 +238,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: scheme.primary),
+            Icon(icon, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 16),
             Text(
               title,

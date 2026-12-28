@@ -19,6 +19,7 @@ import '../../services/api_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'premium_screen.dart' show formatSomaliPhone;
+import '../../Utils/app_theme.dart';
 
 const _gold = Color(0xFFFFB300);
 const _goldDeep = Color(0xFFB7791F);
@@ -946,7 +947,7 @@ class _Chip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: AppTheme.readable(Theme.of(context), color),
           fontSize: small ? 11.5 : 13,
           fontWeight: FontWeight.w800,
         ),
@@ -990,13 +991,17 @@ class _Card extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: scheme.onSurface.withValues(alpha: 0.08)),
       ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.08)),
-            children[i],
+      // Material: the tap effect of the rows shows on top of the card colour.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.08)),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1029,14 +1034,13 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 56, color: scheme.primary),
+            Icon(Icons.cloud_off_rounded, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),

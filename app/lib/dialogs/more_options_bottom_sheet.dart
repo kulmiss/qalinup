@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'appearance_bottom_sheet.dart';
 import '../l10n/l10n.dart';
+import '../Utils/app_theme.dart';
 
 class MoreOptionsBottomSheet extends StatelessWidget {
   final ThemeMode currentThemeMode;
@@ -66,7 +67,7 @@ class MoreOptionsBottomSheet extends StatelessWidget {
                   ),
                   child: Icon(
                     Icons.palette_outlined,
-                    color: theme.colorScheme.primary,
+                    color: AppTheme.accentText(context),
                   ),
                 ),
                 title: Text(
@@ -90,4 +91,4 @@ class MoreOptionsBottomSheet extends StatelessWidget {
       ),
     );
   }
-}
+}

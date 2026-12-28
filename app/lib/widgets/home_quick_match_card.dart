@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../services/card_progress_service.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 /// "Quick match" on the Discover tab, Quizlet-style.
 /// Styled like MiniFlashcardsCard / QuickQuizCard: same shell, minimal
@@ -664,7 +665,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
           onPressed: widget.onOpenSet,
           child: Text(
             tr('Open full set'),
-            style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppTheme.accentText(context), fontWeight: FontWeight.w700),
           ),
         ),
       ],

@@ -7,6 +7,28 @@ import 'constants.dart';
 class AppTheme {
   static Color get appAccent => Constants.appAccent;
 
+  /// [color] for text and icons: made darker (light mode) or lighter (dark
+  /// mode) only as far as needed to read it easily. Fills, bars and buttons
+  /// keep the original colour.
+  static Color readable(ThemeData theme, Color color) {
+    final dark = theme.brightness == Brightness.dark;
+    final back = (dark ? Constants.cardDarkColor : Colors.white).computeLuminance() + 0.05;
+    final toward = dark ? Colors.white : Colors.black;
+    var result = color;
+    for (var t = 0.0; t < 0.8; t += 0.04) {
+      result = Color.lerp(color, toward, t)!;
+      final front = result.computeLuminance() + 0.05;
+      if ((front > back ? front / back : back / front) >= 4.8) break;
+    }
+    return result;
+  }
+
+  /// The brand colour for text, links and icons.
+  static Color accentText(BuildContext context) {
+    final theme = Theme.of(context);
+    return readable(theme, theme.colorScheme.primary);
+  }
+
   /// =========================
   /// LIGHT THEME
   /// =========================
@@ -256,6 +278,8 @@ class AppTheme {
       onError: Colors.white,
     );
 
+    final accentText = readable(ThemeData(brightness: Brightness.dark), appAccent);
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -366,8 +390,14 @@ class AppTheme {
         ),
       ),
 
+      // Brand blue is hard to read on navy, so blue text is lighter here.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: accentText),
+      ),
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: accentText,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

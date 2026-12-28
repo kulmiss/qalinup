@@ -24,6 +24,7 @@ import '../../services/topic_service.dart';
 import '../../widgets/ai_cards_button.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/topic_picker.dart';
+import '../../Utils/app_theme.dart';
 
 /// Returned via Navigator.pop when a set was deleted from the editor.
 class SetDeleted {
@@ -839,7 +840,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
             iconSize: 22,
             tooltip: tr('Save Set'),
             // Save stands out in the brand colour.
-            color: scheme.primary,
+            color: AppTheme.accentText(context),
             dim: 0.12,
             onPressed: _loadingCards ? null : _saveSet,
           ),
@@ -946,7 +947,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                   avatar: Icon(
                                     Icons.tag_rounded,
                                     size: 16,
-                                    color: scheme.primary,
+                                    color: AppTheme.accentText(context),
                                   ),
                                   label: Text(
                                     _topics.isEmpty ? tr('Add topics') : tr('Edit'),
@@ -1052,7 +1053,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                     ? Icons.image_rounded
                                                     : Icons
                                                           .add_photo_alternate_outlined,
-                                                color: scheme.primary,
+                                                color: AppTheme.accentText(context),
                                               ),
                                               tooltip: cardItem.hasImage
                                                   ? tr('Change image')

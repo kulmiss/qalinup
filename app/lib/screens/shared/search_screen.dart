@@ -19,6 +19,8 @@ import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -215,9 +217,9 @@ class _SearchScreenState extends State<SearchScreen> {
   static String _usage(Topic t) {
     final parts = [
       if (t.postsCount > 0 && ConfigService.postsEnabled)
-        '${t.postsCount} ${t.postsCount == 1 ? 'post' : 'posts'}',
+        postsText(t.postsCount),
       if (t.setsCount > 0 && ConfigService.setsEnabled)
-        '${t.setsCount} ${t.setsCount == 1 ? 'set' : 'sets'}',
+        setsText(t.setsCount),
     ];
     return parts.isEmpty ? tr('Nothing yet') : parts.join(' · ');
   }
@@ -476,7 +478,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: AutoText(
                     tr('See all'),
                     style: TextStyle(
-                      color: accent,
+                      color: AppTheme.accentText(context),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -533,7 +535,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               color: accent.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.tag_rounded, color: accent),
+                            child: Icon(Icons.tag_rounded, color: AppTheme.accentText(context)),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -658,7 +660,7 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: const Color(0xFF4255FF)),
+            Icon(icon, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 14),
             Text(
               title,

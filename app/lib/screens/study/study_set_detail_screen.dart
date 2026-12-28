@@ -25,6 +25,7 @@ import '../../widgets/post_card.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'create_set_screen.dart' show SetDeleted;
+import '../../Utils/app_theme.dart';
 
 export '../../widgets/study_set_widgets.dart' show showCardPreview;
 
@@ -1007,7 +1008,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             Icon(
               Icons.wifi_off_rounded,
               size: 44,
-              color: theme.colorScheme.primary,
+              color: AppTheme.accentText(context),
             ),
             const SizedBox(height: 10),
             Text(
@@ -1090,7 +1091,7 @@ class _ImageButton extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Icon(Icons.image_rounded, size: 18, color: scheme.primary),
+            child: Icon(Icons.image_rounded, size: 18, color: AppTheme.accentText(context)),
           ),
         ),
       ),

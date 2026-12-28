@@ -14,6 +14,7 @@ import '../services/api_service.dart';
 import 'plus_tick.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
+import '../Utils/app_theme.dart';
 
 export 'plus_tick.dart';
 
@@ -863,7 +864,7 @@ class UserAvatar extends StatelessWidget {
           : Text(
               u?.initial ?? '?',
               style: TextStyle(
-                color: accent,
+                color: AppTheme.accentText(context),
                 fontWeight: FontWeight.w800,
                 fontSize: radius * 0.9,
               ),
@@ -927,7 +928,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                   child: Text(
                     _expanded ? tr('Show less') : tr('Read more'),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: AppTheme.accentText(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),

@@ -16,6 +16,7 @@ import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
 /// everything tagged with it: posts AND flashcard sets.
@@ -251,7 +252,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.wifi_off_rounded, size: 56, color: accent),
+              Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
               const SizedBox(height: 14),
               Text(
                 tr("Couldn't load posts"),
@@ -297,7 +298,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   padding: const EdgeInsets.only(top: 80),
                   child: Column(
                     children: [
-                      Icon(Icons.article_outlined, size: 56, color: accent),
+                      Icon(Icons.article_outlined, size: 56, color: AppTheme.accentText(context)),
                       const SizedBox(height: 12),
                       Text(
                         _filter == null

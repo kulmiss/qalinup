@@ -6,6 +6,7 @@ import '../Utils/app_logger.dart';
 import '../l10n/l10n.dart';
 import '../providers/user_provider.dart';
 import '../services/api_service.dart';
+import '../Utils/app_theme.dart';
 
 /// Pick how many cards to study a day (from home and from Settings).
 class DailyGoalSheet extends StatefulWidget {
@@ -128,7 +129,7 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
                     ? Icons.do_not_disturb_on_outlined
                     : Icons.flag_rounded,
                 color: selected
-                    ? scheme.primary
+                    ? AppTheme.accentText(context)
                     : scheme.onSurface.withValues(alpha: 0.7),
               ),
               const SizedBox(width: 14),
@@ -136,7 +137,7 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
                 child: Text(
                   DailyGoalSheet.label(cards),
                   style: TextStyle(
-                    color: selected ? scheme.primary : scheme.onSurface,
+                    color: selected ? AppTheme.accentText(context) : scheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -149,7 +150,7 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                    : Icon(Icons.check_circle_rounded, color: scheme.primary),
+                    : Icon(Icons.check_circle_rounded, color: AppTheme.accentText(context)),
             ],
           ),
         ),

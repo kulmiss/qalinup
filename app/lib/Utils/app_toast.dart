@@ -537,7 +537,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                 ),
                               ),
                               child: Text(
-                                trf('{0} {1} left', [daysLeft, daysLeft == 1 ? 'day' : 'days']),
+                                daysLeft == 1 ? tr('1 day left') : trf('{0} days left', [daysLeft]),
                                 style: const TextStyle(
                                   color: Color(0xFFFFCA28),
                                   fontSize: 12,

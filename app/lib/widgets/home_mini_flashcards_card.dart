@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import 'auto_text.dart';
 import 'flip_card.dart';
+import '../Utils/app_theme.dart';
 
 // =====================================================================
 // Mini flashcards, like the full flashcards screen:
@@ -427,7 +428,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           child: OutlinedButton(
             onPressed: () => _restart(),
             style: OutlinedButton.styleFrom(
-              foregroundColor: _accent,
+              foregroundColor: AppTheme.accentText(context),
               side: BorderSide(color: c.border, width: 1.5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -443,7 +444,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           onPressed: widget.onOpenSet,
           child: Text(
             tr('Open full set'),
-            style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppTheme.accentText(context), fontWeight: FontWeight.w700),
           ),
         ),
       ],

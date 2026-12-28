@@ -197,6 +197,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
+        // The page colour, not the blue of the theme: dark icons in light mode.
+        foregroundColor: scheme.onSurface,
+        iconTheme: IconThemeData(color: scheme.onSurface),
+        actionsIconTheme: IconThemeData(color: scheme.onSurface),
+        systemOverlayStyle: theme.brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 0,
@@ -212,7 +219,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 child: NameWithTick(
                   _user?.name ?? '',
                   isPremium: _user?.isPremium ?? false,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: scheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
@@ -426,19 +434,22 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 20),
 
           // Flat stat boxes
-          Row(
-            children: [
-              if (ConfigService.setsEnabled)
-                Expanded(
-                  child: _StatBox(value: setsCount, label: tr('Flashcard sets')),
-                ),
-              if (ConfigService.postsEnabled) ...[
-                if (ConfigService.setsEnabled) const SizedBox(width: 12),
-                Expanded(
-                  child: _StatBox(value: postsCount, label: tr('Posts')),
-                ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch, // same height
+              children: [
+                if (ConfigService.setsEnabled)
+                  Expanded(
+                    child: _StatBox(value: setsCount, label: tr('Flashcard sets')),
+                  ),
+                if (ConfigService.postsEnabled) ...[
+                  if (ConfigService.setsEnabled) const SizedBox(width: 12),
+                  Expanded(
+                    child: _StatBox(value: postsCount, label: tr('Posts')),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
