@@ -468,6 +468,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
+                  icon: Icons.block_rounded,
+                  iconColor: Colors.redAccent,
+                  title: tr('Blocked people'),
+                  subtitle: tr("People you don't want to see"),
+                  onTap: () => AppRoutes.openBlockedUsers(context),
+                ),
+                _buildDivider(isDarkMode),
+                _SettingsTile(
                   icon: Icons.cleaning_services_rounded,
                   iconColor: _teal,
                   title: tr('Clear cache'),

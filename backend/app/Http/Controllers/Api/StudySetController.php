@@ -251,7 +251,7 @@ class StudySetController extends Controller
             // Private sets are invisible to anyone but the owner; link-only
             // sets need the link (or to have been opened with it before).
             $set = $byLink
-                ? $query->sharedByKey((string) $id)->first()
+                ? $query->sharedByKey((string) $id)->notBlockedFor($me)->first()
                 : $query->openableBy($me)->find($id);
 
             if ($set && $byLink) {
@@ -300,8 +300,8 @@ class StudySetController extends Controller
 
             // Players on each game's leaderboard (the 🏆 on the modes).
             $data['leaderboards'] = [
-                'match'       => MatchScore::where('study_set_id', $set->id)->count(),
-                'speed_round' => SpeedRoundScore::where('study_set_id', $set->id)
+                'match'       => MatchScore::board($set->id, $me)->count(),
+                'speed_round' => SpeedRoundScore::board($set->id, $me)
                     ->distinct()
                     ->count('user_id'),
             ];

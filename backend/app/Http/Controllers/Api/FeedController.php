@@ -10,6 +10,7 @@ use App\Models\SponsoredAd;
 use App\Models\StudySet;
 use App\Models\Topic;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Services\InterestService;
 use App\Services\ReviewScheduler;
 use App\Services\StreakService;
@@ -82,8 +83,8 @@ class FeedController extends Controller
             // Topic page: everything in the topic, including your own
             // (even if you're an admin — others still never see admins').
             $whose = fn($q) => $topic
-                ? $q->where(fn($w) => $w->fromVisibleAuthors()->orWhere('user_id', $me))
-                : $q->fromVisibleAuthors()->where('user_id', '!=', $me);
+                ? $q->notBlockedFor($me)->where(fn($w) => $w->fromVisibleAuthors()->orWhere('user_id', $me))
+                : $q->notBlockedFor($me)->fromVisibleAuthors()->where('user_id', '!=', $me);
 
             // posts_enabled / sets_enabled = 0 in configs: that kind is
             // left out, even for older app versions that still ask for it.
@@ -228,6 +229,7 @@ class FeedController extends Controller
             $jumpBackIn = StudySet::query()
                 ->select('study_sets.*')
                 ->where(fn($q) => $q->where('user_id', $me)->orWhere('visible_to', 'everyone'))
+                ->notBlockedFor($me)
                 // Start from what YOU studied (indexed by user) instead of
                 // asking every public set "did this user study you?".
                 ->where(fn($q) => $q
@@ -311,7 +313,8 @@ class FeedController extends Controller
 
             // "Top creators": people with the most public sets. Same list
             // for everyone, so it's counted once every 10 minutes and
-            // each user just drops themselves from it.
+            // each user just drops themselves (and blocked people) from it.
+            $hidden = UserBlock::idsHiddenFrom($me);
             $creators = Cache::remember('home:top_creators', 600, fn() => User::select('id', 'name', 'photo', 'premium_until')
                 ->visibleToPublic()
                 ->withCount(['studySets as sets_count' => fn($q) => $q->where('visible_to', 'everyone')])
@@ -321,12 +324,13 @@ class FeedController extends Controller
                 ->limit(11)
                 ->get())
                 ->where('id', '!=', $me)
+                ->whereNotIn('id', $hidden)
                 ->take(10)
                 ->values();
 
             // "Quick quiz": 3 multiple-choice questions from one public set,
             // from your topics when possible.
-            $quickQuiz = $this->quickQuiz($me, array_slice(array_keys($myTopics), 0, 5));
+            $quickQuiz = $this->quickQuiz($me, $hidden, array_slice(array_keys($myTopics), 0, 5));
 
             // Sponsored cards: live ads only. A failure here must never
             // break the home screen, so it falls back to none.
@@ -384,9 +388,10 @@ class FeedController extends Controller
         try {
             $isMe = $request->user()->id === (int) $id;
 
-            // Hidden users (admins) don't exist to anyone but themselves.
+            // Hidden users (admins) don't exist to anyone but themselves,
+            // and people who blocked each other don't exist to each other.
             $user = User::select('id', 'name', 'photo', 'premium_until')
-                ->when(!$isMe, fn($q) => $q->visibleToPublic())
+                ->when(!$isMe, fn($q) => UserBlock::hide($q->visibleToPublic(), 'users.id', $request->user()->id))
                 ->find($id);
             if (!$user) {
                 return response()->json(['status' => false, 'message' => 'User not found'], 404);
@@ -401,10 +406,10 @@ class FeedController extends Controller
                     'is_premium'  => $user->is_premium,
                     'is_me'       => $isMe,
                     'sets_count'  => $this->setsEnabled()
-                        ? $this->visibleTo(StudySet::query(), $user->id, $isMe)->count()
+                        ? $this->visibleTo(StudySet::query(), $user->id, $request->user()->id)->count()
                         : 0,
                     'posts_count' => $this->postsEnabled()
-                        ? $this->visibleTo(Post::query(), $user->id, $isMe)->count()
+                        ? $this->visibleTo(Post::query(), $user->id, $request->user()->id)->count()
                         : 0,
                 ],
             ]);
@@ -420,13 +425,11 @@ class FeedController extends Controller
     public function sets(Request $request, $id)
     {
         try {
-            $isMe = $request->user()->id === (int) $id;
-
             if (!$this->setsEnabled()) {
                 return response()->json(['status' => true, 'data' => []]);
             }
 
-            $sets = $this->visibleTo(StudySet::query(), (int) $id, $isMe)
+            $sets = $this->visibleTo(StudySet::query(), (int) $id, $request->user()->id)
                 ->with(self::AUTHOR)
                 ->withCount('flashcards')
                 ->latest()
@@ -446,14 +449,13 @@ class FeedController extends Controller
     public function posts(Request $request, $id)
     {
         try {
-            $me   = $request->user()->id;
-            $isMe = $me === (int) $id;
+            $me = $request->user()->id;
 
             if (!$this->postsEnabled()) {
                 return response()->json(['status' => true, 'data' => []]);
             }
 
-            $posts = $this->visibleTo(Post::query(), (int) $id, $isMe)
+            $posts = $this->visibleTo(Post::query(), (int) $id, $me)
                 ->withLikeInfo($me)
                 ->with(self::AUTHOR)
                 ->latest()
@@ -473,19 +475,20 @@ class FeedController extends Controller
      * Seeded by day + user, so the quiz stays the same all day for this
      * user (no reshuffling on refresh) and changes tomorrow.
      */
-    private function quickQuiz(int $me, array $topicSlugs = []): ?array
+    private function quickQuiz(int $me, array $hidden, array $topicSlugs = []): ?array
     {
         $seed = crc32(now()->toDateString() . ':' . $me);
 
         // Public sets with 4+ cards (id => owner), counted once every
-        // 10 minutes for everyone; then this user's own sets are dropped.
+        // 10 minutes for everyone; then this user's own sets are dropped,
+        // and those of blocked people ($hidden).
         $candidates = collect(Cache::remember('home:quiz_candidates', 600, fn() => StudySet::fromVisibleAuthors()
             ->where('visible_to', 'everyone')
             ->has('flashcards', '>=', 4)
             ->orderBy('id')
             ->pluck('user_id', 'id')
             ->all()))
-            ->reject(fn($ownerId) => (int) $ownerId === $me)
+            ->reject(fn($ownerId) => (int) $ownerId === $me || in_array((int) $ownerId, $hidden, true))
             ->keys()
             ->values();
 
@@ -550,6 +553,7 @@ class FeedController extends Controller
     private function publicSetsFromOthers(int $me)
     {
         return StudySet::fromVisibleAuthors()
+            ->notBlockedFor($me)
             ->select('study_sets.*')
             ->where('visible_to', 'everyone')
             ->where('user_id', '!=', $me)
@@ -666,12 +670,12 @@ class FeedController extends Controller
 
     /**
      * Owner sees everything; everyone else sees only public items,
-     * and nothing at all from hidden users (admins).
+     * and nothing at all from hidden users (admins) or across a block.
      */
-    private function visibleTo($query, int $userId, bool $isMe)
+    private function visibleTo($query, int $userId, int $me)
     {
         return $query->where('user_id', $userId)
-            ->when(!$isMe, fn($q) => $q->where('visible_to', 'everyone')->fromVisibleAuthors());
+            ->when($userId !== $me, fn($q) => $q->where('visible_to', 'everyone')->fromVisibleAuthors()->notBlockedFor($me));
     }
 
     /** The post or set id of a feed item. */

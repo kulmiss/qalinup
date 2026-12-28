@@ -22,6 +22,7 @@ import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/premium/premium_screen.dart';
 import '../screens/premium/subscription_screen.dart';
 import '../screens/premium/premium_welcome_screen.dart';
+import '../screens/settings/blocked_users_screen.dart';
 import '../screens/settings/report_problem_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/support_about_screen.dart';
@@ -77,6 +78,7 @@ class AppRoutes {
   static const String subscription = '/subscription';
   static const String reportProblem = '/report_problem';
   static const String supportAbout = '/support_about';
+  static const String blockedUsers = '/blocked_users';
 
   // Routes that take arguments
   static const String postsFeed = '/posts_feed';
@@ -120,6 +122,7 @@ class AppRoutes {
     subscription: (_) => const SubscriptionScreen(),
     reportProblem: (_) => const ReportProblemScreen(),
     supportAbout: (_) => const SupportAboutScreen(),
+    blockedUsers: (_) => const BlockedUsersScreen(),
   };
 
   /// Routes that carry arguments. Registered on
@@ -492,6 +495,9 @@ class AppRoutes {
 
   static Future<T?> openSupportAbout<T>(BuildContext context) =>
       _push<T>(context, supportAbout);
+
+  static Future<T?> openBlockedUsers<T>(BuildContext context) =>
+      _push<T>(context, blockedUsers);
 
   // ---------------- Social / shared ----------------
 

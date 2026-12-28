@@ -30,7 +30,7 @@ class LeaderboardNotifier
     {
         // Passed = slower than your new time, but they were ahead of (or
         // level with) your old one.
-        $passed = MatchScore::where('study_set_id', $set->id)
+        $passed = MatchScore::board($set->id, $userId)
             ->where('user_id', '!=', $userId)
             ->where('time_ms', '>', $newMs)
             ->when($oldMs !== null, fn ($q) => $q->where('time_ms', '<=', $oldMs))
@@ -50,7 +50,7 @@ class LeaderboardNotifier
     /** You improved your Speed Round score from $old (null = first) to $new. */
     public function speedRound(StudySet $set, int $userId, ?int $old, int $new, int $seconds): void
     {
-        $passed = SpeedRoundScore::where('study_set_id', $set->id)
+        $passed = SpeedRoundScore::board($set->id, $userId)
             ->where('seconds', $seconds)
             ->where('user_id', '!=', $userId)
             ->where('score', '<', $new)

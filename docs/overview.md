@@ -26,7 +26,7 @@ Main features:
 - **Daily goal and streak freeze:** pick 10, 20, 30 or 50 cards a day; one missed day a week doesn't end the streak (two with Plus).
 - **Cards from a photo or PDF:** AI suggests cards, you check them, then save them as a normal set.
 - **Classes:** a teacher makes a class, shares a code, adds sets and sees who studied what (Profile → Classes).
-- **Social:** posts, likes, profiles, reports.
+- **Social:** posts, likes, profiles, reports, blocking people.
 - **Plus:** paid plan through Waafi. History and receipts are in the app.
 - **Languages:** English and Somali.
 
@@ -61,6 +61,7 @@ Everything here is new. Nothing old was renamed or removed, so old app versions 
 | Daily goal, streak freeze | `POST /user/daily-goal {cards}`; `me` sends `daily_goal`; `home?today=YYYY-MM-DD` sends `today` | `StreakService` |
 | Cards from a photo or PDF | `GET /ai/cards` (how many are left), `POST /ai/cards` (file) | `AiCardController`, `AiCardMaker` |
 | Classes | see below | `StudyClassController`, `StudyClass` |
+| Block user | `GET /blocks`, `POST` / `DELETE /users/{id}/block` | `BlockController`, `UserBlock`; app: `BlockService` |
 
 Classes (all need login):
 

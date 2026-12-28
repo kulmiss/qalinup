@@ -52,6 +52,9 @@ class StudySet extends Model
      * Sets also open for everybody in a class they were added to, private
      * ones too. But someone else's set that is "only me" stays closed: the
      * class owner can only open up their OWN private sets.
+     *
+     * A block doesn't close this door, or a student couldn't do the homework
+     * any more. The student can leave, the teacher can remove them.
      */
     protected function orSharedWith(Builder $query, int $userId): void
     {

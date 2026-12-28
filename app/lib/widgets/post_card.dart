@@ -7,10 +7,12 @@ import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
 import '../Utils/constants.dart';
+import '../dialogs/block_user_dialog.dart';
 import '../l10n/l10n.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
+import '../services/block_service.dart';
 import 'plus_tick.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
@@ -771,8 +773,10 @@ class _PostMenu extends StatelessWidget {
     final c = _PostColors.of(context);
     final hasText = (post.body ?? '').isNotEmpty;
 
-    // Owner actions present = it's your post; otherwise you can report it.
-    final isMine = onEdit != null || onDelete != null;
+    // Yours (also in search, without owner actions); otherwise you can
+    // report it or block its author.
+    final isMine =
+        onEdit != null || onDelete != null || BlockService.isMe(post.userId);
 
     PopupMenuItem<String> item(
       String value,
@@ -806,6 +810,8 @@ class _PostMenu extends StatelessWidget {
             onDelete?.call();
           case 'report':
             showReportSheet(context, type: ReportTarget.post, id: post.id);
+          case 'block':
+            confirmBlockUser(context, userId: post.userId, name: post.user?.name);
           case 'copy':
             Clipboard.setData(ClipboardData(text: post.body!));
             AppLogger.i('Copied text of post ${post.id}', 'PostCard');
@@ -827,6 +833,13 @@ class _PostMenu extends StatelessWidget {
             'report',
             Icons.flag_outlined,
             tr('Report post'),
+            color: Colors.redAccent,
+          ),
+        if (!isMine)
+          item(
+            'block',
+            Icons.block_rounded,
+            tr('Block user'),
             color: Colors.redAccent,
           ),
       ],

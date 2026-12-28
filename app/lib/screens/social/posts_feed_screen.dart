@@ -8,6 +8,7 @@ import '../../models/feed_item.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/config_service.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/ad_widgets.dart';
@@ -63,6 +64,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       'Posts feed opened${_filter != null ? " (#${_filter!.slug})" : ""}',
       _tag,
     );
+    BlockService.changed.addListener(_onBlockChange);
     TopicService.popular().then((list) {
       if (mounted) setState(() => _topics = list);
     });
@@ -71,8 +73,19 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
 
   @override
   void dispose() {
+    BlockService.changed.removeListener(_onBlockChange);
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Someone was blocked: their posts and sets go, the rest stays in place.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null || !change.blocked) return;
+    setState(() {
+      _items = [..._items.where((i) => i.authorId != change.userId)];
+    });
+    if (_items.isEmpty) _load();
   }
 
   Future<FeedPage> _fetch({String? before}) async {

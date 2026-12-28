@@ -63,6 +63,10 @@ php artisan optimize:clear && php artisan optimize
 
 To go back: `php artisan migrate:rollback --step=5` (this deletes review dates, daily goals and classes).
 
+### Block user (Dec 2026): once
+
+`php artisan migrate --force` adds the table `user_blocks`. Run it right after `git pull`: until then the feed, profiles and search give errors. The old app works fine with the new backend; release the new app after it.
+
 ### Photo clean-up: once
 
 After the deploy that adds it, clean the photos that are already on the server (new ones are cleaned on upload). Back up `storage/app/public` first.

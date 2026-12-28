@@ -20,6 +20,7 @@ import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/ad_service.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/config_service.dart';
 import '../../services/study_events.dart';
@@ -270,6 +271,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     super.initState();
     _scroll.addListener(_onScroll);
     StudyEvents.saved.addListener(_onStudySaved);
+    BlockService.changed.addListener(_onBlockChange);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         final today = _today;
@@ -299,6 +301,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     _refreshSoon();
   }
 
+  /// Someone was blocked (their posts go at once) or unblocked: the rows,
+  /// games and creators can all change, so everything is loaded again.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null) return;
+    if (change.blocked) {
+      setState(() {
+        _items = [..._items.where((i) => i.authorId != change.userId)];
+        _rebuildBlocks();
+      });
+    }
+    _load(refresh: true);
+  }
+
   /// One refresh after the last save (a round saves several things).
   /// Behind another screen it waits until you're back on home.
   void _refreshSoon() {
@@ -320,6 +336,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   void dispose() {
     AppRoutes.routeObserver.unsubscribe(this);
     StudyEvents.saved.removeListener(_onStudySaved);
+    BlockService.changed.removeListener(_onBlockChange);
     _studiedTimer?.cancel();
     _lifecycle.dispose();
     _scroll.removeListener(_onScroll);

@@ -12,6 +12,7 @@ import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/Utils/app_theme.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 import 'package:ilays_flutter/dialogs/appearance_bottom_sheet.dart';
+import 'package:ilays_flutter/dialogs/block_user_dialog.dart';
 import 'package:ilays_flutter/dialogs/daily_goal_sheet.dart';
 import 'package:ilays_flutter/dialogs/logout_dialog.dart';
 import 'package:ilays_flutter/models/study_set.dart';
@@ -33,6 +34,7 @@ import 'package:ilays_flutter/screens/onboarding/onboarding_screen.dart';
 import 'package:ilays_flutter/screens/premium/premium_screen.dart';
 import 'package:ilays_flutter/screens/premium/premium_welcome_screen.dart';
 import 'package:ilays_flutter/screens/premium/subscription_screen.dart';
+import 'package:ilays_flutter/screens/settings/blocked_users_screen.dart';
 import 'package:ilays_flutter/screens/settings/report_problem_screen.dart';
 import 'package:ilays_flutter/screens/settings/settings_screen.dart';
 import 'package:ilays_flutter/screens/settings/support_about_screen.dart';
@@ -227,7 +229,10 @@ Object? demoAnswer(ApiCall call) {
     'posts' => _posts,
     'posts/1' => _posts[0],
     'topics' => _topics,
+    'blocks' => [_omar, _sahra],
     'users/2' => {..._omar, 'sets_count': 12, 'posts_count': 124, 'is_me': false},
+    'users/2/sets' => [_chemistry],
+    'users/2/posts' => [_posts[0]],
     'search' => {
       'sets': [_chemistry, _cell],
       'posts': _posts,
@@ -425,6 +430,10 @@ final Map<String, Widget Function()> demoScreens = {
   'profile': () => const ProfileScreen(),
   'user_profile': () => const UserProfileScreen(userId: 2),
   'settings': () => const SettingsScreen(),
+  'blocked': () => const BlockedUsersScreen(),
+  'block_dialog': () => _Opener(
+    (c) => confirmBlockUser(c, userId: 2, name: 'Omar Maxamed Xasan'),
+  ),
   'support': () => const SupportAboutScreen(),
   'report_problem': () => const ReportProblemScreen(),
   'premium': () => const PremiumScreen(),
@@ -504,6 +513,7 @@ Future<void> openDemo(
               darkTheme: _withEmoji(AppTheme.darkTheme),
               themeMode: mode,
               navigatorObservers: [AppRoutes.routeObserver],
+              routes: {...AppRoutes.routes}..remove(AppRoutes.initializer),
               onGenerateRoute: AppRoutes.onGenerateRoute,
               home: screen(),
             ),

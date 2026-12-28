@@ -144,7 +144,7 @@ class SpeedRoundScoreController extends Controller
     /** Top 50, plus your own row if you're below them. */
     private function board(StudySet $set, int $seconds, int $userId): array
     {
-        $base = fn () => SpeedRoundScore::where('study_set_id', $set->id)
+        $base = fn () => SpeedRoundScore::board($set->id, $userId)
             ->where('seconds', $seconds);
 
         // One fixed order: highest score, then first to reach it, then id.

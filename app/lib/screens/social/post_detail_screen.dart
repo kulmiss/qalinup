@@ -6,6 +6,7 @@ import '../../Utils/app_routes.dart';
 import '../../l10n/l10n.dart';
 import '../../models/post.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
@@ -22,8 +23,12 @@ class PostDetailScreen extends StatefulWidget {
   State<PostDetailScreen> createState() => _PostDetailScreenState();
 }
 
-class _PostDetailScreenState extends State<PostDetailScreen> {
+class _PostDetailScreenState extends State<PostDetailScreen>
+    with ClosesWhenBlocked {
   static const _tag = 'PostDetailScreen';
+
+  @override
+  int? get authorId => _post?.userId;
 
   Post? _post;
   bool _loading = true;

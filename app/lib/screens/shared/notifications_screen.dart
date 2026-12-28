@@ -6,6 +6,7 @@ import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_notification.dart';
+import '../../services/block_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/ad_widgets.dart';
@@ -47,13 +48,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 400) _loadMore();
     });
+    BlockService.changed.addListener(_onBlockChange);
     _load();
   }
 
   @override
   void dispose() {
+    BlockService.changed.removeListener(_onBlockChange);
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Someone was blocked: their likes leave the list.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null || !change.blocked) return;
+    setState(() {
+      _items = [..._items.where((n) => n.actor?.id != change.userId)];
+    });
   }
 
   /// Applies the chosen sort and filter to what's loaded, so the list is

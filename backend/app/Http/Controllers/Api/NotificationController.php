@@ -20,7 +20,7 @@ class NotificationController extends Controller
         try {
             $oldest = $request->query('sort') === 'oldest';
 
-            $page = UserNotification::where('user_id', $request->user()->id)
+            $page = UserNotification::shownTo($request->user()->id)
                 ->when($request->boolean('unread'), fn ($q) => $q->whereNull('read_at'))
                 ->with([
                     'actor:id,name,photo,premium_until',                         // likes: who did it
@@ -47,7 +47,7 @@ class NotificationController extends Controller
     public function unreadCount(Request $request)
     {
         try {
-            $count = UserNotification::where('user_id', $request->user()->id)
+            $count = UserNotification::shownTo($request->user()->id)
                 ->whereNull('read_at')
                 ->count();
 
