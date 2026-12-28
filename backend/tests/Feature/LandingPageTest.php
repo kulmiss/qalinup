@@ -87,6 +87,7 @@ class LandingPageTest extends TestCase
 
         $digits
             ? $page->assertSee("https://wa.me/{$digits}?text=", false)->assertSee('Become a Plus member on WhatsApp')
+                ->assertDontSee('WhatsApp: ')->assertDontSee('+252') // only the button, no number to read
             : $page->assertDontSee('wa.me')->assertDontSee('WhatsApp');
     }
 
