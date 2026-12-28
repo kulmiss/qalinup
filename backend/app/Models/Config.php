@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use App\Support\ReadyPages;
 
 class Config extends Model
 {
@@ -50,6 +51,9 @@ class Config extends Model
     private static function flushCacheFor(self $config): void
     {
         $key = $config->key;
+
+        // The website shows the app's name, the WhatsApp number and limits.
+        ReadyPages::clear();
 
         // This process's memory of it.
         unset(self::$memo[$key]);

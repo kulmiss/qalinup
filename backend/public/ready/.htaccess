@@ -1,0 +1,18 @@
+# Ready-made pages (see app/Support/ReadyPages.php). PHP doesn't run for
+# these, so they get the same headers here as SecurityHeaders.php gives.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+    Header set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header set Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+    Header set Vary "Accept-Encoding, X-App-Locale"
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html
+</IfModule>
+AddDefaultCharset utf-8

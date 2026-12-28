@@ -1,3 +1,5 @@
+@extends('site.layout')
+
 {{--
     Shared-link page (/s, /p, /u). Each page passes:
     $title, $description, $url (canonical), $image (preview picture),
@@ -11,15 +13,11 @@
         ? $storeUrl . (str_contains($storeUrl, '?') ? '&' : '?') . 'referrer=' . rawurlencode(ltrim($path, '/'))
         : null;
 @endphp
-<!DOCTYPE html>
-<html lang="en">
 
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }}</title>
-    <meta name="description" content="{{ $description }}">
-    <meta name="theme-color" content="#0A092D">
+@section('full-title', $title)
+@section('description', $description)
+
+@section('head')
     <link rel="canonical" href="{{ $url }}">
 
     {{-- Rich previews: WhatsApp, Facebook, Telegram, Messenger, X, … --}}
@@ -46,60 +44,43 @@
     <meta property="al:android:package" content="{{ $package }}">
     <meta property="al:android:app_name" content="{{ $brand }}">
     <meta property="al:web:should_fallback" content="true">
+@endsection
 
-    <style>
-        :root {
-            --bg: #F6F7FB; --card: #fff; --text: #282E3E; --sub: #586380;
-            --line: #E3E6F0; --accent: #4255FF;
-        }
-        @media (prefers-color-scheme: dark) {
-            :root { --bg: #0A092D; --card: #2E3856; --text: #fff; --sub: #B6BAD4; --line: #2E3856; }
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0; background: var(--bg); color: var(--text);
-            font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-        }
-        .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 32px; }
-        .hero {
-            width: 100%; aspect-ratio: 1200 / 630; display: block;
-            border-radius: 18px; object-fit: cover; background: #0A092D;
-            box-shadow: 0 10px 30px rgba(10, 9, 45, .25);
-        }
-        .card {
-            background: var(--card); border: 1.5px solid var(--line);
-            border-radius: 14px; padding: 16px; margin-top: 14px;
-        }
-        h1 { font-size: 24px; margin: 18px 0 4px; line-height: 1.25; }
-        .meta { color: var(--sub); font-size: 14px; }
-        .muted { color: var(--sub); }
-        .cta {
-            display: block; margin: 22px 0 0; padding: 15px; text-align: center;
-            background: var(--accent); color: #fff; border-radius: 14px;
-            font-weight: 800; font-size: 16px; text-decoration: none;
-        }
-        .cta.outline {
-            margin-top: 10px; background: transparent; color: var(--text);
-            border: 2px solid var(--line);
-        }
-        .brand { text-align: center; color: var(--sub); margin-top: 16px; font-size: 14px; }
-        @yield('style')
-    </style>
-</head>
+@section('nav')
+    <a href="/#review">{{ app()->getLocale() === 'so' ? 'Sida uu u shaqeeyo' : 'How it works' }}</a>
+    <a href="/#plus">Plus</a>
+@endsection
 
-<body>
-    <main class="wrap">
+@section('frame-style')
+    .share { background: linear-gradient(var(--brand) 210px, transparent 0); padding: 28px 16px 56px; }
+    .share > * { max-width: 600px; margin-inline: auto; }
+    .hero { width: 100%; aspect-ratio: 1200 / 630; border-radius: 28px; object-fit: cover; background: #0a092d; box-shadow: 0 24px 50px -18px #0a092d99; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 20px; margin-top: 14px; }
+    h1 { font-size: 1.875rem; margin-top: 26px; }
+    .meta { color: var(--sub); margin-top: 4px; }
+    .muted { color: var(--sub); }
+    .cta { display: flex; min-height: 56px; align-items: center; justify-content: center; padding: 14px; margin-top: 24px; background: #4255ff; color: #fff; border-radius: 16px; font-weight: 800; font-size: 1.125rem; text-align: center; text-decoration: none; }
+    .cta.outline { margin-top: 12px; background: var(--sun); color: #1b1f3b; }
+    .brand { text-align: center; color: var(--sub); margin-top: 18px; }
+@endsection
+
+@section('main')
+    <main class="share">
         <img class="hero" src="{{ $image }}" alt="{{ $imageAlt ?? $title }}" width="1200" height="630">
 
-        @yield('content')
+        <div>
+            @yield('content')
 
-        <a id="open" class="cta" href="{{ url($path) }}">{{ $openLabel ?? 'Open in the app' }}</a>
-        @if ($storeLink)
-            <a class="cta outline" href="{{ $storeLink }}">Get {{ $brand }} free</a>
-        @endif
-        <div class="brand">Study smarter with flashcards and your classmates</div>
+            <a id="open" class="cta" href="{{ url($path) }}">{{ $openLabel ?? 'Open in the app' }}</a>
+            @if ($storeLink)
+                <a class="cta outline" href="{{ $storeLink }}">Get {{ $brand }} free</a>
+            @endif
+            <div class="brand">Study smarter with flashcards and your classmates</div>
+        </div>
     </main>
+@endsection
 
+@section('scripts')
     <script>
         // Android: "Open" hands the link (with ?play=… etc.) straight to the
         // app, or to the Play Store when the app isn't installed.
@@ -114,6 +95,4 @@
                 'end';
         })();
     </script>
-</body>
-
-</html>
+@endsection

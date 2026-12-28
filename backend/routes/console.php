@@ -10,6 +10,9 @@ Artisan::command('inspire', function () {
 
 
 
+// Website pages are made again now and then (year, settings changed by hand).
+Schedule::command('pages:clear')->hourly();
+
 Schedule::command('flashcards:prune-images')->dailyAt('03:00');
 
 // Delete app login tokens that have expired (config/sanctum.php).

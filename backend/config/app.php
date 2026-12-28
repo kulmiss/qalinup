@@ -7,6 +7,10 @@ return [
     // Android app id: shared links' "Open in app" button and App Links.
     'android_package' => env('ANDROID_PACKAGE', 'com.kulmis.ilays'),
 
+    // Website pages kept as ready-made files (App\Support\ReadyPages).
+    'ready_pages' => (bool) env('READY_PAGES', env('APP_ENV', 'production') === 'production'),
+    'ready_pages_dir' => public_path('ready'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Every deploy runs `php artisan optimize:clear`: new code, new pages.
+        $this->optimizes(clear: 'pages:clear', key: 'website pages');
+
         if (config('app.env') === 'production') {
             URL::forceScheme('https');
         }

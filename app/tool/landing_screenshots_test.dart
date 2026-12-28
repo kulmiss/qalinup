@@ -19,18 +19,23 @@ import 'package:toastification/toastification.dart';
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/Utils/app_theme.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
+import 'package:ilays_flutter/l10n/l10n.dart';
 import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/models/today_info.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/classes/class_screen.dart';
 import 'package:ilays_flutter/screens/games/match_screen.dart';
+import 'package:ilays_flutter/screens/games/memory_screen.dart';
 import 'package:ilays_flutter/screens/games/speed_round_screen.dart';
+import 'package:ilays_flutter/screens/games/study_games_screens.dart';
+import 'package:ilays_flutter/screens/games/true_false_screen.dart';
 import 'package:ilays_flutter/screens/home/home_screen.dart';
 import 'package:ilays_flutter/screens/study/ai_cards_screen.dart';
 import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
 import 'package:ilays_flutter/screens/study/study_set_detail_screen.dart';
 import 'package:ilays_flutter/services/ai_cards_service.dart';
 import 'package:ilays_flutter/services/class_service.dart';
+import 'package:ilays_flutter/widgets/achievements_section.dart';
 
 import '../test/helpers/fake_api.dart';
 
@@ -124,6 +129,24 @@ final _class = {
   'join_url': 'https://example.test/c/BIO2A47',
 };
 
+Map<String, dynamic> _badge(String title, String icon, String metric, int goal, int progress) => {
+  'key': title,
+  'title': title,
+  'description': title,
+  'icon': icon,
+  'metric': metric,
+  'goal': goal,
+  'progress': progress,
+  'unlocked_at': progress >= goal ? _ago(const Duration(days: 3)) : null,
+};
+
+Map<String, dynamic> _score(int rank, Map<String, Object?> user, int ms) => {
+  'rank': rank,
+  'time_ms': ms,
+  'is_me': user['id'] == 1,
+  'user': user,
+};
+
 Object? _answer(ApiCall call) {
   final path = call.path.split('?').first;
   return switch (path) {
@@ -190,6 +213,26 @@ Object? _answer(ApiCall call) {
       'remaining_this_month': 2,
       'is_premium': false,
     },
+    'achievements' => [
+      _badge('3-day streak', '🔥', 'study_streak', 3, 6),
+      _badge('7-day streak', '⚡', 'study_streak', 7, 6),
+      _badge('First steps', '🌱', 'cards_studied', 10, 100),
+      _badge('100 cards', '🧠', 'cards_studied', 100, 100),
+      _badge('First set', '📚', 'sets_created', 1, 1),
+      _badge('5 sets', '🏗️', 'sets_created', 5, 2),
+    ],
+    'study-sets/10/match-scores' => {
+      'scores': [
+        _score(1, _me, call.body['time_ms'] as int),
+        _score(2, _sahra, 21700),
+        _score(3, _omar, 24900),
+        _score(4, _yusuf, 31200),
+      ],
+      'my_rank': 1,
+      'my_best_ms': call.body['time_ms'],
+      'new_best': true,
+      'total': 4,
+    },
     _ => <String, dynamic>{},
   };
 }
@@ -245,10 +288,13 @@ void _shot(
   String name,
   Widget Function() screen, {
   Future<void> Function(WidgetTester tester)? then,
+  String lang = 'en',
 }) {
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     testWidgets('$name ${mode.name}', (tester) async {
       debugDisableShadows = false;
+      AppLang.code = lang;
+      addTearDown(() => AppLang.code = 'en');
       tester.view.physicalSize = _screen * _sharpness;
       tester.view.devicePixelRatio = _sharpness;
       addTearDown(tester.view.reset);
@@ -306,7 +352,7 @@ void main() {
   setUp(() async {
     // One-time tips would cover the screens.
     await setUpFakeApp(prefs: {
-      for (final id in ['create', 'library', 'study_modes', 'game_match', 'game_speed'])
+      for (final id in ['create', 'library', 'study_modes', 'game_match', 'game_speed', 'game_memory', 'game_test', 'game_true_false'])
         'hint_seen_$id': true,
     });
     await SharedPrefsManager.init();
@@ -319,6 +365,87 @@ void main() {
   });
 
   _shot('home', () => const HomeScreen());
+  _shot('home-so', () => const HomeScreen(), lang: 'so');
+  _shot('achievements', () => const AchievementsScreen());
+
+  _shot(
+    'test',
+    () => TestScreen(title: 'Cell biology', cards: _flashcards),
+    then: (tester) async {
+      await tester.tap(find.byType(FilledButton).last); // Start test
+      await _wait(tester);
+      for (final e in _biology.entries) {
+        if (find.text(e.key).evaluate().isEmpty) continue;
+        if (find.text(e.value).evaluate().isEmpty) continue;
+        await tester.tap(find.text(e.value));
+        break;
+      }
+      await _wait(tester, 800);
+    },
+  );
+
+  _shot(
+    'truefalse',
+    () => TrueFalseScreen(title: 'Cell biology', cards: _flashcards),
+  );
+
+  _shot(
+    'memory',
+    () => MemoryScreen(title: 'Cell biology', cards: _flashcards),
+    then: (tester) async {
+      final tiles = find.descendant(
+        of: find.byType(GridView),
+        matching: find.byType(GestureDetector),
+      );
+      Future<String> open(int i) async {
+        await tester.tap(tiles.at(i));
+        await _wait(tester, 500);
+        return tester
+            .widgetList<Text>(find.descendant(of: tiles.at(i), matching: find.byType(Text)))
+            .map((t) => t.data ?? '')
+            .firstWhere((t) => _biology.containsKey(t) || _biology.containsValue(t));
+      }
+
+      bool pair(String a, String b) => _biology[a] == b || _biology[b] == a;
+
+      // Look at every card once, then find three pairs and open one more.
+      final seen = <String>[];
+      final found = <int>{};
+      for (var i = 0; i < 12; i += 2) {
+        seen..add(await open(i))..add(await open(i + 1));
+        if (pair(seen[i], seen[i + 1])) found.addAll([i, i + 1]);
+        await _wait(tester, 1500);
+      }
+      for (var i = 0; i < 12 && found.length < 6; i++) {
+        if (found.contains(i)) continue;
+        final j = seen.indexWhere((t) => pair(seen[i], t));
+        await open(i);
+        await open(j);
+        found.addAll([i, j]);
+        await _wait(tester, 900);
+      }
+      await open([for (var i = 0; i < 12; i++) i].firstWhere((i) => !found.contains(i)));
+    },
+  );
+
+  _shot(
+    'leaderboard',
+    () => MatchScreen(setId: 10, title: 'Cell biology', cards: _flashcards),
+    then: (tester) async {
+      // The game's clock is a real one: take about 15 seconds.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 15)));
+      for (final e in _biology.entries) {
+        if (find.text(e.key).evaluate().isEmpty) continue;
+        await tester.tap(find.text(e.key));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text(e.value));
+        await _wait(tester, 900);
+      }
+      await _wait(tester, 6000); // the confetti falls down
+      await tester.tap(find.text('Not now'));
+      await _wait(tester);
+    },
+  );
 
   _shot('set', () => StudySetDetailScreen(set: StudySet.fromJson(_cell)));
 
@@ -345,6 +472,8 @@ void main() {
     then: (tester) async {
       // Find two pairs, and pick one more tile.
       var found = 0;
+      // The game's clock is a real one: take about 15 seconds.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 15)));
       for (final e in _biology.entries) {
         if (find.text(e.key).evaluate().isEmpty) continue;
         await tester.tap(find.text(e.key));

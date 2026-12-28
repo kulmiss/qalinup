@@ -18,6 +18,21 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
+    # Website pages that are ready as a file: send it, PHP isn't needed.
+    # Never for the app (it asks in its own language) or ?lang=so.
+    # Pages: App\Support\ReadyPages. No file yet = Laravel answers.
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteCond %{QUERY_STRING} ^$
+    RewriteCond %{HTTP:X-App-Locale} ^$
+    RewriteCond %{DOCUMENT_ROOT}/ready/home.html -f
+    RewriteRule ^$ ready/home.html [L]
+
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteCond %{QUERY_STRING} ^$
+    RewriteCond %{HTTP:X-App-Locale} ^$
+    RewriteCond %{DOCUMENT_ROOT}/ready/$1.html -f
+    RewriteRule ^(faq|about|terms|privacy|delete-account)$ ready/$1.html [L]
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
