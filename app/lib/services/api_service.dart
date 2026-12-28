@@ -105,7 +105,9 @@ class ApiService {
   /// "server too slow" (TimeoutException), but for the caller it means the
   /// same thing: no response arrived.
   static bool _isConnectionDrop(Object e) =>
-      e is http.ClientException || e is HttpException;
+      e is http.ClientException ||
+      e is HttpException ||
+      e is TlsException; // cut off (or a Wi-Fi login page) while connecting
 
   /// A wall the server is deliberately enforcing right now. Never satisfied
   /// from cache -- stale content behind an active wall defeats the wall.
@@ -408,8 +410,12 @@ class ApiService {
       // 1. Await resolution of the response so 'data' is the actual result (Map/List)
       final dynamic data = await _processResponse(response);
 
-      // 2. Save to Cache ONLY if we have valid resolved data, encoded as a String
-      if (Constants.isCaching) {
+      // 2. Save to Cache ONLY if we have valid resolved data, encoded as a
+      // String, and nobody logged out meanwhile: the next account on this
+      // phone must not see this one's data.
+      final sameLogin =
+          await _storage.read(key: SharedPrefsKeys.authToken) == token;
+      if (Constants.isCaching && sameLogin) {
         await _cacheBox.put(cacheKey, {
           "data": jsonEncode(data),
           "timestamp": DateTime.now().toIso8601String(),

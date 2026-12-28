@@ -12,6 +12,7 @@ import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../Utils/app_theme.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -34,6 +35,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   // Sort / filter (top-right button).
   bool _oldestFirst = false;
   bool _unreadOnly = false;
+
+  /// Ignores answers that arrive after a new load (filter changed, refresh).
+  int _requestId = 0;
 
   bool get _filtered => _oldestFirst || _unreadOnly;
 
@@ -79,8 +83,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load() async {
+    final id = ++_requestId;
     setState(() {
       _loading = true;
+      _loadingMore = false;
       _error = null;
     });
     try {
@@ -89,7 +95,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         oldestFirst: _oldestFirst,
         unreadOnly: _unreadOnly,
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       AppLogger.i('Notifications: ${r.items.length}', _tag);
       setState(() {
         _items = _view(r.items);
@@ -98,14 +104,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
     } catch (e) {
       AppLogger.e('Notifications load failed: $e', tag: _tag);
-      if (mounted) setState(() => _error = AppErrors.friendly(e));
+      if (mounted && id == _requestId) {
+        setState(() => _error = AppErrors.friendly(e));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && id == _requestId) setState(() => _loading = false);
     }
   }
 
   Future<void> _loadMore() async {
     if (_loadingMore || _loading || !_more) return;
+    final id = _requestId;
     setState(() => _loadingMore = true);
     try {
       final r = await NotificationService.page(
@@ -113,16 +122,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         oldestFirst: _oldestFirst,
         unreadOnly: _unreadOnly,
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
+      // A new notification moves the pages: the last ones come again.
+      final seen = {for (final n in _items) n.id};
       setState(() {
-        _items = _view([..._items, ...r.items]);
+        _items = _view([
+          ..._items,
+          ...r.items.where((n) => !seen.contains(n.id)),
+        ]);
         _page++;
         _more = r.more;
       });
     } catch (e) {
       AppLogger.w('Notifications load-more failed: $e', _tag);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
   }
 
@@ -152,7 +166,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   trailing: on
-                      ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
+                      ? Icon(Icons.check_rounded, color: AppTheme.accentText(context))
                       : null,
                   onTap: () => setSheet(tap),
                 );
@@ -215,6 +229,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _oldestFirst = picked.oldest;
       _unreadOnly = picked.unread;
+      _items = []; // if it can't load, don't show the old filter's list
+      _more = false;
     });
     _load();
   }
@@ -262,8 +278,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
+            const SizedBox(height: 14),
             Text(
               tr("Couldn't load notifications"),
+              textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurface),
             ),
             TextButton(onPressed: _load, child: Text(tr('Try again'))),
@@ -274,17 +293,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
           children: [
             const SizedBox(height: 120),
             Icon(
               Icons.notifications_none_rounded,
               size: 64,
-              color: scheme.primary,
+              color: AppTheme.accentText(context),
             ),
             const SizedBox(height: 12),
             Center(
               child: Text(
                 _unreadOnly ? tr("You're all caught up") : tr('No notifications yet'),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -298,6 +319,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 _unreadOnly
                     ? tr('No unread notifications.')
                     : tr("When someone likes your post, you'll see it here."),
+                textAlign: TextAlign.center,
                 style: TextStyle(color: subtext),
               ),
             ),

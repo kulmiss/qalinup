@@ -10,6 +10,7 @@ import '../services/api_service.dart';
 import 'custom_app_bar.dart';
 import 'post_card.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 // =====================================================================
 // Quizlet design tokens: flat cards, 2px border, solid bottom "lip"
@@ -89,9 +90,10 @@ class _QCardState extends State<_QCard> {
     final edge = widget.edge ?? _Q.border(context);
     return GestureDetector(
       onTap: widget.onTap,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
+      // Without an onTap this card is no button, also not for screen readers.
+      onTapDown: widget.onTap == null ? null : (_) => _set(true),
+      onTapUp: widget.onTap == null ? null : (_) => _set(false),
+      onTapCancel: widget.onTap == null ? null : () => _set(false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
@@ -282,7 +284,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
         if (!_loading && !_failed)
           TextButton(
             onPressed: _openAll,
-            style: TextButton.styleFrom(foregroundColor: _Q.indigo),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.accentText(context)),
             child: AutoText(
               tr('View all'),
               style: TextStyle(fontWeight: FontWeight.w800),
@@ -317,7 +319,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
             onTap: _load,
             child: Row(
               children: [
-                const Icon(Icons.refresh_rounded, color: _Q.indigo),
+                Icon(Icons.refresh_rounded, color: AppTheme.accentText(context)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -354,7 +356,6 @@ class _AchievementsSectionState extends State<AchievementsSection> {
               height: 140,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: row.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 14),
@@ -648,7 +649,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
             ? Center(
                 child: TextButton.icon(
                   onPressed: _load,
-                  style: TextButton.styleFrom(foregroundColor: _Q.indigo),
+                  style: TextButton.styleFrom(foregroundColor: AppTheme.accentText(context)),
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(tr('Try again')),
                 ),
@@ -687,7 +688,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 8),
                     _FilterTabs(
                       labels: [for (final f in _filters) tr(f)],
                       selected: _filter,
@@ -698,9 +699,10 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                         padding: const EdgeInsets.only(top: 48),
                         child: Center(
                           child: Text(
-                            _filter == 1
+                            _filter == 1 || _items.isEmpty
                                 ? tr('No badges yet. Study a set to earn one.')
                                 : tr('Every badge is unlocked.'),
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: _Q.sub(context),
                               fontWeight: FontWeight.w700,
@@ -739,35 +741,39 @@ class _FilterTabs extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: _Q.border(context), width: 2)),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            GestureDetector(
-              onTap: () => onChanged(i),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                margin: const EdgeInsets.only(right: 22),
-                padding: const EdgeInsets.only(bottom: 10, top: 4),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: i == selected ? _Q.indigo : Colors.transparent,
-                      width: 3,
+      // Scrolls sideways when the labels don't fit (small phone, big text).
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              GestureDetector(
+                onTap: () => onChanged(i),
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  margin: const EdgeInsets.only(right: 22),
+                  padding: const EdgeInsets.only(bottom: 10, top: 14),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: i == selected ? _Q.indigo : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    labels[i],
+                    style: TextStyle(
+                      color: i == selected ? _Q.text(context) : _Q.sub(context),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-                child: Text(
-                  labels[i],
-                  style: TextStyle(
-                    color: i == selected ? _Q.text(context) : _Q.sub(context),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -861,11 +867,12 @@ class _CategorySection extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 4),
               itemCount: items.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 18,
                 crossAxisSpacing: 12,
-                mainAxisExtent: 182,
+                // Badge + up to two lines of title and two of progress.
+                mainAxisExtent: 116 + MediaQuery.textScalerOf(context).scale(68),
               ),
               itemBuilder: (_, i) => _GridTile(
                 achievement: items[i],
@@ -912,9 +919,15 @@ class _GridTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             a.unlocked ? tr('Earned') : a.progressLabel,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: a.unlocked ? _Category.of(a.metric).color : sub,
+              color: a.unlocked
+                  ? AppTheme.readable(Theme.of(context), _Category.of(a.metric).color)
+                  : sub,
               fontSize: 12.5,
+              height: 1.25,
               fontWeight: FontWeight.w700,
             ),
           ),

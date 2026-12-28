@@ -14,6 +14,7 @@ import '../services/api_service.dart';
 import 'plus_tick.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
+import '../Utils/app_theme.dart';
 
 export 'plus_tick.dart';
 
@@ -142,8 +143,6 @@ class _PostCardState extends State<PostCard> {
     final wasCount = _likes;
     final nowLiked = !wasLiked;
     HapticFeedback.lightImpact();
-
-    HapticFeedback.lightImpact();
     setState(() {
       _busy = true;
       _liked = nowLiked;
@@ -192,7 +191,9 @@ class _PostCardState extends State<PostCard> {
   Future<void> _share(BuildContext buttonContext) async {
     final name = post.user?.name ?? tr('Someone');
     final body = (post.body ?? '').trim();
-    final excerpt = body.length > 120 ? '${body.substring(0, 120)}…' : body;
+    // By characters: an emoji is never cut in half.
+    final letters = body.characters;
+    final excerpt = letters.length > 120 ? '${letters.take(120)}…' : body;
 
     final text = [
       if (excerpt.isNotEmpty) '"$excerpt"',
@@ -863,7 +864,7 @@ class UserAvatar extends StatelessWidget {
           : Text(
               u?.initial ?? '?',
               style: TextStyle(
-                color: accent,
+                color: AppTheme.accentText(context),
                 fontWeight: FontWeight.w800,
                 fontSize: radius * 0.9,
               ),
@@ -927,7 +928,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                   child: Text(
                     _expanded ? tr('Show less') : tr('Read more'),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: AppTheme.accentText(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),

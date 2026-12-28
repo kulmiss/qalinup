@@ -63,6 +63,15 @@ php artisan optimize:clear && php artisan optimize
 
 To go back: `php artisan migrate:rollback --step=5` (this deletes review dates, daily goals and classes).
 
+### Photo clean-up: once
+
+After the deploy that adds it, clean the photos that are already on the server (new ones are cleaned on upload). Back up `storage/app/public` first.
+
+```
+php artisan photos:clean --dry-run    # only counts
+php artisan photos:clean
+```
+
 ### When the app is on Google Play
 
 The website's buttons say "Coming soon on Google Play" until you turn the link on: Nova → Settings, set `play_store_live` to `1`. If the row isn't there, add it, or run `php artisan db:seed --class=ConfigSeeder --force` (it only adds missing rows).

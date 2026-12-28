@@ -25,6 +25,7 @@ import '../../widgets/post_card.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'create_set_screen.dart' show SetDeleted;
+import '../../Utils/app_theme.dart';
 
 export '../../widgets/study_set_widgets.dart' show showCardPreview;
 
@@ -55,6 +56,10 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   // Tab controller for the cards section tabs (All / Bookmarked)
   late final TabController _cardsTabController;
+
+  /// The set as opened, then the server's latest version (it can be
+  /// edited from here).
+  late StudySet _set = widget.set;
 
   List<Flashcard> _cards = [];
   bool _loading = true;
@@ -117,10 +122,10 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       _loading = true;
       _error = null;
     });
-    AppLogger.i('Loading cards for set ${widget.set.id}', _tag);
+    AppLogger.i('Loading cards for set ${_set.id}', _tag);
     try {
       final res = await ApiService().get(
-        'study-sets/${widget.set.id}',
+        'study-sets/${_set.id}',
         requireAuth: true,
         forceRefresh: true, // sets can be edited
       );
@@ -143,14 +148,16 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             if (int.tryParse('$id') != null) int.parse('$id'),
       };
       AppLogger.i(
-        'Loaded ${cards.length} cards for set ${widget.set.id} '
+        'Loaded ${cards.length} cards for set ${_set.id} '
         '(${status.length} with progress)',
         _tag,
       );
 
       if (mounted) {
         setState(() {
+          _set = StudySet.fromJson(res);
           _cards = cards;
+          if (_page >= cards.length) _page = 0; // cards were removed
           _status = status;
           _starred = starred;
           _saved = res['is_saved'] == true;
@@ -174,7 +181,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
         );
       }
     } catch (e) {
-      AppLogger.e('Cards load failed for set ${widget.set.id}: $e', tag: _tag);
+      AppLogger.e('Cards load failed for set ${_set.id}: $e', tag: _tag);
       if (mounted) setState(() => _error = AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -194,7 +201,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     HapticFeedback.selectionClick();
     setState(() => _saved = next);
 
-    final ok = await BookmarkService.saveSet(widget.set.id, next);
+    final ok = await BookmarkService.saveSet(_set.id, next);
     if (!mounted) return;
     if (!ok) setState(() => _saved = !next);
 
@@ -206,22 +213,22 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   void _report() {
-    AppLogger.i('Report tapped for set ${widget.set.id}', _tag);
-    showReportSheet(context, type: ReportTarget.set, id: widget.set.id);
+    AppLogger.i('Report tapped for set ${_set.id}', _tag);
+    showReportSheet(context, type: ReportTarget.set, id: _set.id);
   }
 
   /// Public link to this set (web page with a preview for social apps).
-  String get _shareUrl => widget.set.shareUrl;
+  String get _shareUrl => _set.shareUrl;
 
   /// "Only me" sets have no public page, so they can't be shared.
-  bool get _canShare => widget.set.visibleTo != 'just_me';
+  bool get _canShare => _set.visibleTo != 'just_me';
 
   /// Yours, or the owner lets anyone who can see it edit (from the server).
   bool _canEdit = false;
 
   Future<void> _edit() async {
-    AppLogger.i('Editing set ${widget.set.id} from its page', _tag);
-    final result = await AppRoutes.openCreateSet(context, set: widget.set);
+    AppLogger.i('Editing set ${_set.id} from its page', _tag);
+    final result = await AppRoutes.openCreateSet(context, set: _set);
     if (!mounted) return;
     if (result is SetDeleted) {
       Navigator.of(context).pop(result);
@@ -231,7 +238,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   Future<void> _share() async {
-    final set = widget.set;
+    final set = _set;
     final count = _cards.isNotEmpty ? _cards.length : set.flashcardsCount;
     final text = [
       '${set.title} · $count cards',
@@ -254,7 +261,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   }
 
   void _openAuthor() {
-    final set = widget.set;
+    final set = _set;
     AppLogger.i('Opening author ${set.userId} of set ${set.id}', _tag);
     AppRoutes.openUserProfile(
       context,
@@ -283,13 +290,13 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   void _openStudy(List<Flashcard> deck, String why) {
     if (deck.isEmpty) return;
     AppLogger.i(
-      'Study set ${widget.set.id} ($why, ${deck.length} cards)',
+      'Study set ${_set.id} ($why, ${deck.length} cards)',
       _tag,
     );
     AppRoutes.openFlashcards(
       context,
-      setId: widget.set.id,
-      title: widget.set.title,
+      setId: _set.id,
+      title: _set.title,
       cards: deck,
       onResults: (r, finished) {
         _applyResults(r);
@@ -308,11 +315,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _test() {
     if (_cards.length < 2) return _needMore(tr('Test'));
-    AppLogger.i('Test for set ${widget.set.id}', _tag);
+    AppLogger.i('Test for set ${_set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openTest(
       context,
-      title: widget.set.title,
+      title: _set.title,
       cards: _cards,
       onResults: (r, finished) => _gameResults(r, 'test', finished),
     );
@@ -320,13 +327,13 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _match() {
     if (_cards.length < 2) return _needMore(tr('Match'));
-    AppLogger.i('Match for set ${widget.set.id}', _tag);
+    AppLogger.i('Match for set ${_set.id}', _tag);
     AppRoutes.openMatch(
       context,
-      setId: widget.set.id,
-      title: widget.set.title,
+      setId: _set.id,
+      title: _set.title,
       cards: _cards,
-      shareKey: widget.set.shareKey,
+      shareKey: _set.shareKey,
       onResults: (r, finished) {
         _applyResults(r);
         if (finished) _markPlayed('match');
@@ -336,11 +343,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _trueFalse() {
     if (_cards.length < 2) return _needMore(tr('True or False'));
-    AppLogger.i('True/False for set ${widget.set.id}', _tag);
+    AppLogger.i('True/False for set ${_set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openTrueFalse(
       context,
-      title: widget.set.title,
+      title: _set.title,
       cards: _cards,
       onResults: (r, finished) => _gameResults(r, 'true_false', finished),
     );
@@ -348,14 +355,14 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _speedRound() {
     if (_cards.length < 2) return _needMore(tr('Speed Round'));
-    AppLogger.i('Speed Round for set ${widget.set.id}', _tag);
+    AppLogger.i('Speed Round for set ${_set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openSpeedRound(
       context,
-      setId: widget.set.id,
-      title: widget.set.title,
+      setId: _set.id,
+      title: _set.title,
       cards: _cards,
-      shareKey: widget.set.shareKey,
+      shareKey: _set.shareKey,
       onResults: (r, finished) => _gameResults(r, 'speed_round', finished),
     );
   }
@@ -365,11 +372,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       AppToast.warning(context, tr('Memory needs at least 3 cards'));
       return;
     }
-    AppLogger.i('Memory for set ${widget.set.id}', _tag);
+    AppLogger.i('Memory for set ${_set.id}', _tag);
     _gameStarted = DateTime.now();
     AppRoutes.openMemory(
       context,
-      title: widget.set.title,
+      title: _set.title,
       cards: _cards,
       onResults: (r, finished) => _gameResults(r, 'memory', finished),
     );
@@ -471,7 +478,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     _applyResults(results);
     if (finished) _markPlayed(mode);
     StudyLogService.log(
-      setId: widget.set.id,
+      setId: _set.id,
       cardsStudied: results.length,
       duration: DateTime.now().difference(_gameStarted),
       mode: finished ? mode : null,
@@ -486,7 +493,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// Tapping a locked game: "You've finished your free …" screen,
   /// with an upgrade button that opens Ilays Plus.
   void _openPremium(String mode) {
-    AppLogger.i('Locked mode $mode tapped on set ${widget.set.id}', _tag);
+    AppLogger.i('Locked mode $mode tapped on set ${_set.id}', _tag);
     HapticFeedback.selectionClick();
     final (title, icon) = switch (mode) {
       'test' => (tr('Test'), Icons.quiz_rounded),
@@ -536,7 +543,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       ),
     );
     if (ok != true) return;
-    final done = await CardProgressService.reset(widget.set.id);
+    final done = await CardProgressService.reset(_set.id);
     if (!mounted) return;
     if (done) {
       // Cards back to "Not studied" and the ✓ on the modes cleared.
@@ -552,12 +559,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   void _openCards({CardGroup? filter, bool starredOnly = false}) {
     AppLogger.i(
-      'Opening cards of set ${widget.set.id} (${filter?.name ?? "all"})',
+      'Opening cards of set ${_set.id} (${filter?.name ?? "all"})',
       _tag,
     );
     AppRoutes.openSetCards(
       context,
-      title: widget.set.title,
+      title: _set.title,
       cards: _sortedCards,
       status: Map.of(_status),
       starred: _starred,
@@ -577,7 +584,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     final bg = theme.scaffoldBackgroundColor;
     final count = _cards.isNotEmpty
         ? _cards.length
-        : widget.set.flashcardsCount;
+        : _set.flashcardsCount;
 
     // Whole page inside the safe area (status bar, notch, nav bar).
     return ColoredBox(
@@ -638,7 +645,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                   children: [
                     _carousel(theme),
                     SetHeader(
-                      set: widget.set,
+                      set: _set,
                       count: count,
                       onAuthorTap: _openAuthor,
                     ),
@@ -1001,7 +1008,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
             Icon(
               Icons.wifi_off_rounded,
               size: 44,
-              color: theme.colorScheme.primary,
+              color: AppTheme.accentText(context),
             ),
             const SizedBox(height: 10),
             Text(
@@ -1084,7 +1091,7 @@ class _ImageButton extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Icon(Icons.image_rounded, size: 18, color: scheme.primary),
+            child: Icon(Icons.image_rounded, size: 18, color: AppTheme.accentText(context)),
           ),
         ),
       ),

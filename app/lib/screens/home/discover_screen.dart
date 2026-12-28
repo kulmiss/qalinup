@@ -33,6 +33,8 @@ import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/today_card.dart';
 import '../../widgets/topic_picker.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -129,7 +131,13 @@ QuickQuiz? _quizFrom(
   for (final c in ordered.take(3)) {
     final wrong =
         ordered
-            .where((o) => o.id != c.id && o.definition != c.definition)
+            .where(
+              (o) =>
+                  o.id != c.id &&
+                  o.definition != c.definition &&
+                  // Another meaning of the same term is right too.
+                  o.term.trim() != c.term.trim(),
+            )
             .map((o) => o.definition)
             .toSet()
             .toList()
@@ -851,7 +859,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.wifi_off_rounded, size: 56, color: _accent),
+                Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
                 const SizedBox(height: 14),
                 Text(
                   tr("Couldn't load home"),
@@ -1243,7 +1251,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         padding: const EdgeInsets.fromLTRB(32, 30, 32, 0),
         child: Column(
           children: [
-            const Icon(Icons.travel_explore_rounded, size: 48, color: _accent),
+            Icon(Icons.travel_explore_rounded, size: 48, color: AppTheme.accentText(context)),
             const SizedBox(height: 10),
             Text(
               tr('Public posts and sets from others will show up here.'),
@@ -1260,7 +1268,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         child: Center(
           child: TextButton.icon(
             onPressed: _retryLoadMore,
-            style: TextButton.styleFrom(foregroundColor: _accent),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.accentText(context)),
             icon: const Icon(Icons.refresh_rounded),
             label: Text(
               tr("Couldn't load more. Tap to retry"),
@@ -1304,7 +1312,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             OutlinedButton.icon(
               onPressed: _openPostsFeed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: _accent,
+                foregroundColor: AppTheme.accentText(context),
                 side: const BorderSide(color: _accent, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
@@ -1380,7 +1388,9 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      padding: actionLabel == null
+          ? const EdgeInsets.fromLTRB(16, 24, 16, 12)
+          : const EdgeInsets.fromLTRB(16, 14, 16, 2),
       child: Row(
         children: [
           Expanded(
@@ -1397,21 +1407,25 @@ class _SectionTitle extends StatelessWidget {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onAction,
-              child: Row(
-                children: [
-                  Text(
-                    actionLabel!,
-                    style: const TextStyle(
-                      color: _accent,
-                      fontWeight: FontWeight.w700,
+              child: Padding(
+                // Easier to tap; the title row gets this space back above.
+                padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
+                child: Row(
+                  children: [
+                    Text(
+                      actionLabel!,
+                      style: TextStyle(
+                        color: AppTheme.accentText(context),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: _accent,
-                    size: 20,
-                  ),
-                ],
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.accentText(context),
+                      size: 20,
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -1565,7 +1579,7 @@ class _StartHereCard extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: onExplore,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: _accent,
+                          foregroundColor: AppTheme.accentText(context),
                           side: BorderSide(color: c.border, width: 1.5),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -1675,7 +1689,7 @@ class _JumpBackTile extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _termsLabel(total),
+                              termsText(total),
                               style: TextStyle(
                                 color: c.subtext,
                                 fontSize: 13,
@@ -1697,8 +1711,8 @@ class _JumpBackTile extends StatelessWidget {
                         ),
                         child: Text(
                           '$pct%',
-                          style: const TextStyle(
-                            color: _masteredGreen,
+                          style: TextStyle(
+                            color: AppTheme.readable(Theme.of(context), _masteredGreen),
                             fontSize: 14,
                             fontWeight: FontWeight.w900,
                           ),
@@ -1841,7 +1855,7 @@ class _StatusChip extends StatelessWidget {
         Text(
           '$count $label',
           style: TextStyle(
-            color: color,
+            color: AppTheme.readable(Theme.of(context), color),
             fontSize: 12,
             fontWeight: FontWeight.w800,
           ),
@@ -1854,8 +1868,6 @@ class _StatusChip extends StatelessWidget {
 // =====================================================================
 // Set tiles (What others are studying / Popular flashcard sets)
 // =====================================================================
-
-String _termsLabel(int n) => '$n ${n == 1 ? 'term' : 'terms'}';
 
 /// Quizlet-style card: big rounded corners; soft shadow in light mode,
 /// a thin slate border in dark mode. Ripple clipped to the corners.
@@ -2145,7 +2157,7 @@ class _CreatorTile extends StatelessWidget {
               ),
             ),
             Text(
-              '${creator.setsCount} ${creator.setsCount == 1 ? 'set' : 'sets'}',
+              setsText(creator.setsCount),
               style: TextStyle(
                 color: c.subtext,
                 fontSize: 11,

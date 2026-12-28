@@ -14,6 +14,8 @@ import '../../services/config_service.dart';
 import '../../Utils/constants.dart';
 import '../../Utils/app_routes.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/auto_text.dart';
 
 // =====================================================================
 // Ilays Plus — Quizlet Plus–style paywall, paid with mobile money
@@ -74,10 +76,10 @@ class PremiumPlan {
   String get price => '\$${amount.toStringAsFixed(2)}';
 
   String get period => isYearly
-      ? '/ year'
+      ? tr('/ year')
       : days >= 28
-      ? '/ month'
-      : '/ $days days';
+      ? tr('/ month')
+      : trf('/ {0} days', [days]);
 
   /// Yearly plans show their monthly price.
   String? get note =>
@@ -699,7 +701,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
             ),
             TextButton(
               onPressed: _loadPlans,
-              style: TextButton.styleFrom(foregroundColor: _indigo),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.accentText(context)),
               child: Text(
                 tr('Try again'),
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -888,7 +890,11 @@ class _PlanCard extends StatelessWidget {
                                 plan.note ?? trf('{0} days access', [plan.days]),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Color.lerp(_indigo, Colors.white, t),
+                                  color: Color.lerp(
+                                    AppTheme.accentText(context),
+                                    Colors.white,
+                                    t,
+                                  ),
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -919,7 +925,7 @@ class _PlanCard extends StatelessWidget {
                         child: const Icon(
                           Icons.check_rounded,
                           size: 15,
-                          color: _indigo,
+                          color: _indigo, // on white, in both themes
                         ),
                       ),
                     ),
@@ -1266,9 +1272,9 @@ class _PayingDialogState extends State<_PayingDialog>
                       shape: BoxShape.circle,
                       color: _indigo.withValues(alpha: 0.12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.phonelink_ring_rounded,
-                      color: _indigo,
+                      color: AppTheme.accentText(context),
                       size: 38,
                     ),
                   ),
@@ -1367,7 +1373,7 @@ class _InfoRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         if (icon != null) ...[
-          Icon(icon, size: 16, color: _indigo),
+          Icon(icon, size: 16, color: AppTheme.accentText(context)),
           const SizedBox(width: 6),
         ],
         Text(
@@ -1585,7 +1591,7 @@ class _Hero extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Text(
+                          FitWords(
                             tr('Study smarter, ace your exams'),
                             style: TextStyle(
                               color: Colors.white,
@@ -1681,7 +1687,7 @@ class _FeatureRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.check_rounded, color: _indigo, size: 22),
+          Icon(Icons.check_rounded, color: AppTheme.accentText(context), size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -1730,7 +1736,7 @@ class _CompareTableState extends State<_CompareTable> {
       child: Icon(
         on ? Icons.check_circle_rounded : Icons.remove_rounded,
         size: 22,
-        color: on ? (plus ? _indigo : sub) : sub.withValues(alpha: 0.4),
+        color: on ? (plus ? AppTheme.accentText(context) : sub) : sub.withValues(alpha: 0.4),
       ),
     );
 
@@ -1740,7 +1746,7 @@ class _CompareTableState extends State<_CompareTable> {
         t,
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: plus ? _indigo : sub,
+          color: plus ? AppTheme.accentText(context) : sub,
           fontWeight: FontWeight.w900,
           fontSize: 13.5,
         ),
@@ -1908,7 +1914,7 @@ class _LinkButton extends StatelessWidget {
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: _indigo,
+        foregroundColor: AppTheme.accentText(context),
         visualDensity: VisualDensity.compact,
       ),
       child: Text(

@@ -7,6 +7,8 @@ import '../../services/study_log_service.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/flip_card.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
 
 /// Full-screen flashcards mode, Quizlet-style:
 ///  • swipe the card right = Know, left = Still learning
@@ -58,6 +60,10 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
   int _answered = 0; // across rounds, for the study log
   final _results = <int, bool>{}; // cardId -> knew it (latest answer)
 
+  /// What each answered card of this round was before (null = no answer
+  /// yet), so Undo can put it back.
+  final _before = <bool?>[];
+
   bool get _finished => _index >= _deck.length;
 
   /// Played to the end at least once (unlocks nothing, but marks the
@@ -92,6 +98,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
         _learning.add(id);
         _know.remove(id);
       }
+      _before.add(_results[id]);
       _results[id] = known;
       _answered++;
       _index++;
@@ -104,14 +111,27 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
     setState(() {
       _index--;
       final id = _deck[_index].id;
+      final before = _before.removeLast();
       _know.remove(id);
       _learning.remove(id);
-      _results.remove(id);
+      if (before == null) {
+        _results.remove(id);
+      } else {
+        _results[id] = before;
+        // "Keep reviewing" goes on counting on top of the last round.
+        if (_onlyLearning) (before ? _know : _learning).add(id);
+      }
+      _answered--;
     });
   }
 
+  /// This round only has the cards that were still being learned.
+  bool _onlyLearning = false;
+
   void _restart({bool onlyLearning = false}) {
     setState(() {
+      _onlyLearning = onlyLearning;
+      _before.clear();
       _deck = onlyLearning
           ? widget.cards.where((c) => _learning.contains(c.id)).toList()
           : widget.cards;
@@ -201,17 +221,21 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
           child: Row(
             children: [
-              _CountBubble(
-                value: _learning.length,
-                color: learnColor,
-                label: tr('Still learning'),
+              Expanded(
+                child: _CountBubble(
+                  value: _learning.length,
+                  color: learnColor,
+                  label: tr('Still learning'),
+                ),
               ),
-              const Spacer(),
-              _CountBubble(
-                value: _know.length,
-                color: knowColor,
-                label: tr('Know'),
-                alignEnd: true,
+              const SizedBox(width: 12),
+              Expanded(
+                child: _CountBubble(
+                  value: _know.length,
+                  color: knowColor,
+                  label: tr('Know'),
+                  alignEnd: true,
+                ),
               ),
             ],
           ),
@@ -254,9 +278,13 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
           ),
         ),
 
-        Text(
-          tr('Tap to flip · swipe right if you know it'),
-          style: TextStyle(color: subtext, fontSize: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            tr('Tap to flip · swipe right if you know it'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: subtext, fontSize: 12),
+          ),
         ),
 
         const SizedBox(height: 20),
@@ -379,7 +407,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
               child: FilledButton(
                 onPressed: () => _restart(onlyLearning: true),
                 child: AutoText(
-                  trf('Keep reviewing {0} {1}', [learningCount, learningCount == 1 ? 'term' : 'terms']),
+                  trf('Keep reviewing {0}', [termsText(learningCount)]),
                 ),
               ),
             ),
@@ -615,6 +643,7 @@ class _CountBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = AppTheme.readable(Theme.of(context), color);
     final bubble = Container(
       constraints: const BoxConstraints(minWidth: 40),
       height: 32,
@@ -631,16 +660,20 @@ class _CountBubble extends StatelessWidget {
         child: Text(
           '$value',
           key: ValueKey(value),
-          style: TextStyle(color: color, fontWeight: FontWeight.w800),
+          style: TextStyle(color: textColor, fontWeight: FontWeight.w800),
         ),
       ),
     );
-    final text = Text(
-      label,
-      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+    final text = Flexible(
+      child: Text(
+        label,
+        textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+        style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 13),
+      ),
     );
 
     return Row(
+      mainAxisAlignment: alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
       children: alignEnd
           ? [text, const SizedBox(width: 8), bubble]
           : [bubble, const SizedBox(width: 8), text],

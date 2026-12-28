@@ -85,6 +85,7 @@ class StudySet extends Resource
             Select::make('Editable By')
                 ->options([
                     'just_me'                => 'Just me',
+                    'everyone'               => 'Anyone who can see it',
                     'people_with_permission' => 'People with permission',
                 ])
                 ->displayUsingLabels()

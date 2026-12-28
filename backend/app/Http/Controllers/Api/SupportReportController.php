@@ -36,7 +36,8 @@ class SupportReportController extends Controller
         // Trim the logs if they're huge, then cap the whole thing.
         $logs = (string) Arr::get($report, 'logs', '');
         if (strlen($logs) > 20000) {
-            $report['logs'] = substr($logs, -20000);
+            // Can cut an emoji or arrow in half: drop the broken half.
+            $report['logs'] = preg_replace('/^[\x80-\xBF]+/', '', substr($logs, -20000));
         }
         if (strlen(json_encode($report)) > self::REPORT_MAX_BYTES) {
             // Keep the useful summary, drop the logs if still too big.

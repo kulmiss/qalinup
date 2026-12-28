@@ -8,6 +8,7 @@ import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
 import '../l10n/l10n.dart';
 import '../services/ai_cards_service.dart';
+import '../Utils/app_theme.dart';
 
 enum _Source { camera, gallery, pdf }
 
@@ -110,7 +111,7 @@ class _AiCardsButtonState extends State<AiCardsButton> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: scheme.primary),
+                  Icon(Icons.auto_awesome_rounded, color: AppTheme.accentText(context)),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

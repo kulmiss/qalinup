@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import '../services/card_progress_service.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 /// "Quick match" on the Discover tab, Quizlet-style.
 /// Styled like MiniFlashcardsCard / QuickQuizCard: same shell, minimal
@@ -144,7 +145,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
   late List<_MatchTileData> _tiles;
   final Set<int> _cleared = {}; // pair ids gone from the board
   int? _selected; // tile index
-  int? _flashPair; // pair id glowing green before it vanishes
+  final Set<int> _flash = {}; // pair ids glowing green before they vanish
   int? _wrongA, _wrongB; // tile indexes shaking red
   int _shakeTick = 0;
   int _mistakes = 0;
@@ -196,7 +197,8 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
     setState(() {
       _started = true;
       _cleared.clear();
-      _selected = _flashPair = _wrongA = _wrongB = null;
+      _flash.clear();
+      _selected = _wrongA = _wrongB = null;
       _mistakes = 0;
       _newBest = false;
       _deal();
@@ -206,7 +208,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
   void _tap(int i) {
     final t = _tiles[i];
     if (!_started || _cleared.contains(t.pairId) || _wrongA != null) return;
-    if (_flashPair == t.pairId) return;
+    if (_flash.contains(t.pairId)) return;
     HapticFeedback.selectionClick();
 
     final first = _selected;
@@ -219,13 +221,13 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       HapticFeedback.lightImpact();
       setState(() {
         _selected = null;
-        _flashPair = t.pairId;
+        _flash.add(t.pairId);
       });
       Future.delayed(const Duration(milliseconds: 260), () {
         if (!mounted) return;
         setState(() {
           _cleared.add(t.pairId);
-          if (_flashPair == t.pairId) _flashPair = null;
+          _flash.remove(t.pairId);
         });
         if (_done) _finish();
       });
@@ -472,7 +474,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
   Widget _tile(_MatchColors c, int i) {
     final t = _tiles[i];
     final gone = _cleared.contains(t.pairId);
-    final glow = _flashPair == t.pairId;
+    final glow = _flash.contains(t.pairId);
     final wrong = i == _wrongA || i == _wrongB;
     final picked = _selected == i;
 
@@ -663,7 +665,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
           onPressed: widget.onOpenSet,
           child: Text(
             tr('Open full set'),
-            style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppTheme.accentText(context), fontWeight: FontWeight.w700),
           ),
         ),
       ],

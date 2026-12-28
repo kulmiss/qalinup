@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import 'auto_text.dart';
 import 'dashed_border.dart';
+import '../Utils/app_theme.dart';
 
 /// "Quick quiz" on the Discover tab: 3 multiple-choice questions taken
 /// from one flashcard set (data comes from GET /home → quick_quiz).
@@ -505,7 +506,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
           onPressed: widget.onOpenSet,
           child: Text(
             tr('Open full set'),
-            style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppTheme.accentText(context), fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -579,7 +580,7 @@ class _OptionTileState extends State<_OptionTile> {
       _ => Text(
         widget.letter,
         style: TextStyle(
-          color: widget.state == _OptionState.idle ? c.accent : fg,
+          color: widget.state == _OptionState.idle ? AppTheme.accentText(context) : fg,
           fontSize: 14,
           fontWeight: FontWeight.w900,
         ),

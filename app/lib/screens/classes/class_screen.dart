@@ -13,6 +13,7 @@ import '../../services/class_service.dart';
 import '../../widgets/class_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../widgets/auto_text.dart';
 
 /// One class. Students see the sets; the teacher also gets the code, the
 /// students and what each of them studied.
@@ -329,7 +330,7 @@ class _ClassScreenState extends State<ClassScreen> {
         child: Row(
           children: [
             Expanded(
-              child: Text(
+              child: FitWords(
                 text,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
@@ -368,6 +369,9 @@ class _ClassScreenState extends State<ClassScreen> {
     ),
   );
 
+  /// Less than usual, so two buttons with an icon fit next to each other.
+  static const _codeButtonPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 14);
+
   Widget _codeCard() => ClassCard(
     child: Column(
       children: [
@@ -390,8 +394,9 @@ class _ClassScreenState extends State<ClassScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _copyCode,
+                style: OutlinedButton.styleFrom(padding: _codeButtonPadding),
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: Text(tr('Copy')),
+                label: AutoText(tr('Copy')),
               ),
             ),
             const SizedBox(width: 10),
@@ -399,8 +404,9 @@ class _ClassScreenState extends State<ClassScreen> {
               child: Builder(
                 builder: (ctx) => FilledButton.icon(
                   onPressed: () => _shareCode(ctx),
+                  style: FilledButton.styleFrom(padding: _codeButtonPadding),
                   icon: const Icon(Icons.share_rounded, size: 18),
-                  label: Text(tr('Share')),
+                  label: AutoText(tr('Share')),
                 ),
               ),
             ),

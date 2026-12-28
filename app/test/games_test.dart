@@ -1,0 +1,300 @@
+// The study games: cards that look alike, fast fingers, and Undo.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:ilays_flutter/Utils/app_routes.dart';
+import 'package:ilays_flutter/models/pair_tile.dart';
+import 'package:ilays_flutter/models/study_set.dart';
+import 'package:ilays_flutter/providers/user_provider.dart';
+import 'package:ilays_flutter/screens/games/match_screen.dart';
+import 'package:ilays_flutter/screens/games/speed_round_screen.dart';
+import 'package:ilays_flutter/screens/games/study_games_screens.dart';
+import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
+import 'package:ilays_flutter/services/offline_queue.dart';
+import 'package:ilays_flutter/widgets/home_quick_match_card.dart';
+
+import 'helpers/fake_api.dart';
+
+/// Cards 1, 2, 3… with these terms and definitions.
+List<Flashcard> _cards(List<(String, String)> texts) => [
+  for (final (i, (term, definition)) in texts.indexed)
+    Flashcard(id: i + 1, term: term, definition: definition, position: i),
+];
+
+Widget _app(Widget screen) => ChangeNotifierProvider(
+  create: (_) => UserProvider(),
+  child: MaterialApp(
+    onGenerateRoute: AppRoutes.onGenerateRoute,
+    home: screen,
+  ),
+);
+
+/// A phone, so all tiles are on the screen.
+void _phone(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(1200, 2600)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder, [int ms = 20]) async {
+  await tester.tap(finder);
+  await tester.pump(Duration(milliseconds: ms));
+}
+
+/// Closes the screen, so it reports its results.
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 2));
+}
+
+final _api = FakeApi((_) => null);
+
+void main() {
+  setUp(() async {
+    await setUpFakeApp();
+    OfflineQueue.restartForTest();
+    _api.calls.clear();
+  });
+
+  group('Match', () {
+    testWidgets('two pairs right after each other', (tester) async {
+      _phone(tester);
+      Map<int, bool>? results;
+      await _api.run(() async {
+        await tester.pumpWidget(_app(MatchScreen(
+          setId: 1,
+          title: 'Set',
+          cards: _cards([('t1', 'd1'), ('t2', 'd2'), ('t3', 'd3'), ('t4', 'd4')]),
+          onResults: (r, _) => results = r,
+        )));
+        await _tap(tester, find.text('t1'));
+        await _tap(tester, find.text('d1'), 150);
+        await _tap(tester, find.text('t2'));
+        await _tap(tester, find.text('d2'), 130);
+        // The first pair is gone, the second still glows: it's done too.
+        await _tap(tester, find.text('t2'), 300);
+        await _tap(tester, find.text('t3'));
+        await _tap(tester, find.text('d3'), 600);
+        await _close(tester);
+      });
+      expect(results, {1: true, 2: true, 3: true});
+    });
+
+    testWidgets('cards with the same definition: either one is right', (tester) async {
+      _phone(tester);
+      Map<int, bool>? results;
+      await _api.run(() async {
+        await tester.pumpWidget(_app(MatchScreen(
+          setId: 1,
+          title: 'Set',
+          cards: _cards([('cat', 'noun'), ('dog', 'noun'), ('run', 'verb'), ('red', 'colour')]),
+          onResults: (r, _) => results = r,
+        )));
+        // Both terms with the first "noun" on the board: one of them is
+        // the other card's tile.
+        await _tap(tester, find.text('cat'));
+        await _tap(tester, find.text('noun').first, 600);
+        await _tap(tester, find.text('dog'));
+        await _tap(tester, find.text('noun').hitTestable().last, 600);
+        await _close(tester);
+      });
+      expect(results, {1: true, 2: true});
+    });
+  });
+
+  test('look-alike tiles (Match, Memory): any right pair, never a dead end', () {
+    List<PairTile> board() => [
+      for (final (id, term, definition) in [
+        (1, 'bank', 'money'),
+        (2, 'bank', 'river'),
+        (3, 'coast', 'river'),
+        (4, 'sun', 'star'),
+      ]) ...[PairTile(id, term, true), PairTile(id, definition, false)],
+    ];
+    // Tiles: 0 bank, 1 money, 2 bank, 3 river, 4 coast, 5 river, 6 sun, 7 star.
+    expect(PairTile.isPair(board(), 0, 1), isTrue);
+    expect(PairTile.isPair(board(), 1, 2), isTrue, reason: 'the other bank');
+    expect(PairTile.isPair(board(), 3, 4), isTrue, reason: 'the other river');
+    expect(PairTile.isPair(board(), 0, 2), isFalse, reason: 'two terms');
+    expect(PairTile.isPair(board(), 3, 5), isFalse, reason: 'two definitions');
+    expect(PairTile.isPair(board(), 0, 7), isFalse);
+
+    // Whatever is matched first, the rest can always be finished.
+    void play(List<int> left, List<PairTile> tiles) {
+      if (left.isEmpty) return;
+      var moves = 0;
+      for (final a in left) {
+        for (final b in left) {
+          if (a >= b) continue;
+          final copy = [for (final t in tiles) PairTile(t.cardId, t.text, t.isTerm)];
+          if (!PairTile.isPair(copy, a, b)) continue;
+          expect(copy[a].cardId, copy[b].cardId);
+          moves++;
+          play([for (final i in left) if (i != a && i != b) i], copy);
+        }
+      }
+      expect(moves, greaterThan(0), reason: 'stuck with $left');
+    }
+
+    play([for (var i = 0; i < 8; i++) i], board());
+  });
+
+  testWidgets('Speed Round never offers two right terms', (tester) async {
+    _phone(tester);
+    await _api.run(() async {
+      await tester.pumpWidget(_app(SpeedRoundScreen(
+        setId: 1,
+        title: 'Set',
+        cards: _cards([('big', 'not small'), ('large', 'not small'), ('red', 'colour'), ('sun', 'star')]),
+      )));
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        if (find.text('not small').evaluate().isNotEmpty) {
+          final offered = [
+            for (final t in ['big', 'large'])
+              if (find.text(t).evaluate().isNotEmpty) t,
+          ];
+          expect(offered, hasLength(1));
+        }
+        // Any answer goes to the next question.
+        await tester.tap(find.text('red').evaluate().isNotEmpty ? find.text('red') : find.text('sun'));
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+      await _close(tester);
+    });
+  });
+
+  group('Test', () {
+    /// Opens the test with only true/false questions.
+    Future<void> open(WidgetTester tester, List<Flashcard> cards, QType type) async {
+      TestSettings.last = TestSettings(types: {type});
+      await tester.pumpWidget(_app(TestScreen(key: UniqueKey(), title: 'Set', cards: cards)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilledButton).last); // start
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('another meaning of the same term is not a wrong answer', (tester) async {
+      _phone(tester);
+      final cards = _cards([('bank', 'money'), ('bank', 'river'), ('sun', 'star')]);
+      for (var round = 0; round < 8; round++) {
+        await open(tester, cards, QType.multipleChoice);
+        if (find.text('bank').evaluate().isNotEmpty) {
+          expect(
+            find.text('money').evaluate().length + find.text('river').evaluate().length,
+            1,
+          );
+        }
+        await _close(tester);
+      }
+    });
+
+    test('typed answers: signs that change the meaning count', () {
+      for (final (typed, right) in [
+        ('  the CELL ', 'The cell.'),
+        ('dont', "don't"),
+        ('C++', 'c++'),
+        ('1.5', '1.5'),
+        ('1990-1995', '1990\u20131995'),
+        ('?!', '?!'),
+        ('50', '50%'),
+      ]) {
+        expect(sameAnswer(typed, right), isTrue, reason: '$typed / $right');
+      }
+      for (final (typed, right) in [
+        ('C', 'C++'),
+        ('C', 'C#'),
+        ('15', '1.5'),
+        ('5', '-5'),
+        ('x1', 'x+1'),
+        ('?', '!'),
+        ('?', 'cell'),
+      ]) {
+        expect(sameAnswer(typed, right), isFalse, reason: '$typed / $right');
+      }
+    });
+  });
+
+  group('Flashcards', () {
+    Future<void> swipe(WidgetTester tester, {required bool know}) async {
+      await tester.drag(
+        find.textContaining('term').last,
+        Offset(know ? 300 : -300, 0),
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('Undo takes the card off the cards studied', (tester) async {
+      _phone(tester);
+      await _api.run(() async {
+        await tester.pumpWidget(_app(FlashcardsStudyScreen(
+          setId: 7,
+          title: 'Set',
+          cards: _cards([for (var i = 1; i <= 5; i++) ('term $i', 'd$i')]),
+          onResults: (_, _) {},
+        )));
+        for (var i = 0; i < 3; i++) {
+          await swipe(tester, know: true);
+        }
+        await tester.tap(find.byTooltip('Undo'));
+        await tester.pump();
+        await swipe(tester, know: false);
+        await _close(tester);
+      });
+      expect(_api.to('study-sessions').single.body['cards_count'], 3);
+    });
+
+    testWidgets('Undo in a second round keeps the first answer', (tester) async {
+      _phone(tester);
+      Map<int, bool>? results;
+      await _api.run(() async {
+        await tester.pumpWidget(_app(FlashcardsStudyScreen(
+          setId: 7,
+          title: 'Set',
+          cards: _cards([('term 1', 'd1'), ('term 2', 'd2')]),
+          onResults: (r, _) => results = r,
+        )));
+        await swipe(tester, know: false);
+        await swipe(tester, know: false);
+        await tester.tap(find.textContaining('Keep reviewing'));
+        await tester.pump();
+        await swipe(tester, know: true);
+        await tester.tap(find.byTooltip('Undo'));
+        await tester.pump();
+        await _close(tester);
+      });
+      expect(results, {1: false, 2: false});
+    });
+  });
+
+  testWidgets('quick match on home: two pairs right after each other', (tester) async {
+    _phone(tester);
+    final set = StudySet.fromJson({'id': 1, 'user_id': 2, 'title': 'Set'});
+    final game = MatchGame(set, const [
+      MatchPair(1, 't1', 'd1'),
+      MatchPair(2, 't2', 'd2'),
+      MatchPair(3, 't3', 'd3'),
+    ]);
+    await tester.pumpWidget(_app(Scaffold(body: QuickMatchCard(game: game, onOpenSet: () {}))));
+    await tester.tap(find.byType(FilledButton).first);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await _tap(tester, find.text('t1').last);
+    await _tap(tester, find.text('d1').last, 100);
+    await _tap(tester, find.text('t2').last);
+    await _tap(tester, find.text('d2').last, 30);
+    // The first pair glows too, until it's gone: tapping it does nothing.
+    await _tap(tester, find.text('t1').last, 400);
+    await _tap(tester, find.text('t3').last);
+    await _tap(tester, find.text('d3').last, 600);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('t3').hitTestable(), findsNothing, reason: 'all pairs are done');
+    await _close(tester);
+  });
+}

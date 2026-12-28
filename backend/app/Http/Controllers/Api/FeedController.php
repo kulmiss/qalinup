@@ -504,11 +504,14 @@ class FeedController extends Controller
             }
         }
 
-        $set = StudySet::with(self::AUTHOR)
+        // Checked again: the cached list can be 10 minutes old.
+        $set = StudySet::fromVisibleAuthors()
+            ->where('visible_to', 'everyone')
+            ->with(self::AUTHOR)
             ->withCount('flashcards')
             ->find($candidates[$seed % $candidates->count()]);
 
-        // Deleted since the list was cached.
+        // Deleted or made private since the list was cached.
         if (!$set) {
             return null;
         }
@@ -519,7 +522,9 @@ class FeedController extends Controller
             ->take(3)
             ->values()
             ->map(function ($card, $i) use ($cards, $seed) {
+                // Not the other meanings of the same term: those are right too.
                 $wrong = $cards->where('id', '!=', $card->id)
+                    ->where('term', '!=', $card->term)
                     ->pluck('definition')
                     ->unique()
                     ->reject(fn($d) => $d === $card->definition)

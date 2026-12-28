@@ -17,6 +17,9 @@ class ShareImage
     /** Drawn this many times bigger, then scaled down (anti-aliasing). */
     private const S = 2;
 
+    /** Biggest photo to open (16 megapixels, about 64 MB of memory). */
+    private const MAX_PIXELS = 16_000_000;
+
     // Brand colours (same as the app).
     private const NAVY   = '0A092D';
     private const NAVY2  = '1E1B5E';
@@ -574,6 +577,12 @@ class ShareImage
     private function load(string $file)
     {
         if (!is_file($file) || filesize($file) > 15 * 1024 * 1024) {
+            return null;
+        }
+        // A small file can hold a huge picture: opening it would use up the
+        // server's memory. The preview is drawn without it then.
+        $size = @getimagesize($file);
+        if (!$size || $size[0] * $size[1] > self::MAX_PIXELS) {
             return null;
         }
         $data = @file_get_contents($file);

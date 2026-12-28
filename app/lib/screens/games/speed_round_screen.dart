@@ -20,6 +20,7 @@ import '../../widgets/dashed_border.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../Utils/app_theme.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -192,10 +193,16 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         : _pool;
     final card = choices[_rng.nextInt(choices.length)];
 
-    // 3 wrong terms with different text.
+    // 3 wrong terms with different text. Not the terms of cards with the
+    // same definition: those would be right too.
     final wrong =
         _pool
-            .where((c) => c.id != card.id && c.term.trim() != card.term.trim())
+            .where(
+              (c) =>
+                  c.id != card.id &&
+                  c.term.trim() != card.term.trim() &&
+                  c.definition.trim() != card.definition.trim(),
+            )
             .map((c) => c.term.trim())
             .toSet()
             .toList()
@@ -980,12 +987,16 @@ class _DurationChip extends StatelessWidget {
                   : theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 4),
-            AutoText(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : theme.colorScheme.onSurface,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: AutoText(
+                label,
+                minScale: 0.6,
+                style: TextStyle(
+                  color: selected ? Colors.white : theme.colorScheme.onSurface,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ],
@@ -1072,6 +1083,7 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = AppTheme.readable(Theme.of(context), color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -1083,11 +1095,11 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 16, color: textColor),
             const SizedBox(width: 4),
             Text(
               text,
-              style: TextStyle(color: color, fontWeight: FontWeight.w900),
+              style: TextStyle(color: textColor, fontWeight: FontWeight.w900),
             ),
           ],
         ),
@@ -1345,7 +1357,7 @@ class _EntryRow extends StatelessWidget {
               me ? tr('You') : entry.user.name,
               isPremium: entry.user.isPremium,
               style: TextStyle(
-                color: me ? scheme.primary : scheme.onSurface,
+                color: me ? AppTheme.accentText(context) : scheme.onSurface,
                 fontWeight: me ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -1353,7 +1365,7 @@ class _EntryRow extends StatelessWidget {
           Text(
             trf('{0} pts', [entry.score]),
             style: TextStyle(
-              color: me ? scheme.primary : subtextOf(theme),
+              color: me ? AppTheme.accentText(context) : subtextOf(theme),
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

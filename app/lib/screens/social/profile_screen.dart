@@ -151,39 +151,43 @@ class ProfileScreen extends StatelessWidget {
 
                     // 1. Profile picture (gold frame for premium)
                     // Tap to pick a new avatar.
-                    GestureDetector(
-                      onTap: () => AvatarPickerSheet.show(context),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          PremiumAvatarFrame(
-                            isPremium: isPremium,
-                            size: 90,
-                            showBadge: false,
-                            child: avatar,
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: theme.scaffoldBackgroundColor,
-                                  width: 2.5,
+                    Semantics(
+                      button: true,
+                      label: tr('Change image'),
+                      child: GestureDetector(
+                        onTap: () => AvatarPickerSheet.show(context),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            PremiumAvatarFrame(
+                              isPremium: isPremium,
+                              size: 90,
+                              showBadge: false,
+                              child: avatar,
+                            ),
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: theme.scaffoldBackgroundColor,
+                                    width: 2.5,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.edit_rounded,
+                                  size: 15,
+                                  color: Colors.white,
                                 ),
                               ),
-                              child: const Icon(
-                                Icons.edit_rounded,
-                                size: 15,
-                                color: Colors.white,
-                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
 

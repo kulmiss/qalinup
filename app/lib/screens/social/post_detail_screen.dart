@@ -9,6 +9,7 @@ import '../../services/api_service.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../Utils/app_theme.dart';
 
 /// One post on its own page — opened from notifications and pushes.
 class PostDetailScreen extends StatefulWidget {
@@ -77,7 +78,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.hide_source_rounded, size: 56, color: scheme.primary),
+              Icon(Icons.hide_source_rounded, size: 56, color: AppTheme.accentText(context)),
               const SizedBox(height: 12),
               Text(
                 tr("This post isn't available"),

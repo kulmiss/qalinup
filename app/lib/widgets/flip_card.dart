@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import '../Utils/app_theme.dart';
 
 // =====================================================================
 // Flip card: term on the front, definition on the back
@@ -97,7 +98,7 @@ class _FlipCardState extends State<FlipCard>
                   child: Text(
                     label,
                     style: TextStyle(
-                      color: isBack ? scheme.primary : subtext,
+                      color: isBack ? AppTheme.accentText(context) : subtext,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.2,
@@ -226,4 +227,4 @@ class _CardImage extends StatelessWidget {
       ),
     );
   }
-}
+}

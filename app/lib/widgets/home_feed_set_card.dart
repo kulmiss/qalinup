@@ -6,6 +6,8 @@ import '../models/study_set.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
 import '../l10n/l10n.dart';
+import '../Utils/app_theme.dart';
+import '../l10n/counts.dart';
 
 /// A flashcard set as it appears in the Discover feed and on profiles.
 /// Every colour comes from AppTheme, so it matches the other cards.
@@ -38,8 +40,7 @@ class FeedSetCard extends StatelessWidget {
     /// "Flashcard set · N terms": accent in light mode, quiet grey in dark.
     final meta = light ? accent : subtext;
 
-    final terms =
-        '${set.flashcardsCount} ${set.flashcardsCount == 1 ? 'term' : 'terms'}';
+    final terms = termsText(set.flashcardsCount);
 
     return Material(
       color: card,
@@ -68,7 +69,7 @@ class FeedSetCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       color: accent.withValues(alpha: 0.12),
                     ),
-                    child: Icon(Icons.style_outlined, color: accent, size: 26),
+                    child: Icon(Icons.style_outlined, color: AppTheme.accentText(context), size: 26),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

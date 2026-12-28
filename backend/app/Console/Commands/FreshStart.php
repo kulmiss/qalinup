@@ -50,7 +50,7 @@ class FreshStart extends Command
             'configs' => $this->rows('configs', null, ['key', 'value', 'description']),
             'plans'   => $this->rows('plans', null, ['name', 'price', 'days', 'trial_days', 'is_active']),
             'ads'     => $this->rows('sponsored_ads', fn ($q) => $q->where('image', 'not like', '%picsum.photos%')->orWhereNull('image'),
-                ['advertiser', 'logo', 'title', 'body', 'image', 'cta_label', 'url', 'active', 'priority', 'starts_at', 'ends_at']),
+                ['advertiser', 'logo', 'title', 'title_so', 'body', 'body_so', 'image', 'cta_label', 'cta_label_so', 'url', 'active', 'priority', 'starts_at', 'ends_at']),
         ];
 
         $file = storage_path('app/fresh-start-' . now()->format('Y-m-d-His') . '.json');

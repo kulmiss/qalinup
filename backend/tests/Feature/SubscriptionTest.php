@@ -52,6 +52,45 @@ class SubscriptionTest extends TestCase
         $this->assertDatabaseHas('payments', ['user_id' => $user->id, 'phone' => '615000001', 'status' => 'pending']);
     }
 
+    public function test_one_number_gets_at_most_10_payment_requests_an_hour(): void
+    {
+        // Different accounts, same number. "61500000x" is somebody's phone.
+        $ask = fn (string $phone, array $headers = []) => $this->asAppUser(User::factory()->create())
+            ->postJson('/api/v1/subscription/subscribe', ['plan_id' => $this->plan->id, 'phone' => $phone, 'async' => true], $headers)
+            ->assertOk();
+
+        for ($i = 0; $i < 10; $i++) {
+            $ask('615000009')->assertJsonPath('status', true);
+        }
+        $ask('615000009')->assertJsonPath('status', false)
+            ->assertJsonPath('message', 'Too many payment requests for this number. Please try again in an hour.');
+        $this->assertStringContainsString('saacad', $ask('615000009', ['X-App-Locale' => 'so'])->json('message'));
+        $this->assertSame(10, Payment::where('phone', '615000009')->count());
+
+        // Other numbers are fine, and this one is too after an hour.
+        $ask('615000008')->assertJsonPath('status', true);
+        $this->travel(61)->minutes();
+        $ask('615000009')->assertJsonPath('status', true);
+    }
+
+    public function test_following_an_open_payment_does_not_count_as_a_request(): void
+    {
+        $user = User::factory()->create();
+        $body = ['plan_id' => $this->plan->id, 'phone' => '615000007', 'async' => true];
+
+        for ($i = 0; $i < 15; $i++) {
+            $this->travel(13)->seconds(); // stays under 5 a minute
+            $this->pendingPaymentIsFresh($user);
+            $this->asAppUser($user)->postJson('/api/v1/subscription/subscribe', $body)->assertOk()->assertJsonPath('status', true);
+        }
+        $this->assertSame(1, Payment::where('user_id', $user->id)->count());
+    }
+
+    private function pendingPaymentIsFresh(User $user): void
+    {
+        Payment::where('user_id', $user->id)->update(['created_at' => now()]);
+    }
+
     public function test_price_comes_from_the_server(): void
     {
         $user = User::factory()->create();

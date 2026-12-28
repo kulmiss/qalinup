@@ -1127,6 +1127,31 @@ const Map<String, String> soStrings = {
   'You have no sets yet': 'Weli xirmo ma lihid',
   'Create a flashcard set first, then add it here.':
       'Marka hore samee xirmo kaarar, ka dibna halkan ku dar.',
+  // Counts and small words that were still English.
+  '1 term': '1 erey',
+  '{0} terms': '{0} erey',
+  '1 post': '1 qoraal',
+  '{0} posts': '{0} qoraal',
+  '1 question': '1 su\'aal',
+  '{0} questions': '{0} su\'aalood',
+  'Study {0}': 'Baro {0}',
+  '1 day left': '1 maalin ayaa kuu haray',
+  '{0} days left': '{0} maalmood ayaa kuu haray',
+  '/ year': '/ sannadkii',
+  '/ month': '/ bishii',
+  '/ {0} days': '/ {0} maalmood',
+  'post': 'qoraal',
+  'sets': 'xirmo',
+  'cards': 'kaar',
+  'posts': 'qoraal',
+  'photos': 'sawir',
+  'likes': 'like',
+  'topics': 'mawduuc',
+  'sessions': 'jeer',
+  'days': 'maalmood',
+  'learners': 'arday',
+  'Describe what you were doing and what happened. We\'ll attach some technical details to help us fix it.':
+      'Sharrax waxaad samaynaysay iyo waxa dhacay. Waxaan ku lifaaqi doonnaa faahfaahin farsamo si aan u saxno.',
   'Your students can also open the private sets you add here. They can\'t change them.':
       'Ardaydaadu waxay sidoo kale furi karaan xirmooyinka qarsoon ee aad halkan ku darto. Ma beddeli karaan.',
 };

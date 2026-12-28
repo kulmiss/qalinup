@@ -78,6 +78,57 @@ class AutoText extends StatelessWidget {
   }
 }
 
+/// Text on more than one line that never breaks inside a word: when the
+/// longest word is wider than the space ("Mitochondria" on a small tile), or
+/// there are too many lines for the height, the text gets smaller instead.
+class FitWords extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  final TextAlign textAlign;
+  final int? maxLines;
+
+  /// Smallest size for one long word (a web address must not become a dot).
+  static const _minScale = 0.6;
+
+  const FitWords(
+    this.text, {
+    super.key,
+    this.style,
+    this.textAlign = TextAlign.start,
+    this.maxLines,
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final longestWord = painter.minIntrinsicWidth.ceilToDouble();
+      painter.dispose();
+
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: longestWord.clamp(box.maxWidth, box.maxWidth / _minScale),
+          child: Text(
+            text,
+            style: style,
+            textAlign: textAlign,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// Scrolls the text to its end and back, pausing at each side.
 class _Marquee extends StatefulWidget {
   final String text;

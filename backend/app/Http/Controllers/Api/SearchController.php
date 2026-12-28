@@ -76,6 +76,7 @@ class SearchController extends Controller
                 ? $visible(Post::query())
                     ->where('body', 'like', $like)
                     ->with(self::AUTHOR)
+                    ->withLikeInfo($me)
                     ->latest()
                     ->limit($limit)
                     ->get()

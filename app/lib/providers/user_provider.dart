@@ -7,6 +7,7 @@ import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 import 'package:ilays_flutter/services/device_info_service.dart';
 import 'package:ilays_flutter/services/ai_cards_service.dart';
 import 'package:ilays_flutter/services/offline_queue.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
@@ -121,6 +122,7 @@ class UserProvider extends ChangeNotifier {
     _canChangeName = userData['can_change_name'] != false;
 
     if (_id > 0) {
+      await _dropDraftsOfOthers('$_id');
       await SharedPrefsManager.saveString(SharedPrefsKeys.userId, '$_id');
     }
     if (_email.isNotEmpty) {
@@ -271,6 +273,10 @@ class UserProvider extends ChangeNotifier {
 
     // Everything about the person (includes onboardingDone)
     await SharedPrefsManager.init();
+    final me = SharedPrefsManager.getString(SharedPrefsKeys.userId);
+    if (me.isNotEmpty) {
+      await SharedPrefsManager.saveString(SharedPrefsKeys.draftsOwner, me);
+    }
     for (final key in SharedPrefsKeys.userScoped) {
       await SharedPrefsManager.remove(key);
     }
@@ -279,6 +285,18 @@ class UserProvider extends ChangeNotifier {
     DeviceInfoService.reset();
 
     notifyListeners();
+  }
+
+  /// Somebody else logged in on this phone: the unfinished sets and posts
+  /// of the last account are not theirs to see.
+  static Future<void> _dropDraftsOfOthers(String me) async {
+    final owner = SharedPrefsManager.getString(SharedPrefsKeys.draftsOwner);
+    if (owner.isEmpty || owner == me) return;
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys().toList()) {
+      if (key.startsWith(SharedPrefsKeys.draftPrefix)) await prefs.remove(key);
+    }
+    await prefs.remove(SharedPrefsKeys.draftsOwner);
   }
 
   /// null and "null" become ''.
