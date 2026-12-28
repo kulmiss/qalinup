@@ -192,7 +192,6 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.25rem); }
 .wa { background: #0b6b46; color: #fff; margin-top: 26px; }
 .wa:hover { background: #085538; }
 .wa svg { width: 26px; height: 26px; }
-.plus .note { color: #40381a; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 28px; overflow: hidden; }
 th, td { padding: 14px 16px; text-align: left; border-top: 1px solid #ececf4; }
 thead th { border: 0; font-size: 1.125rem; font-weight: 800; padding-top: 22px; }
@@ -441,7 +440,6 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.400a8.7 8.7 0 1 1 3.3 3.2z"/><path d="M9 8.300c-.6 2.9 3.3 6.9 6.3 6.4l.7-1.6-2-1.2-1 .9c-.8-.4-1.5-1.1-1.9-1.9l.9-1-1.1-2z"/></svg>
                             Become a Plus member on WhatsApp
                         </a>
-                        <p class="note">WhatsApp: {{ $whatsApp }}</p>
                     @endif
                 </div>
                 <table>
