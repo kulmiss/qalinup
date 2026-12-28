@@ -86,6 +86,26 @@ class PremiumPlan {
       isYearly ? trf('\${0} / month', [(amount / 12).toStringAsFixed(2)]) : null;
 }
 
+/// Why a payment failed, read from the message. The server sends it in the
+/// app's language (backend/lang/so.json), so both are looked for.
+enum PaymentProblem {
+  balance(['balance', 'haraag']),
+  pin(['pin']),
+  cancelled(['cancel', 'expired', 'joojiyay', 'wakhtig']),
+  number(['number', 'account', 'registered', 'lambar', 'akoon']),
+  connection(['internet', 'unavailable', 'connection', 'heli karo']),
+  other([]);
+
+  final List<String> words;
+
+  const PaymentProblem(this.words);
+
+  static PaymentProblem of(String message) {
+    final m = message.toLowerCase();
+    return values.firstWhere((p) => p.words.any(m.contains), orElse: () => other);
+  }
+}
+
 /// Result of a payment attempt: paid, failed or pending (no answer yet).
 class _PayOutcome {
   final String state;
@@ -289,8 +309,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       final again = await _PaymentResultDialog.show(
         context,
         message:
-            "We couldn't confirm your payment yet. If money was taken from "
-            'your account, please contact us. Don\'t pay again.',
+            tr("We couldn't confirm your payment yet. If money was taken from your account, please contact us. Don't pay again."),
         unconfirmed: true,
         onHelp: _hasWhatsApp ? () => _openWhatsApp(plan: plan, phone: phone) : null,
       );
@@ -315,12 +334,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
         );
 
       case 'failed':
-        final error = outcome.message ?? 'Payment could not be completed. Please try again.';
+        final error = outcome.message ?? tr('Payment could not be completed. Please try again.');
 
         // A problem with the number itself: ask for it again next time.
-        final m = error.toLowerCase();
-        if (firstTime &&
-            (m.contains('number') || m.contains('phone') || m.contains('account'))) {
+        if (firstTime && PaymentProblem.of(error) == PaymentProblem.number) {
           _enteredPhone = null;
         }
 
@@ -1129,8 +1146,8 @@ class _PhoneSheetState extends State<_PhoneSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${widget.plan.title} plan · ${widget.plan.price}\n'
-              "You'll get a prompt on your phone to enter your PIN.",
+              '${trf('{0} plan', [widget.plan.title])} · ${widget.plan.price}\n'
+              '${tr("You'll get a prompt on your phone to enter your PIN.")}',
               style: TextStyle(color: sub, fontSize: 14, height: 1.4),
             ),
             const SizedBox(height: 18),
@@ -1432,43 +1449,38 @@ class _PaymentResultDialog extends StatelessWidget {
         const Color(0xFFFF8A00),
       );
     }
-    final m = message.toLowerCase();
-    if (m.contains('balance')) {
-      return (
+    return switch (PaymentProblem.of(message)) {
+      PaymentProblem.balance => (
         tr('Not enough balance'),
         Icons.account_balance_wallet_rounded,
         const Color(0xFFFF8A00),
-      );
-    }
-    if (m.contains('pin')) {
-      return (tr('Wrong PIN'), Icons.lock_rounded, const Color(0xFFFF4D67));
-    }
-    if (m.contains('cancel') || m.contains('expired')) {
-      return (
+      ),
+      PaymentProblem.pin => (
+        tr('Wrong PIN'),
+        Icons.lock_rounded,
+        const Color(0xFFFF4D67),
+      ),
+      PaymentProblem.cancelled => (
         tr('Payment cancelled'),
         Icons.cancel_rounded,
         const Color(0xFF586380),
-      );
-    }
-    if (m.contains('number') ||
-        m.contains('account') ||
-        m.contains('registered')) {
-      return (
+      ),
+      PaymentProblem.number => (
         tr('Check your number'),
         Icons.phone_disabled_rounded,
         const Color(0xFFFF8A00),
-      );
-    }
-    if (m.contains('internet') ||
-        m.contains('unavailable') ||
-        m.contains('connection')) {
-      return (
+      ),
+      PaymentProblem.connection => (
         tr('Connection problem'),
         Icons.wifi_off_rounded,
         const Color(0xFF586380),
-      );
-    }
-    return (tr('Payment failed'), Icons.error_rounded, const Color(0xFFFF4D67));
+      ),
+      PaymentProblem.other => (
+        tr('Payment failed'),
+        Icons.error_rounded,
+        const Color(0xFFFF4D67),
+      ),
+    };
   }
 
   @override

@@ -82,10 +82,24 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
   void _onBlockChange() {
     final change = BlockService.changed.value;
     if (!mounted || change == null || !change.blocked) return;
+    // A page asked for before the block can still have them: ask again.
+    final reload = _loading;
+    _requestId++;
     setState(() {
+      _loadingMore = false;
       _items = [..._items.where((i) => i.authorId != change.userId)];
     });
-    if (_items.isEmpty) _load();
+    reload || _items.isEmpty ? _load() : _fillScreen();
+  }
+
+  /// Few posts left: they don't fill the screen, so nobody can scroll to
+  /// get the next page.
+  void _fillScreen() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients && _scroll.position.extentAfter < 1200) {
+        _loadMore();
+      }
+    });
   }
 
   Future<FeedPage> _fetch({String? before}) async {
@@ -106,6 +120,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
 
   Future<void> _load({bool refresh = false}) async {
     final id = ++_requestId;
+    _loadingMore = false; // its answer is ignored now
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -161,7 +176,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     } catch (e) {
       AppLogger.e('Posts feed load-more failed: $e', tag: _tag);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
   }
 

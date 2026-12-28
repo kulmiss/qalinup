@@ -646,7 +646,7 @@ Future<bool> _confirm(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Confirm',
+  String? confirmLabel,
 }) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -661,7 +661,7 @@ Future<bool> _confirm(
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? tr('Confirm')),
         ),
       ],
     ),
@@ -893,8 +893,8 @@ class _EditNameSheetState extends State<_EditNameSheet> {
       context,
       title: tr('Change your name?'),
       message:
-          'Your name will be "$name".\n\n'
-          "You can only change it once.",
+          '${trf('Your name will be "{0}".', [name])}\n\n'
+          '${tr('You can only change it once.')}',
     );
     if (!ok || !mounted) return;
 

@@ -16,7 +16,10 @@ import 'package:ilays_flutter/models/user_summary.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/shared/search_screen.dart';
 import 'package:ilays_flutter/screens/shared/notifications_screen.dart';
+import 'package:ilays_flutter/screens/social/posts_feed_screen.dart';
+import 'package:ilays_flutter/screens/study/collection_screen.dart';
 import 'package:ilays_flutter/services/api_service.dart';
+import 'package:ilays_flutter/services/block_service.dart';
 import 'package:ilays_flutter/widgets/post_card.dart';
 
 import 'helpers/fake_api.dart';
@@ -37,9 +40,9 @@ Map<String, dynamic> _note(int id, {bool read = false}) => {
   'updated_at': DateTime.utc(2026, 1, 1).add(Duration(minutes: id)).toIso8601String(),
 };
 
-Map<String, dynamic> _post(int id, {bool liked = false}) => {
+Map<String, dynamic> _post(int id, {bool liked = false, int by = 9}) => {
   'id': id,
-  'user_id': 9,
+  'user_id': by,
   'body': 'Post number $id',
   'visible_to': 'everyone',
   'likes_count': 0,
@@ -108,7 +111,7 @@ void main() {
     testWidgets('a late page of the old filter is dropped', (t) async {
       final late = Completer<Object?>();
       await _slowApi((path) async {
-        if (path.contains('page=2')) return late.future;
+        if (path.contains('page=2')) return await late.future;
         if (path.contains('unread=1')) {
           return {'items': [_note(25), _note(24)], 'has_more': true};
         }
@@ -146,6 +149,142 @@ void main() {
         expect(find.text('Note 1'), findsNothing);
         expect(find.text('Try again'), findsOneWidget);
       });
+    });
+  });
+
+  group('after a block', () {
+    Map<String, dynamic> feed(List<Map<String, dynamic>> posts, [String? next]) => {
+      'items': [
+        for (final p in posts) {'type': 'post', 'post': p, 'created_at': p['created_at']},
+      ],
+      'next_before': next,
+    };
+
+    testWidgets('the feed goes on when only a few posts are left', (t) async {
+      await _slowApi((path) async {
+        if (path.startsWith('topics')) return [];
+        if (path.contains('before=')) return feed([_post(1), _post(2)]);
+        if (path.startsWith('feed')) {
+          // Nearly all of the first page is by person 5.
+          return feed([for (var id = 20; id > 3; id--) _post(id, by: 5), _post(3)], 'x');
+        }
+        return null;
+      }, () async {
+        await t.pumpWidget(_app(const PostsFeedScreen()));
+        await _settle(t);
+        await BlockService.block(5);
+        await _settle(t);
+        expect(find.text('Post number 3', findRichText: true), findsOneWidget);
+        expect(find.text('Post number 2', findRichText: true), findsOneWidget);
+      });
+    });
+
+    testWidgets('a page asked for before it does not bring the person back', (t) async {
+      final late = Completer<Object?>();
+      var asked = 0;
+      await _slowApi((path) async {
+        if (path.startsWith('topics')) return [];
+        if (path.contains('before=')) {
+          return ++asked == 1 ? await late.future : feed([_post(1)]);
+        }
+        if (path.startsWith('feed')) return feed([for (var id = 18; id > 7; id--) _post(id)], 'x');
+        return null;
+      }, () async {
+        await t.pumpWidget(_app(const PostsFeedScreen()));
+        await _settle(t);
+        await t.drag(find.byType(ListView).last, const Offset(0, -3000));
+        await t.pump();
+        expect(asked, 1);
+        await BlockService.block(5);
+        await _settle(t);
+        late.complete(feed([_post(7, by: 5)]));
+        await _settle(t);
+        await t.drag(find.byType(ListView).last, const Offset(0, -3000));
+        await _settle(t);
+        expect(find.text('Post number 7', findRichText: true), findsNothing);
+        expect(find.text('Post number 1', findRichText: true), findsOneWidget);
+      });
+    });
+
+    testWidgets('notifications: no page is skipped', (t) async {
+      // 40 on the server, 20 per page. The newest 10 are likes by person 5.
+      var blocked = false;
+      final all = [
+        for (var id = 40; id > 0; id--)
+          id > 30
+              ? {..._note(id), 'type': 'post_like', 'actor': {'id': 5, 'name': 'Omar'}}
+              : _note(id),
+      ];
+      await _slowApi((path) async {
+        if (path.endsWith('/block')) blocked = true;
+        if (!path.startsWith('notifications?')) return {'count': 0};
+        final page = int.parse(RegExp(r'page=(\d+)').firstMatch(path)![1]!);
+        final shown = [...all.where((n) => !blocked || n['actor'] == null)];
+        return {
+          'items': shown.skip((page - 1) * 20).take(20).toList(),
+          'has_more': shown.length > page * 20,
+        };
+      }, () async {
+        await t.pumpWidget(_app(const NotificationsScreen()));
+        await _settle(t);
+        await BlockService.block(5);
+        await _settle(t);
+        for (var i = 0; i < 3; i++) {
+          await t.drag(find.byType(ListView).first, const Offset(0, -3000));
+          await _settle(t);
+        }
+        expect(_rows(t), 30);
+      });
+    });
+
+    testWidgets('a search answered from before it does not bring the person back', (t) async {
+      final late = Completer<Object?>();
+      var asked = 0;
+      Map<String, dynamic> found(List<Map<String, dynamic>> posts) =>
+          {'sets': [], 'users': [], 'posts': posts};
+      await _slowApi((path) async {
+        if (path.startsWith('topics')) return [];
+        if (path.startsWith('search')) {
+          return ++asked == 1 ? await late.future : found([_post(1)]);
+        }
+        return null;
+      }, () async {
+        await t.pumpWidget(_app(const SearchScreen()));
+        await _settle(t);
+        await t.enterText(find.byType(TextField), 'post');
+        await _settle(t);
+        expect(asked, 1);
+        await BlockService.block(5);
+        await _settle(t);
+        late.complete(found([_post(7, by: 5), _post(1)]));
+        await _settle(t);
+        expect(find.text('Post number 7', findRichText: true), findsNothing);
+        expect(find.text('Post number 1', findRichText: true), findsOneWidget);
+      });
+    });
+  });
+
+  testWidgets('Library: an older answer that comes late is dropped', (t) async {
+    final late = Completer<Object?>();
+    var asked = 0;
+    Map<String, dynamic> set(int id) => {
+      'id': id, 'user_id': 9, 'title': 'Set $id',
+      'visible_to': 'everyone', 'editable_by': 'just_me',
+      'last_studied_at': '2026-01-01T00:00:00Z',
+    };
+    await _slowApi((path) async {
+      if (path != 'study-sets/recent') return [];
+      return ++asked == 1 ? await late.future : [set(2)];
+    }, () async {
+      await t.pumpWidget(_app(const Scaffold(body: CollectionScreen())));
+      await _settle(t);
+      await BlockService.block(5);
+      await _settle(t);
+      expect(asked, 2);
+      late.complete([set(1), set(2)]);
+      await _settle(t);
+      expect(find.text('Set 2'), findsOneWidget);
+      expect(find.text('Set 1'), findsNothing);
     });
   });
 

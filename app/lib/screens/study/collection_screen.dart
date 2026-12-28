@@ -302,7 +302,11 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -327,7 +331,7 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
 
       AppLogger.i('Loaded ${list.length} recent sets', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _items = list;
           _error = null;
@@ -335,14 +339,16 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       }
     } catch (e) {
       AppLogger.e('Recent sets load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
         AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -466,7 +472,11 @@ class _StudySetsTabState extends State<_StudySetsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     // Full-screen spinner only on first load; pull-to-refresh keeps the list.
     if (!refresh) {
       setState(() {
@@ -492,7 +502,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
 
       AppLogger.i('Loaded ${list.length} study sets', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _sets = list;
           _error = null;
@@ -500,14 +510,16 @@ class _StudySetsTabState extends State<_StudySetsTab>
       }
     } catch (e) {
       AppLogger.e('Study sets load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _sets.isNotEmpty) {
         AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -704,7 +716,11 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -726,7 +742,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
 
       AppLogger.i('Loaded ${list.length} saved sets', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _sets = list;
           _error = null;
@@ -734,14 +750,16 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       }
     } catch (e) {
       AppLogger.e('Saved sets load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _sets.isNotEmpty) {
         AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -854,7 +872,11 @@ class _PostsTabState extends State<_PostsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -879,7 +901,7 @@ class _PostsTabState extends State<_PostsTab>
 
       AppLogger.i('Loaded ${list.length} posts', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _posts = list;
           _error = null;
@@ -887,14 +909,16 @@ class _PostsTabState extends State<_PostsTab>
       }
     } catch (e) {
       AppLogger.e('Posts load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _posts.isNotEmpty) {
         AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
