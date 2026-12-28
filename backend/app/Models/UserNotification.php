@@ -10,6 +10,15 @@ class UserNotification extends Model
 
     protected $casts = ['read_at' => 'datetime', 'data' => 'array'];
 
+    /** $userId's notifications, without likes from blocked people. */
+    public function scopeShownTo($query, int $userId)
+    {
+        return $query->where('user_id', $userId)
+            ->where(fn ($q) => $q
+                ->whereNull('actor_id')
+                ->orWhere(fn ($w) => UserBlock::hide($w, 'actor_id', $userId)));
+    }
+
     public function actor()
     {
         return $this->belongsTo(User::class, 'actor_id');

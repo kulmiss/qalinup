@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../providers/user_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/bookmark_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/study_log_service.dart';
@@ -46,7 +47,7 @@ class StudySetDetailScreen extends StatefulWidget {
 }
 
 class _StudySetDetailScreenState extends State<StudySetDetailScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, ClosesWhenBlocked {
   static const _tag = 'StudySetDetail';
 
   final _pages = PageController(viewportFraction: 0.88);
@@ -60,6 +61,9 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// The set as opened, then the server's latest version (it can be
   /// edited from here).
   late StudySet _set = widget.set;
+
+  @override
+  int get authorId => _set.userId;
 
   List<Flashcard> _cards = [];
   bool _loading = true;

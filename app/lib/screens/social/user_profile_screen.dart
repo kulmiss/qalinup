@@ -7,10 +7,12 @@ import 'package:share_plus/share_plus.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/constants.dart';
+import '../../dialogs/block_user_dialog.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/ad_widgets.dart';
@@ -31,8 +33,11 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ClosesWhenBlocked {
   static const _tag = 'UserProfileScreen';
+
+  @override
+  int get authorId => widget.userId;
 
   late final TabController _tabs;
 
@@ -246,6 +251,9 @@ class _UserProfileScreenState extends State<UserProfileScreen>
             onSelected: (v) {
               if (v == 'copy') _copyLink();
               if (v == 'refresh') _loadProfile();
+              if (v == 'block') {
+                confirmBlockUser(context, userId: widget.userId, name: _user?.name);
+              }
             },
             itemBuilder: (_) => [
               _menuItem(
@@ -260,6 +268,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 tr('Refresh'),
                 scheme.onSurface,
               ),
+              if (!_isMe && !BlockService.isMe(widget.userId))
+                _menuItem(
+                  'block',
+                  Icons.block_rounded,
+                  tr('Block user'),
+                  Colors.redAccent,
+                ),
             ],
           ),
           const SizedBox(width: 4),
@@ -347,7 +362,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 12),
           Flexible(
-            child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: color == Colors.redAccent ? color : null,
+              ),
+            ),
           ),
         ],
       ),

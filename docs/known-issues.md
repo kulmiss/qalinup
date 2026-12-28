@@ -24,6 +24,7 @@ Last updated 27 Dec 2026. Remove a line when it's done.
 - Page counting for unusual PDFs is our own code. A PDF it can't count is refused.
 - Offline results wait on one phone. Logging out deletes the ones that weren't sent.
 - The new Somali texts were not checked by a native speaker.
+- The public share pages (`/p`, `/s`, `/u`) need no login, so a blocked person can still open those links in a browser.
 
 ## Server to-do
 

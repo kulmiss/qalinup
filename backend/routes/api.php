@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AiCardController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceInfoController;
@@ -145,6 +146,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/users/{id}', [FeedController::class, 'profile']);
         Route::get('/users/{id}/sets', [FeedController::class, 'sets']);
         Route::get('/users/{id}/posts', [FeedController::class, 'posts']);
+
+        // Blocking people
+        Route::get('/blocks', [BlockController::class, 'index']);
+        Route::post('/users/{id}/block', [BlockController::class, 'store'])
+            ->middleware('throttle:30,1,block');
+        Route::delete('/users/{id}/block', [BlockController::class, 'destroy']);
 
         // Moderation
         Route::post('/reports', [ReportController::class, 'store'])

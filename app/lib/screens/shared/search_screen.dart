@@ -10,6 +10,7 @@ import '../../models/study_set.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/config_service.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/ad_widgets.dart';
@@ -83,6 +84,8 @@ class _SearchScreenState extends State<SearchScreen> {
       _searchFocusNode.requestFocus();
     });
 
+    BlockService.changed.addListener(_onBlockChange);
+
     // Rebuild for the clear button, and search as the user types.
     _searchController.addListener(_onTextChanged);
 
@@ -99,10 +102,22 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    BlockService.changed.removeListener(_onBlockChange);
     _debounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  /// Someone was blocked: they and their things leave the results.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null || !change.blocked) return;
+    setState(() {
+      _sets = [..._sets.where((s) => s.userId != change.userId)];
+      _posts = [..._posts.where((p) => p.userId != change.userId)];
+      _users = [..._users.where((u) => u.id != change.userId)];
+    });
   }
 
   void _onTextChanged() {

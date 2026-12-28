@@ -1154,4 +1154,21 @@ const Map<String, String> soStrings = {
       'Sharrax waxaad samaynaysay iyo waxa dhacay. Waxaan ku lifaaqi doonnaa faahfaahin farsamo si aan u saxno.',
   'Your students can also open the private sets you add here. They can\'t change them.':
       'Ardaydaadu waxay sidoo kale furi karaan xirmooyinka qarsoon ee aad halkan ku darto. Ma beddeli karaan.',
+  // Blocking
+  'Block': 'Xannib',
+  'Block user': 'Xannib isticmaalaha',
+  'Block {0}?': 'Ma xannibaysaa {0}?',
+  "You won't see each other's posts, sets or profile. They are not told. Classes you are both in keep working. You can unblock them in Settings.":
+      'Isma arki doontaan qoraalladiinna, xirmooyinkiinna iyo bogagiinna. Qofkaas lama ogeysiin doono. Fasallada aad ku wada jirtaan way sii shaqaynayaan. Xannibaadda waxaad ka qaadi kartaa Habaynta.',
+  '{0} is blocked': '{0} waa la xannibay',
+  "Couldn't block": 'Lama xannibi karin',
+  'Unblock': 'Ka qaad',
+  '{0} is unblocked': 'Xannibaadda waa laga qaaday {0}',
+  "Couldn't unblock": 'Xannibaadda lama qaadi karin',
+  'Blocked people': 'Dadka la xannibay',
+  "People you don't want to see": 'Dadka aadan rabin inaad aragto',
+  "Couldn't load the list": 'Liiska lama soo rari karin',
+  'Nobody is blocked': 'Cidna lama xannibin',
+  'To block someone, open the menu on their profile or post.':
+      'Si aad qof u xannibto, ka fur liiska boggiisa ama qoraalkiisa.',
 };

@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
@@ -287,11 +288,13 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     super.initState();
     _load();
     CollectionScreen.refreshTick.addListener(_onRefresh);
+    BlockService.changed.addListener(_onRefresh);
   }
 
   @override
   void dispose() {
     CollectionScreen.refreshTick.removeListener(_onRefresh);
+    BlockService.changed.removeListener(_onRefresh);
     super.dispose();
   }
 
@@ -687,11 +690,13 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     super.initState();
     _load();
     CollectionScreen.refreshTick.addListener(_onRefresh);
+    BlockService.changed.addListener(_onRefresh);
   }
 
   @override
   void dispose() {
     CollectionScreen.refreshTick.removeListener(_onRefresh);
+    BlockService.changed.removeListener(_onRefresh);
     super.dispose();
   }
 

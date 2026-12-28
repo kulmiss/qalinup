@@ -88,6 +88,9 @@ void main() {
       'achievements',
       'profile',
       'user_profile',
+      'settings',
+      'blocked',
+      'block_dialog',
     ]) {
       testWidgets(name, (tester) async {
         AppLang.code = 'so';

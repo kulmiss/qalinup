@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\StudyClass;
 use App\Models\StudySet;
+use App\Models\UserBlock;
 use App\Support\ApiLogging;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ class StudyClassController extends Controller
     use ApiLogging;
 
     private const SCOPE = 'CLASS';
+
+    private const WRONG_CODE = 'No class has this code. Check it with your teacher.';
 
     public const MAX_OWNED = 10;
     public const MAX_MEMBERS = 200;
@@ -138,9 +141,13 @@ class StudyClassController extends Controller
             $class = StudyClass::where('join_code', $code)->lockForUpdate()->first();
 
             return match (true) {
-                ! $class => [404, 'No class has this code. Check it with your teacher.'],
+                ! $class => [404, self::WRONG_CODE],
                 $class->owner_id === $me => [422, 'This is your own class.'],
                 $class->members()->where('users.id', $me)->exists() => [200, $class->id],
+                // Across a block nobody joins. Only the one who blocked is told why.
+                UserBlock::where(['blocker_id' => $me, 'blocked_id' => $class->owner_id])->exists()
+                    => [422, 'You blocked this teacher. Unblock them in Settings to join.'],
+                UserBlock::between($me, $class->owner_id) => [404, self::WRONG_CODE],
                 $class->members()->count() >= self::MAX_MEMBERS => [422, 'This class is full.'],
                 default => [201, $this->addMember($class->id, $me)],
             };

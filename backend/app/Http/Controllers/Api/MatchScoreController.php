@@ -115,7 +115,7 @@ class MatchScoreController extends Controller
         // One fixed order everywhere: fastest, then first to reach that
         // time, then id, so every rank is unique and never shuffles.
         $top = MatchScore::with('user:id,name,photo,premium_until')
-            ->where('study_set_id', $set->id)
+            ->board($set->id, $userId)
             ->orderBy('time_ms')
             ->orderBy('updated_at')
             ->orderBy('id')
@@ -130,7 +130,7 @@ class MatchScoreController extends Controller
 
         if (!$meRow && $mine) {
             // Everyone ahead of you in that same order.
-            $myRank = MatchScore::where('study_set_id', $set->id)
+            $myRank = MatchScore::board($set->id, $userId)
                 ->where(fn ($q) => $q
                     ->where('time_ms', '<', $mine->time_ms)
                     ->orWhere(fn ($t) => $t
@@ -148,7 +148,7 @@ class MatchScoreController extends Controller
             'scores'     => $rows->values(),
             'my_rank'    => $myRank,
             'my_best_ms' => $mine?->time_ms,
-            'total'      => MatchScore::where('study_set_id', $set->id)->count(),
+            'total'      => MatchScore::board($set->id, $userId)->count(),
         ];
     }
 
