@@ -13,11 +13,14 @@
 @endsection
 
 @section('frame-style')
-    .head { background: var(--brand); color: #fff; padding: clamp(36px, 6vw, 72px) 0 clamp(76px, 9vw, 116px); }
+    .head { position: relative; overflow: hidden; background: var(--brand); color: #fff; padding: clamp(36px, 6vw, 72px) 0 clamp(76px, 9vw, 116px); }
     .head h1 { font-size: clamp(2.125rem, 5vw, 3.5rem); max-width: 18ch; }
+    .head::before, .head::after { content: ""; position: absolute; right: max(4vw, (100vw - 1080px) / 2); top: 22%; width: 200px; height: 260px; border-radius: 34px; background: #1fc58a; transform: rotate(-12deg); }
+    .head::after { background: var(--sun); transform: rotate(9deg) translate(26px, 8px); }
+    @media (max-width: 1020px) { .head::before, .head::after { display: none; } }
     .subtitle { font-size: 1.1875rem; max-width: 58ch; margin-top: 14px; }
     .read { max-width: 860px; margin: -48px auto 0; padding: 0 clamp(18px, 4vw, 40px) clamp(48px, 7vw, 88px); }
-    .box, details { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: clamp(20px, 3vw, 30px); margin-bottom: 14px; }
+    .box, details { background: var(--card); border: 1px solid var(--line); border-radius: 32px; padding: clamp(22px, 3vw, 34px); margin-bottom: 14px; position: relative; }
     .box h2 { font-size: 1.5rem; margin-bottom: 10px; }
     .box ul, .box ol { padding-left: 1.25em; }
     .box li { margin: 6px 0; }
@@ -31,8 +34,11 @@
     .faq-content { padding: 0 clamp(20px, 3vw, 30px) 22px; }
     .footer-note { margin: 24px 4px 0; color: var(--sub); }
     .get { max-width: 860px; margin: 0 auto clamp(48px, 7vw, 88px); padding: 0 clamp(18px, 4vw, 40px); }
-    .get div { background: var(--soft); border-radius: 28px; padding: clamp(24px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; justify-content: space-between; }
+    .get div { background: var(--sun); color: #15143a; border-radius: 36px; padding: clamp(24px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; justify-content: space-between; }
     .get b { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+    .get .btn { background: #15143a; color: #fff; }
+    .get .btn:hover { background: #2a2968; }
+    .in-app .head::before, .in-app .head::after { display: none; }
     .in-app .head { background: none; color: inherit; padding: 4px 0 18px; }
     .in-app .head h1 { font-size: 1.625rem; }
     .in-app .head .subtitle { font-size: 1rem; }

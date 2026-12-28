@@ -48,7 +48,7 @@
 
     <header class="top">
         <div class="wrap nav">
-            <a href="/" class="logo">{{ $appName }}</a>
+            <a href="/" class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M50 2a48 46 0 1 0 28 83l9 11 11-9-10-11A48 46 0 0 0 50 2Zm0 21c14 0 25 11 25 25 0 4-1 8-3 11L62 47 47 59l12 14c-3 1-6 1-9 1-14 0-25-12-25-26s11-25 25-25Z"/></svg>{{ $appName }}</a>
             <nav aria-label="{{ $t('Main', 'Ugu weyn') }}">
                 @yield('nav')
             </nav>
