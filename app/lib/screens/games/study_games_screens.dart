@@ -209,6 +209,7 @@ class _TestScreenState extends State<TestScreen> {
   }
 
   void _grade(bool right) {
+    if (_answered) return; // tapped twice
     final q = _qs[_i];
     right ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
     setState(() {

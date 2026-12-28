@@ -1171,4 +1171,23 @@ const Map<String, String> soStrings = {
   'Nobody is blocked': 'Cidna lama xannibin',
   'To block someone, open the menu on their profile or post.':
       'Si aad qof u xannibto, ka fur liiska boggiisa ama qoraalkiisa.',
+
+  // Report reasons
+  'Spam or advertising': 'Spam ama xayeysiis',
+  'Inappropriate or offensive': 'Aan habboonayn ama aflagaaddo ah',
+  'Bullying or harassment': 'Cagajugleyn ama dhibaatayn',
+  'Wrong or misleading answers': 'Jawaabo khaldan ama marin-habaabin ah',
+  'Copied without permission': "La koobiyeeyay oggolaansho la'aan",
+
+  // Payment and name
+  "We couldn't confirm your payment yet. If money was taken from your account, please contact us. Don't pay again.":
+      'Weli ma xaqiijin karin lacag-bixintaada. Haddii lacag lagaa jaray, fadlan nala soo xiriir. Mar kale ha bixin.',
+  'Payment could not be completed. Please try again.':
+      'Lacag-bixinta lama dhammaystiri karin. Fadlan isku day mar kale.',
+  '{0} plan': 'Qorshaha {0}',
+  "You'll get a prompt on your phone to enter your PIN.":
+      'Taleefankaaga waxaa kuu soo bixi doona codsi aad PIN-kaaga ku geliso.',
+  'Your name will be "{0}".': 'Magacaagu wuxuu noqon doonaa "{0}".',
+  'You can only change it once.': 'Hal mar oo keliya ayaad beddeli kartaa.',
+  'Confirm': 'Xaqiiji',
 };

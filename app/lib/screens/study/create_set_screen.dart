@@ -676,12 +676,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       _tag,
     );
 
-    // Show loading
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    _showWaiting();
 
     try {
       final res = _isEdit
@@ -717,6 +712,19 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       AppToast.error(context, tr("Couldn't save the set"), description: AppErrors.friendly(e));
     }
+  }
+
+  /// Spinner over the form while saving or deleting. The back button must
+  /// not close it: the pop that closes it would close this screen instead.
+  void _showWaiting() {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
   }
 
   void _openSetOptionsDialog() {
@@ -781,11 +789,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     final id = widget.set!.id;
     AppLogger.i('Deleting set $id from editor', _tag);
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    _showWaiting();
 
     try {
       await ApiService().delete('study-sets/$id', requireAuth: true);

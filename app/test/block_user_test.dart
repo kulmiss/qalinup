@@ -1,10 +1,13 @@
 // Blocking someone: the menus, the question, what leaves the open screens,
 // and the list in Settings.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
@@ -13,6 +16,7 @@ import 'package:ilays_flutter/screens/settings/blocked_users_screen.dart';
 import 'package:ilays_flutter/screens/social/post_detail_screen.dart';
 import 'package:ilays_flutter/screens/social/posts_feed_screen.dart';
 import 'package:ilays_flutter/screens/social/user_profile_screen.dart';
+import 'package:ilays_flutter/services/api_service.dart';
 import 'package:ilays_flutter/services/block_service.dart';
 import 'package:ilays_flutter/services/study_events.dart';
 
@@ -257,5 +261,22 @@ void main() {
 
     expect([for (final k in kept) if (box.containsKey('$url/$k')) k], kept);
     expect([for (final k in gone) if (box.get('$url/$k') == 'x') k], isEmpty);
+  });
+
+  test('a list asked for before the block is not saved after it', () async {
+    final key = '${Constants.baseUrl}/api/v1/feed';
+    final late = Completer<void>();
+    await http.runWithClient(() async {
+      final old = ApiService().get('feed', requireAuth: true, forceRefresh: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await BlockService.block(2);
+      late.complete();
+      await old;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }, () => MockClient((req) async {
+      if (req.method == 'GET' && req.url.path.endsWith('/feed')) await late.future;
+      return apiJson({'status': true, 'data': {'count': 0}});
+    }));
+    expect(Hive.box<dynamic>(Constants.hiveApiCache).containsKey(key), isFalse);
   });
 }

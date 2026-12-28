@@ -1,4 +1,6 @@
 // The study games: cards that look alike, fast fingers, and Undo.
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +12,7 @@ import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/games/match_screen.dart';
 import 'package:ilays_flutter/screens/games/speed_round_screen.dart';
 import 'package:ilays_flutter/screens/games/study_games_screens.dart';
+import 'package:ilays_flutter/screens/home/discover_screen.dart';
 import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
 import 'package:ilays_flutter/services/offline_queue.dart';
 import 'package:ilays_flutter/widgets/home_quick_match_card.dart';
@@ -192,6 +195,45 @@ void main() {
       }
     });
 
+    group('tapped twice before the screen changed', () {
+      Future<void> twice(WidgetTester tester, String label) async {
+        final at = tester.getCenter(find.text(label));
+        await tester.tapAt(at);
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+
+      final cards = _cards([('one', '1'), ('two', '2'), ('three', '3')]);
+
+      testWidgets('Continue goes one question further', (tester) async {
+        _phone(tester);
+        await open(tester, cards, QType.written);
+        await twice(tester, "Don't know");
+        await twice(tester, 'Continue');
+        expect(find.text('Question 2'), findsOneWidget);
+        await _close(tester);
+      });
+
+      testWidgets('"I was right" counts once', (tester) async {
+        _phone(tester);
+        await open(tester, cards, QType.written);
+        await twice(tester, "Don't know");
+        await twice(tester, 'I was right');
+        expect(find.text('1'), findsOneWidget); // the score at the top
+        await _close(tester);
+      });
+
+      testWidgets('"Don\'t know" is one missed card', (tester) async {
+        _phone(tester);
+        await open(tester, _cards([('one', '1')]), QType.written);
+        await twice(tester, "Don't know");
+        await twice(tester, 'See results');
+        expect(find.text('one'), findsOneWidget);
+        await _close(tester);
+      });
+    });
+
     test('typed answers: signs that change the meaning count', () {
       for (final (typed, right) in [
         ('  the CELL ', 'The cell.'),
@@ -296,5 +338,35 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('t3').hitTestable(), findsNothing, reason: 'all pairs are done');
     await _close(tester);
+  });
+
+  test('the quiz on Home never offers two right answers', () {
+    final set = StudySet(
+      id: 1,
+      userId: 1,
+      title: 'Set',
+      visibleTo: 'everyone',
+      editableBy: 'me',
+      flashcardsCount: 5,
+    );
+    final cards = _cards([
+      ('bank', 'money'),
+      ('bank', 'river'),
+      ('H2O', 'water'),
+      ('biyo', 'water '),
+      ('sun', 'star'),
+    ]);
+    for (var seed = 0; seed < 40; seed++) {
+      for (final q in quizFrom(set, cards, const {}, Random(seed))!.questions) {
+        final options = [for (final o in q.options) o.trim()];
+        expect(options.toSet().length, options.length, reason: '$options');
+        final right = {
+          for (final c in cards)
+            if (c.term == q.prompt) c.definition.trim(),
+        };
+        expect(options.where(right.contains).length, 1, reason: '${q.prompt}: $options');
+        expect(right, contains(options[q.answer]));
+      }
+    }
   });
 }

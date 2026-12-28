@@ -118,6 +118,7 @@ class _SearchScreenState extends State<SearchScreen> {
       _posts = [..._posts.where((p) => p.userId != change.userId)];
       _users = [..._users.where((u) => u.id != change.userId)];
     });
+    if (_loading) _search(); // asked for before the block: ask again
   }
 
   void _onTextChanged() {

@@ -1,8 +1,6 @@
 import 'package:flutter/widgets.dart';
-import 'package:hive/hive.dart';
 
 import '../Utils/app_logger.dart';
-import '../Utils/constants.dart';
 import '../Utils/shared_prefs_keys.dart';
 import '../Utils/shared_prefs_manager.dart';
 import '../models/user_summary.dart';
@@ -65,8 +63,7 @@ class BlockService {
 
   static Future<void> _forgetSavedLists() async {
     try {
-      final box = Hive.box<dynamic>(Constants.hiveApiCache);
-      await box.deleteAll(box.keys.where((k) => _lists.hasMatch('$k')).toList());
+      await ApiService().forget(_lists);
     } catch (e) {
       AppLogger.w('Saved lists not cleared: $e', _tag);
     }

@@ -59,13 +59,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     super.dispose();
   }
 
-  /// Someone was blocked: their likes leave the list.
+  /// Someone was blocked: their likes leave the list. The server's pages
+  /// move up too, so they are loaded again from the first one.
   void _onBlockChange() {
     final change = BlockService.changed.value;
     if (!mounted || change == null || !change.blocked) return;
     setState(() {
       _items = [..._items.where((n) => n.actor?.id != change.userId)];
     });
+    _load();
   }
 
   /// Applies the chosen sort and filter to what's loaded, so the list is

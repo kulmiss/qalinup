@@ -100,6 +100,19 @@ class ApiService {
 
   final Map<String, Future<dynamic>> _inflightRequests = {};
 
+  /// Goes up with every [forget].
+  int _forgotten = 0;
+
+  /// Drops the saved answers that match [urls], and doesn't save the answers
+  /// that are still on their way: they were asked for before this.
+  Future<void> forget(RegExp urls) async {
+    _forgotten++;
+    _inflightRequests.clear();
+    await _cacheBox.deleteAll(
+      _cacheBox.keys.where((k) => urls.hasMatch('$k')).toList(),
+    );
+  }
+
   /// A connection that died mid-flight -- tunnel closed, server restarted,
   /// proxy dropped us. Distinct from "no network" (SocketException) and from
   /// "server too slow" (TimeoutException), but for the caller it means the
@@ -187,8 +200,11 @@ class ApiService {
       // Wait for the actual data to resolve
       return await request;
     } finally {
-      // Remove from map once completed (success or failure)
-      _inflightRequests.remove(cacheKey);
+      // Remove from map once completed (success or failure), unless a
+      // newer request took the place meanwhile.
+      if (identical(_inflightRequests[cacheKey], request)) {
+        _inflightRequests.remove(cacheKey);
+      }
     }
   }
 
@@ -401,6 +417,7 @@ class ApiService {
     bool requireAuth = false,
     Duration timeout = requestTimeout,
   }) async {
+    final forgotten = _forgotten;
     try {
       final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
       final headers = await _getHeaders(token ?? "", requireAuth: requireAuth);
@@ -415,7 +432,7 @@ class ApiService {
       // phone must not see this one's data.
       final sameLogin =
           await _storage.read(key: SharedPrefsKeys.authToken) == token;
-      if (Constants.isCaching && sameLogin) {
+      if (Constants.isCaching && sameLogin && forgotten == _forgotten) {
         await _cacheBox.put(cacheKey, {
           "data": jsonEncode(data),
           "timestamp": DateTime.now().toIso8601String(),
@@ -661,6 +678,10 @@ class ApiService {
 
       _handlingUpdateRequired = false;
       updatePayload = null;
+
+      // Something was saved: a GET that is still on its way was asked before
+      // that. The next one asks again instead of sharing the old answer.
+      if (response.request?.method != 'GET') _inflightRequests.clear();
 
       // We're online: send study results that were kept on the phone.
       clockSkew = _skewOf(response);

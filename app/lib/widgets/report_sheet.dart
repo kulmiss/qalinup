@@ -140,7 +140,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            e.value,
+                            tr(e.value),
                             style: TextStyle(
                               color: scheme.onSurface,
                               fontWeight: FontWeight.w600,

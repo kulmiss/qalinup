@@ -119,7 +119,8 @@ FlashDeck? _deckFrom(
 
 /// Builds a 3-question quiz from one set, favouring cards you
 /// haven't mastered. Null if the set is too small.
-QuickQuiz? _quizFrom(
+@visibleForTesting
+QuickQuiz? quizFrom(
   StudySet set,
   List<Flashcard> cards,
   Map<int, String> status,
@@ -130,22 +131,23 @@ QuickQuiz? _quizFrom(
 
   final questions = <QuizQuestion>[];
   for (final c in ordered.take(3)) {
+    final right = c.definition.trim();
     final wrong =
         ordered
             .where(
               (o) =>
                   o.id != c.id &&
-                  o.definition != c.definition &&
+                  o.definition.trim() != right &&
                   // Another meaning of the same term is right too.
                   o.term.trim() != c.term.trim(),
             )
-            .map((o) => o.definition)
+            .map((o) => o.definition.trim())
             .toSet()
             .toList()
           ..shuffle(r);
     if (wrong.isEmpty) continue;
-    final options = [c.definition, ...wrong.take(3)]..shuffle(r);
-    questions.add(QuizQuestion(c.term, options, options.indexOf(c.definition)));
+    final options = [right, ...wrong.take(3)]..shuffle(r);
+    questions.add(QuizQuestion(c.term, options, options.indexOf(right)));
   }
   return questions.isEmpty ? null : QuickQuiz(set, questions);
 }
@@ -665,7 +667,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final match = pick(
       (s, c, st) => MatchGame.fromCards(s, c, status: st, random: r),
     );
-    final quiz = pick((s, c, st) => _quizFrom(s, c, st, r));
+    final quiz = pick((s, c, st) => quizFrom(s, c, st, r));
     final deck = pick((s, c, st) => _deckFrom(s, c, st, r));
 
     AppLogger.i(
