@@ -19,6 +19,7 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **Admin panel (Dec 2026):** a new password signs the admin out on every other browser. Password reset emails only go to admins.
 - **Uploaded photos** are saved without their hidden notes (place, phone model). The picture itself doesn't change (Dec 2026).
 - **Every rate limit in `routes/api.php` has its own name.** Without a name, all limits share one counter (Dec 2026).
+- **Website visitors on http go to https,** by a rule in `backend/public/.htaccess`. The API is left out, so an old app or a payment callback never breaks on it (Dec 2026).
 
 ## Sharing (Nov 2026)
 

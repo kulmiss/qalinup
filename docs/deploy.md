@@ -82,6 +82,14 @@ php artisan photos:clean
 - **Deploy this website only when the app is on Google Play:** its buttons open the store page.
 - **WhatsApp button for Plus:** shown when Nova → Settings → `support` has a `whatsapp` number, for example `{"whatsapp": "+252 61 1234567"}`. The app uses the same number.
 
+### http goes to https
+
+- `backend/public/.htaccess` sends website visitors from `http://` to `https://`. cPanel's "Force HTTPS Redirect" switch is locked on this server, and isn't needed.
+- Not sent on: the API, sent forms and `/.well-known/` (SSL renewal needs it). Other addresses (localhost, a test site) stay on http too.
+- **The SSL certificate must always be valid.** Check: `https://ilays.kulmiss.com` opens without a warning.
+- If the domain changes, change it in that file too. On Nginx, make the same rule in the site's config.
+- Check after a deploy: `curl -I http://ilays.kulmiss.com/faq` shows `301` and `https://ilays.kulmiss.com/faq`. `curl -I https://ilays.kulmiss.com/faq` shows `200`.
+
 ### Rollback
 
 ```

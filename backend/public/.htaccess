@@ -5,6 +5,19 @@
 
     RewriteEngine On
 
+    # Website visitors on http go to https (cPanel's own switch is locked).
+    # Stay as they are: the API, sent forms, and .well-known (SSL renewal).
+    # Only the live address, so local copies keep working on http.
+    # THE_REQUEST = the address as it was asked, also after a rewrite below.
+    # Test: tests/Feature/HttpsRedirectTest.php
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{SERVER_PORT} !=443
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} ^ilays\.kulmiss\.com(:80)?$ [NC]
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteCond %{THE_REQUEST} !^[A-Z]+\s+(https?://[^/\s]+)?/+(api|\.well-known)/ [NC]
+    RewriteRule ^ https://ilays.kulmiss.com%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
