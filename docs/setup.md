@@ -81,7 +81,7 @@ cd app
 flutter test tool/landing_screenshots_test.dart
 ```
 
-The PNG files land in `app/build/landing/`. Save each one as WebP, 640 pixels wide, in `backend/public/landing/` under the same name (for example `home-light.webp`). For emoji in the pictures, run it on Linux with the Noto Color Emoji font.
+The PNG files land in `app/build/landing/`. Save each one as WebP in `backend/public/landing/`, two times: 640 pixels wide under the same name (`home-light.webp`), and 400 pixels wide with `-400` (`home-light-400.webp`). Phones get the small one. For emoji in the pictures, run it on Linux with the Noto Color Emoji font.
 
 To look at 37 app screens at once (light, dark, small phone, big Somali text, empty account), all with demo data:
 

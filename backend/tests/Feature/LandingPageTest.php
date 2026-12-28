@@ -25,7 +25,7 @@ class LandingPageTest extends TestCase
         preg_match_all('#/(landing/[\w.-]+)#', $this->get('/')->assertOk()->getContent(), $found);
         $files = array_unique($found[1]);
 
-        $this->assertGreaterThanOrEqual(15, count($files)); // 7 screens × 2 themes + the font
+        $this->assertGreaterThanOrEqual(53, count($files)); // 13 screens × 2 themes × 2 sizes + the font
         foreach ($files as $file) {
             $this->assertFileExists(public_path($file));
         }
@@ -45,31 +45,49 @@ class LandingPageTest extends TestCase
         }
     }
 
-    /** @return array<string, array{?string, bool}> */
-    public static function storeSettings(): array
+    public function test_the_google_play_button_opens_the_store_and_admin_is_not_shown(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('href="' . e(config('app.play_store_url')) . '"', false)
+            ->assertSee('Get it on Google Play')
+            ->assertDontSee('Coming soon')
+            ->assertDontSee('Admin')
+            ->assertDontSee('/admin');
+    }
+
+    public function test_the_theme_button_is_at_the_bottom(): void
+    {
+        [$page, $footer] = explode('<footer', $this->get('/')->assertOk()->getContent());
+
+        $this->assertStringNotContainsString('<button class="theme"', $page);
+        $this->assertStringContainsString('id="themeToggle"', $footer);
+    }
+
+    /** @return array<string, array{mixed, ?string}> */
+    public static function whatsAppNumbers(): array
     {
         return [
-            'not set'  => [null, false],
-            'off'      => ['0', false],
-            'typo'     => ['soon', false],
-            'released' => ['1', true],
+            'spaces and plus' => ['+252 61 1234567', '252611234567'],
+            'digits'          => ['252611234567', '252611234567'],
+            'a number'        => [252611234567, '252611234567'],
+            'empty'           => ['', null],
+            'not a number'    => ['soon', null],
+            'broken'          => [['x'], null],
+            'missing'         => [null, null],
         ];
     }
 
-    #[DataProvider('storeSettings')]
-    public function test_the_google_play_button_is_a_link_only_after_the_release(?string $value, bool $link): void
+    /** The number is the one the app uses: Nova → Settings → support. */
+    #[DataProvider('whatsAppNumbers')]
+    public function test_the_whatsapp_button_for_plus(mixed $number, ?string $digits): void
     {
-        if ($value !== null) {
-            Config::updateOrCreate(['key' => 'play_store_live'], ['value' => $value]);
-        }
+        Config::updateOrCreate(['key' => 'support'], ['value' => json_encode(['whatsapp' => $number])]);
         Config::flushMemo();
         $page = $this->get('/')->assertOk();
 
-        if ($link) {
-            $page->assertSee('href="' . e(config('app.play_store_url')) . '"', false)->assertDontSee('Coming soon');
-        } else {
-            $page->assertSee('Coming soon on Google Play')->assertDontSee(config('app.play_store_url'));
-        }
+        $digits
+            ? $page->assertSee("https://wa.me/{$digits}?text=", false)->assertSee('Become a Plus member on WhatsApp')
+            : $page->assertDontSee('wa.me')->assertDontSee('WhatsApp');
     }
 
     /** The page says 1, 3, 8, 20, 50 days, and 4 rounds in 30 days. */

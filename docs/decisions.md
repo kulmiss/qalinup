@@ -53,6 +53,13 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **Students never edit through a class,** and private class sets don't show up in search or on share pages.
 - **Joining tells the student** that the teacher will see their name and what they study in the class. A class link (`/c/{code}`) fills in the code, but the person still has to say yes.
 
+## Website (Dec 2026)
+
+- **One design for every public page:** `resources/views/site/layout.blade.php`. The app opens Help, Terms, Privacy and About too: there the header, footer and buttons are hidden and the app's own colours are used.
+- **No sessions or cookies on the public pages** (`routes/site.php`), so they can be saved as files. See `docs/deploy.md`.
+- **No Admin Login link** on the website. The address `/admin` still works.
+- No made-up reviews, ratings or user numbers. Names in the pictures are examples, and the page says so.
+
 ## API compatibility (always)
 
 - Old app versions stay on people's phones. API fields and URLs may be **added**, never renamed or removed without a plan.
