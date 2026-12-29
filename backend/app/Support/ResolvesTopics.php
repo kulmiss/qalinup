@@ -45,11 +45,11 @@ trait ResolvesTopics
      * Turns topic names into ids, creating new topics as needed.
      * Returns an error message instead if a name is blocked.
      */
-    protected function resolveTopics(array $names, int $userId): array|string
+    protected function resolveTopics(?array $names, int $userId): array|string
     {
         $ids = [];
 
-        foreach ($names as $raw) {
+        foreach ($names ?? [] as $raw) {
             $name = preg_replace('/\s+/u', ' ', trim((string) $raw));
             // A Somali starter name ("Bayoloji") joins the English topic.
             $slug = Topic::slugForTranslatedName($name) ?? Str::slug($name);

@@ -30,7 +30,7 @@ class DeviceController extends Controller
                 ['token' => $request->token],
                 [
                     'user_id'      => $request->user()->id,
-                    'platform'     => $request->input('platform', 'android'),
+                    'platform'     => $request->input('platform') ?? 'android',
                     'last_seen_at' => now(),
                 ],
             ));

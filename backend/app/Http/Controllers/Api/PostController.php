@@ -132,7 +132,7 @@ class PostController extends Controller
                     'user_id'    => $me,
                     'body'       => $request->filled('body') ? trim($request->body) : null,
                     'image_path' => $paths[0] ?? null, // mirror of the first photo
-                    'visible_to' => $request->input('visible_to', 'everyone'),
+                    'visible_to' => $request->input('visible_to') ?? 'everyone',
                 ]);
 
                 foreach ($paths as $pos => $path) {
@@ -282,7 +282,7 @@ class PostController extends Controller
                 $post->update([
                     'body'       => $body,
                     'image_path' => $keep->first()?->path ?? ($newPaths[0] ?? null),
-                    'visible_to' => $request->input('visible_to', $post->visible_to),
+                    'visible_to' => $request->input('visible_to') ?? $post->visible_to,
                 ]);
 
                 if ($topicIds !== null) {

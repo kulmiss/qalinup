@@ -5,12 +5,14 @@
 //   SEEDS=5 flutter test tool/monkey_test.dart
 //
 // Not in test/, so the normal test run skips it.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:ilays_flutter/l10n/l10n.dart';
 
@@ -59,6 +61,8 @@ void main() {
         final fails = random.nextInt(3); // 0: never, 1: sometimes, 2: often
 
         Object? answer(ApiCall call) {
+          final server = Platform.environment['SERVER'];
+          if (server != null) return _askServer(server, call, name, done);
           if (random.nextInt(10) < fails * 2) {
             switch (random.nextInt(4)) {
               case 0:
@@ -127,6 +131,27 @@ void main() {
       });
     }
   }
+}
+
+/// SERVER=http://127.0.0.1:8099 TOKEN=... : taps with a real (local!) server
+/// behind it, and prints every answer that isn't 2xx.
+http.Response _askServer(String server, ApiCall call, String name, List<String> done) {
+  final out = Process.runSync('curl', [
+    '-s', '-m', '30', '-X', call.method, '-w', r'\n%{http_code}', //
+    '-H', 'Authorization: Bearer ${Platform.environment['TOKEN']}',
+    '-H', 'Accept: application/json', '-H', 'X-API-KEY: k', '-H', 'Content-Type: application/json',
+    '-H', 'X-App-Version: 999', '-H', 'X-App-Version-Name: 99.0.0', '-H', 'X-App-Locale: ${AppLang.code}',
+    if (call.method != 'GET') ...['-d', jsonEncode(call.body)],
+    '$server/api/v1/${call.path}',
+  ], stdoutEncoding: utf8).stdout as String;
+  final cut = out.lastIndexOf('\n');
+  final status = int.tryParse(out.substring(cut + 1)) ?? 0;
+  if (status == 0) throw const SocketException('no answer');
+  final body = out.substring(0, cut);
+  if (status >= 300) {
+    debugPrint('ANSWER $status $name: ${call.method} ${call.path} ${'${call.body}'.split('\n').join(' ')} -> $body after ${done.reversed.take(3).toList().reversed.join(' > ')}');
+  }
+  return http.Response.bytes(utf8.encode(body), status, headers: {'content-type': 'application/json; charset=utf-8'}, request: http.Request(call.method, Uri.parse('$server/api/v1/${call.path}')));
 }
 
 Future<void> _tapSomething(WidgetTester tester, Random random, List<String> done) async {
