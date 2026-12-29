@@ -84,50 +84,56 @@ class SendDailyReminders extends Command
                     ->pluck('seen', 'user_id');
 
                 foreach ($users as $user) {
-                    $lastSeen = collect([$user->last_active_at, $lastToken[$user->id] ?? null, $lastStudy[$user->id] ?? null])
-                        ->filter()
-                        ->map(fn ($d) => Carbon::parse($d))
-                        ->max() ?? $user->created_at;
+                    try {
+                        $lastSeen = collect([$user->last_active_at, $lastToken[$user->id] ?? null, $lastStudy[$user->id] ?? null])
+                            ->filter()
+                            ->map(fn ($d) => Carbon::parse($d))
+                            ->max() ?? $user->created_at;
 
-                    if (!$force) {
-                        // Used the app today: nothing to remind.
-                        if ($lastSeen && $lastSeen->gte($todayStart)) {
+                        if (!$force) {
+                            // Used the app today: nothing to remind.
+                            if ($lastSeen && $lastSeen->gte($todayStart)) {
+                                $skipped++;
+                                continue;
+                            }
+                            // Away a long time: less often.
+                            $away = $lastSeen ? (int) $lastSeen->copy()->tz(self::TZ)->startOfDay()->diffInDays($now->copy()->startOfDay()) : 0;
+                            if (($away > 7 && $away <= 30 && $away % 3 !== 0) || ($away > 30 && $away % 7 !== 0)) {
+                                $skipped++;
+                                continue;
+                            }
+                        }
+
+                        // In the language the user picked in the app.
+                        $msg = UserLocale::run($user, fn () => ReminderMessages::pick([
+                            'name'    => Str::of($user->name ?? '')->trim()->explode(' ')->first(),
+                            'app'     => $app,
+                            'user_id' => $user->id,
+                            'day'     => $now->dayOfYear,
+                            'streak'  => app(StreakService::class)->current($user->id, $today),
+                            'goal_left' => $this->goalLeft($user, $today),
+                            'set'     => $this->recentSet($user->id),
+                            'new'     => $user->created_at?->gt(now()->subDays(7)) && !isset($lastStudy[$user->id]),
+                        ]));
+
+                        $rows[] = [$user->id, $user->name, UserLocale::of($user), $msg['title'], $msg['body']];
+                        if ($dry) {
+                            continue;
+                        }
+
+                        // Once a day per person, even if the command runs twice.
+                        if (!$force && !Cache::add("reminder:{$user->id}:{$today}", 1, now()->addHours(36))) {
                             $skipped++;
                             continue;
                         }
-                        // Away a long time: less often.
-                        $away = $lastSeen ? (int) $lastSeen->copy()->tz(self::TZ)->startOfDay()->diffInDays($now->copy()->startOfDay()) : 0;
-                        if (($away > 7 && $away <= 30 && $away % 3 !== 0) || ($away > 30 && $away % 7 !== 0)) {
-                            $skipped++;
-                            continue;
-                        }
-                    }
 
-                    // In the language the user picked in the app.
-                    $msg = UserLocale::run($user, fn () => ReminderMessages::pick([
-                        'name'    => Str::of($user->name ?? '')->trim()->explode(' ')->first(),
-                        'app'     => $app,
-                        'user_id' => $user->id,
-                        'day'     => $now->dayOfYear,
-                        'streak'  => app(StreakService::class)->current($user->id, $today),
-                        'goal_left' => $this->goalLeft($user, $today),
-                        'set'     => $this->recentSet($user->id),
-                        'new'     => $user->created_at?->gt(now()->subDays(7)) && !isset($lastStudy[$user->id]),
-                    ]));
-
-                    $rows[] = [$user->id, $user->name, UserLocale::of($user), $msg['title'], $msg['body']];
-                    if ($dry) {
-                        continue;
-                    }
-
-                    // Once a day per person, even if the command runs twice.
-                    if (!$force && !Cache::add("reminder:{$user->id}:{$today}", 1, now()->addHours(36))) {
+                        $this->deliver($push, $user->id, $msg);
+                        $sent++;
+                    } catch (\Throwable $e) {
+                        // Only this one: everyone after them still gets theirs.
                         $skipped++;
-                        continue;
+                        Log::error('[REMINDERS] Failed for one user', ['user_id' => $user->id, 'error' => $e->getMessage()]);
                     }
-
-                    $this->deliver($push, $user->id, $msg);
-                    $sent++;
                 }
             });
 
