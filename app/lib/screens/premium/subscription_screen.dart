@@ -20,6 +20,7 @@ import '../../services/config_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'premium_screen.dart' show formatSomaliPhone;
 import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 const _gold = Color(0xFFFFB300);
 const _goldDeep = Color(0xFFB7791F);
@@ -437,7 +438,9 @@ class _PaymentTile extends StatelessWidget {
         style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurface),
       ),
       subtitle: Text(_dateTime(payment.createdAt)),
-      trailing: Column(
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -448,7 +451,7 @@ class _PaymentTile extends StatelessWidget {
           const SizedBox(height: 4),
           _Chip(label: _stateLabel(payment.state), color: color, small: true),
         ],
-      ),
+      )),
     );
   }
 }
@@ -754,7 +757,9 @@ class _Ticket extends StatelessWidget {
           ),
         );
 
-    return PhysicalShape(
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.1, // a ticket with a fixed size (also shared as a picture)
+      child: PhysicalShape(
       clipper: const _TicketClipper(notchY: _topHeight),
       color: Colors.white,
       elevation: 10,
@@ -863,6 +868,7 @@ class _Ticket extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -1034,7 +1040,7 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return ScrollWhenSmall(child: Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
@@ -1048,6 +1054,6 @@ class _ErrorState extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

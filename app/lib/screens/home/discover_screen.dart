@@ -36,6 +36,7 @@ import '../../widgets/today_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../Utils/app_theme.dart';
 import '../../l10n/counts.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -872,7 +873,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     if (_error != null) {
       return ColoredBox(
         color: c.bg,
-        child: withBar(Center(
+        child: withBar(ScrollWhenSmall(child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(
@@ -903,7 +904,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ],
             ),
           ),
-        )),
+        ))),
       );
     }
 
@@ -1091,7 +1092,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         else if (_jumpBackIn.isNotEmpty) ...[
           _SectionTitle(tr('Jump back in'), c),
           _Carousel(
-            height: 252,
+            height: 172 + MediaQuery.textScalerOf(context).scale(80),
             children: [
               for (final j in _jumpBackIn)
                 _JumpBackTile(

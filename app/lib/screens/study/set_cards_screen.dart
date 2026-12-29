@@ -6,6 +6,7 @@ import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// All cards of a set, filterable by progress / starred, sortable A–Z.
 class SetCardsScreen extends StatefulWidget {
@@ -146,7 +147,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
     );
   }
 
-  Widget _empty(ThemeData theme) => Center(
+  Widget _empty(ThemeData theme) => ScrollWhenSmall(child: Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -174,7 +175,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class CardFilterChip extends StatelessWidget {

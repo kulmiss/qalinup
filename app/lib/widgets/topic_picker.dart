@@ -132,85 +132,95 @@ class _TopicPickerState extends State<_TopicPicker> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tr('Topics'),
-                        style: TextStyle(
-                          color: scheme.onSurface,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${_picked.length}/${widget.max}',
-                      style: TextStyle(
-                        color: _full ? AppTheme.accentText(context) : subtext,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tr('Add topics so people interested in them find your post.'),
-                  style: TextStyle(color: subtext),
-                ),
-                const SizedBox(height: 12),
-
-                // Selected
-                if (_picked.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final t in _picked)
-                        TopicChip(
-                          topic: t,
-                          selected: true,
-                          removable: true,
-                          onTap: () => _toggle(t),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                // Search / create
-                TextField(
-                  controller: _search,
-                  onChanged: _onQueryChanged,
-                  onSubmitted: (_) => canCreate ? _create() : null,
-                  maxLength: TopicService.maxLength,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    hintText: _full
-                        ? tr('Limit reached — remove one to add another')
-                        : tr('Search or create a topic'),
-                    prefixIcon: const Icon(Icons.tag_rounded),
-                    counterText: '',
-                    enabled: !_full,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                Text(
-                  _query.isEmpty ? tr('Popular topics') : tr('Results'),
-                  style: TextStyle(
-                    color: subtext,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
+                // All of it scrolls: with the keyboard open on a small
+                // phone there is little room, and "Done" must stay.
                 Expanded(
-                  child: results == null
-                      ? const Center(child: CircularProgressIndicator())
-                      : SingleChildScrollView(
-                          child: Wrap(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                tr('Topics'),
+                                style: TextStyle(
+                                  color: scheme.onSurface,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${_picked.length}/${widget.max}',
+                              style: TextStyle(
+                                color: _full ? AppTheme.accentText(context) : subtext,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr('Add topics so people interested in them find your post.'),
+                          style: TextStyle(color: subtext),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Selected
+                        if (_picked.isNotEmpty) ...[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final t in _picked)
+                                TopicChip(
+                                  topic: t,
+                                  selected: true,
+                                  removable: true,
+                                  onTap: () => _toggle(t),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+
+                        // Search / create
+                        TextField(
+                          controller: _search,
+                          onChanged: _onQueryChanged,
+                          onSubmitted: (_) => canCreate ? _create() : null,
+                          maxLength: TopicService.maxLength,
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            hintText: _full
+                                ? tr('Limit reached — remove one to add another')
+                                : tr('Search or create a topic'),
+                            prefixIcon: const Icon(Icons.tag_rounded),
+                            counterText: '',
+                            enabled: !_full,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        Text(
+                          _query.isEmpty ? tr('Popular topics') : tr('Results'),
+                          style: TextStyle(
+                            color: subtext,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (results == null)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(32),
+                              child: CircularProgressIndicator(),
+                            ),
+                          )
+                        else
+                          Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: [
@@ -249,9 +259,10 @@ class _TopicPickerState extends State<_TopicPicker> {
                                 ),
                             ],
                           ),
-                        ),
+                      ],
+                    ),
+                  ),
                 ),
-
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,

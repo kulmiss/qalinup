@@ -16,6 +16,7 @@ import 'create_set_screen.dart';
 import '../../widgets/auto_text.dart';
 import '../../Utils/app_theme.dart';
 import '../../l10n/counts.dart';
+import '../../widgets/scroll_when_small.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -1408,7 +1409,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = _Pal.of(context);
-    return Center(
+    return ScrollWhenSmall(child: Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
@@ -1435,6 +1436,6 @@ class _EmptyState extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

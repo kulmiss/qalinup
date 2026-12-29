@@ -14,6 +14,7 @@ import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -288,7 +289,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_loading) {
       body = const Center(child: CircularProgressIndicator());
     } else if (_error != null && _items.isEmpty) {
-      body = Center(
+      body = ScrollWhenSmall(child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -302,7 +303,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             TextButton(onPressed: _load, child: Text(tr('Try again'))),
           ],
         ),
-      );
+      ));
     } else if (_items.isEmpty) {
       body = RefreshIndicator(
         onRefresh: _load,

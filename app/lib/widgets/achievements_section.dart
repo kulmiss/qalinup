@@ -353,7 +353,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
             flat: true,
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: SizedBox(
-              height: 140,
+              height: 102 + MediaQuery.textScalerOf(context).scale(38),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -18,6 +18,7 @@ import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
 /// everything tagged with it: posts AND flashcard sets.
@@ -274,7 +275,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
         ],
       );
     } else if (_error != null) {
-      body = Center(
+      body = ScrollWhenSmall(child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
@@ -308,7 +309,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
             ],
           ),
         ),
-      );
+      ));
     } else {
       body = RefreshIndicator(
         color: accent,

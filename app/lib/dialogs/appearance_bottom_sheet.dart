@@ -57,7 +57,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Handle bar
@@ -122,7 +122,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
               onTap: () => _select(ThemeMode.system),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

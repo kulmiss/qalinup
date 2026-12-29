@@ -11,6 +11,7 @@ import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// One post on its own page — opened from notifications and pushes.
 class PostDetailScreen extends StatefulWidget {
@@ -72,12 +73,12 @@ class _PostDetailScreenState extends State<PostDetailScreen>
 
     Widget body;
     if (_loading) {
-      body = const Padding(
+      body = const SingleChildScrollView(
         padding: EdgeInsets.all(16),
         child: PostCardSkeleton(),
       );
     } else if (_post == null) {
-      body = Center(
+      body = ScrollWhenSmall(child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
@@ -106,7 +107,7 @@ class _PostDetailScreenState extends State<PostDetailScreen>
             ],
           ),
         ),
-      );
+      ));
     } else {
       final p = _post!;
       body = RefreshIndicator(
