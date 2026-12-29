@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Models\User;
+use App\Support\Race;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class OnboardingController extends Controller
@@ -57,7 +57,8 @@ class OnboardingController extends Controller
         $user = $request->user();
         $level = self::LEGACY_LEVELS[$data['level']] ?? $data['level'];
 
-        DB::transaction(function () use ($user, $data, $level) {
+        Race::run(function () use ($user, $data, $level) {
+            $user->refresh();
             $user->forceFill([
                 'level'        => $level,
                 'goal'         => $data['goal'],

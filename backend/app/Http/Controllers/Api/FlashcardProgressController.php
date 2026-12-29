@@ -8,6 +8,7 @@ use App\Models\FlashcardProgress;
 use App\Models\StudySet;
 use App\Services\ReviewScheduler;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -44,19 +45,21 @@ class FlashcardProgressController extends Controller
             $sentAt  = $this->answeredAt($request->input('answered_at'));
             $at      = $sentAt ?? now()->startOfSecond();
 
-            // Only cards in sets you can see.
-            $visibleSets = StudySet::openableBy($me)->select('id');
-            $cardIds = Flashcard::whereIn('id', $answers->keys())
-                ->whereIn('study_set_id', $visibleSets)
-                // A round from before you reset the set must not bring the
-                // old progress back.
-                ->when($sentAt, fn ($q) => $q->whereNotIn('study_set_id', DB::table('study_set_resets')
-                    ->where('user_id', $me)
-                    ->where('reset_at', '>=', $sentAt)
-                    ->select('study_set_id')))
-                ->pluck('id');
+            $cardIds = Race::run(function () use ($answers, $me, $sentAt, $at) {
+                // Only cards in sets you can see.
+                $visibleSets = StudySet::openableBy($me)->select('id');
+                $cardIds = Flashcard::whereIn('id', $answers->keys())
+                    ->whereIn('study_set_id', $visibleSets)
+                    // A round from before you reset the set must not bring the
+                    // old progress back.
+                    ->when($sentAt, fn ($q) => $q->whereNotIn('study_set_id', DB::table('study_set_resets')
+                        ->where('user_id', $me)
+                        ->where('reset_at', '>=', $sentAt)
+                        ->select('study_set_id')))
+                    ->orderBy('id')  // always the same order: two rounds don't block each other
+                    ->sharedLock()   // a card can't be deleted while we save its answer
+                    ->pluck('id');
 
-            DB::transaction(function () use ($cardIds, $answers, $me, $sentAt, $at) {
                 foreach ($cardIds as $cardId) {
                     $known = (bool) $answers[$cardId]['known'];
 
@@ -80,6 +83,8 @@ class FlashcardProgressController extends Controller
                     $row->times_missed = ($row->times_missed ?? 0) + ($known ? 0 : 1);
                     $row->save();
                 }
+
+                return $cardIds;
             });
 
             $this->debug($request, 'CARD_PROGRESS', 'Progress saved', [
@@ -119,16 +124,21 @@ class FlashcardProgressController extends Controller
         }
 
         try {
-            $deleted = FlashcardProgress::where('user_id', $request->user()->id)
-                ->whereIn('flashcard_id', Flashcard::where('study_set_id', $id)->select('id'))
-                ->delete();
+            $me = $request->user()->id;
+            $deleted = Race::run(function () use ($me, $id) {
+                $deleted = FlashcardProgress::where('user_id', $me)
+                    ->whereIn('flashcard_id', Flashcard::where('study_set_id', $id)->select('id'))
+                    ->delete();
 
-            // Remember the reset: study mode ✓ start over, and the set
-            // stays in "Jump back in".
-            DB::table('study_set_resets')->updateOrInsert(
-                ['user_id' => $request->user()->id, 'study_set_id' => (int) $id],
-                ['reset_at' => now()],
-            );
+                // Remember the reset: study mode ✓ start over, and the set
+                // stays in "Jump back in".
+                DB::table('study_set_resets')->updateOrInsert(
+                    ['user_id' => $me, 'study_set_id' => (int) $id],
+                    ['reset_at' => now()],
+                );
+
+                return $deleted;
+            });
 
             $this->debug($request, 'CARD_PROGRESS', 'Progress reset', [
                 'study_set_id' => (int) $id,

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -52,7 +53,7 @@ class BlockController extends Controller
                 return response()->json(['status' => false, 'message' => 'User not found'], 404);
             }
 
-            UserBlock::firstOrCreate(['blocker_id' => $me, 'blocked_id' => $user->id]);
+            Race::run(fn () => UserBlock::firstOrCreate(['blocker_id' => $me, 'blocked_id' => $user->id]));
             $this->note($request, 'BLOCK', 'User blocked', ['blocked_id' => $user->id]);
 
             // Never says whether the other one blocked you too.

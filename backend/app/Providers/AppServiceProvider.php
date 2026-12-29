@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Config;
+use App\Support\SteadyDatabaseStore;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +18,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The normal database cache, plus "try again" after a deadlock.
+        $this->app->booting(fn () => Cache::extend('database', function ($app, array $config) {
+            $store = new SteadyDatabaseStore(
+                $app['db']->connection($config['connection'] ?? null),
+                $config['table'],
+                $config['prefix'] ?? $app['config']['cache.prefix'],
+                $config['lock_table'] ?? 'cache_locks',
+                $config['lock_lottery'] ?? [2, 100],
+                $config['lock_timeout'] ?? 86400,
+                $app['config']['cache.serializable_classes'] ?? null,
+            );
+
+            return Cache::repository($store->setLockConnection(
+                $app['db']->connection($config['lock_connection'] ?? $config['connection'] ?? null)
+            ), $config);
+        }));
     }
 
     /**

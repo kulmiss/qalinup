@@ -7,9 +7,11 @@ use App\Models\Flashcard;
 use App\Models\Post;
 use App\Models\PostImage;
 use App\Models\StudySet;
+use App\Models\User;
 use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\OnboardingController;
+use App\Support\Race;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +72,7 @@ class UserController extends Controller
             ->values();
 
         try {
-            DB::transaction(function () use ($user, $id, $postIds, $setIds) {
+            Race::run(function () use ($id, $postIds, $setIds) {
                 // Reports about this user's posts and sets.
                 DB::table('reports')
                     ->where(fn($q) => $q
@@ -82,8 +84,9 @@ class UserController extends Controller
                 DB::table('subscriptions')->where('user_id', $id)->delete();
                 DB::table('payments')->where('user_id', $id)->delete();
 
-                $user->tokens()->delete(); // signed out on every phone
-                $user->delete();           // everything else follows
+                $user = User::find($id);    // fresh, in case this runs a second time
+                $user?->tokens()->delete(); // signed out on every phone
+                $user?->delete();           // everything else follows
             });
         } catch (\Throwable $e) {
             Log::error('[ACCOUNT] Delete failed', ['user_id' => $id, 'error' => $e->getMessage()]);
