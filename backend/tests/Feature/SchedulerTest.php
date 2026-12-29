@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\StudySet;
 use App\Models\User;
+use App\Models\UserNotification;
 use App\Services\PushService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -88,5 +89,26 @@ class SchedulerTest extends TestCase
         $this->assertSame($pushesAfterFirst, count($this->pushes), 'second run pushed again');
         $this->assertSame($mailsAfterFirst, count(Mail::sent(\Illuminate\Mail\Mailable::class)) + count(Mail::queued(\Illuminate\Mail\Mailable::class)), 'second run emailed again');
         $this->assertSame(count(array_unique($this->pushes)), count($this->pushes), 'someone got two reminders');
+    }
+
+    /** One person's error must not stop the reminders of everyone after them. */
+    public function test_one_failing_reminder_does_not_stop_the_others(): void
+    {
+        $users = collect(range(1, 3))->map(function ($i) {
+            $user = User::factory()->create(['created_at' => now()->subDays(60)]);
+            $user->forceFill(['last_active_at' => now()->subDays(2)])->save();
+            DeviceToken::create(['user_id' => $user->id, 'token' => "token-{$i}", 'platform' => 'android']);
+
+            return $user;
+        });
+        UserNotification::creating(function ($n) use ($users) {
+            if ($n->user_id === $users[0]->id) {
+                throw new \RuntimeException('account deleted just now');
+            }
+        });
+
+        $this->artisan('reminders:daily')->assertSuccessful();
+
+        $this->assertSame([$users[1]->id, $users[2]->id], $this->pushes);
     }
 }
