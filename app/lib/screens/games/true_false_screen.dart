@@ -10,6 +10,7 @@ import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/celebrate.dart';
 import '../../widgets/one_time_hint.dart';
+import '../../widgets/scroll_when_small.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _green = Color(0xFF18AE79);
@@ -326,7 +327,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
         ? tr('Great job!')
         : tr('Keep practicing!');
 
-    return Column(
+    return ScrollWhenSmall(child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         SizedBox(
@@ -400,7 +401,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 

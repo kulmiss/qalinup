@@ -546,9 +546,11 @@ class _MiniCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 38)),
+              // The card has a fixed size, so the letters can't grow much.
+              Text(emoji, style: const TextStyle(fontSize: 38), textScaler: TextScaler.noScaling),
               Text(
                 label,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
                 style: TextStyle(
                   color: light ? Colors.white : const Color(0xFF1A1D28),
                   fontWeight: FontWeight.w800,

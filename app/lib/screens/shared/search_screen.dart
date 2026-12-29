@@ -22,6 +22,7 @@ import '../../l10n/l10n.dart';
 import '../../widgets/auto_text.dart';
 import '../../Utils/app_theme.dart';
 import '../../l10n/counts.dart';
+import '../../widgets/scroll_when_small.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -343,7 +344,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final text = dark ? Colors.white : const Color(0xFF282E3E);
 
-    return Column(
+    // Little room (open keyboard, small phone): only the topics.
+    return LayoutBuilder(builder: (_, box) => Column(
       children: [
         Expanded(
           child: ListView(
@@ -375,12 +377,13 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
 
         // Live Course Banner with an increased bottom margin (e.g., 32.0)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 32.0),
-          child: LiveCourseBanner(onTap: () {}),
-        ),
+        if (box.maxHeight > 240)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 32.0),
+            child: LiveCourseBanner(onTap: () {}),
+          ),
       ],
-    );
+    ));
   }
 
   // ---------------- Filter chips ----------------
@@ -670,7 +673,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final text = dark ? Colors.white : const Color(0xFF282E3E);
     final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
 
-    return Center(
+    return ScrollWhenSmall(child: Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
@@ -697,6 +700,6 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

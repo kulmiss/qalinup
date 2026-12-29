@@ -445,16 +445,16 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     });
   }
 
-  void _removeCard(int index) {
+  void _removeCard(FlashcardItem card) {
+    if (!_cards.contains(card)) return; // tapped twice
     if (_cards.length <= 2) {
       AppToast.warning(context, tr('A set needs at least 2 flashcards'));
       return;
     }
 
-    setState(() {
-      _cards[index].dispose();
-      _cards.removeAt(index);
-    });
+    setState(() => _cards.remove(card));
+    // After the frame: its text fields still use the controllers now.
+    WidgetsBinding.instance.addPostFrameCallback((_) => card.dispose());
     _scheduleDraftSave();
   }
 
@@ -521,7 +521,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
@@ -551,7 +551,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               ),
             const SizedBox(height: 8),
           ],
-        ),
+        )),
       ),
     );
     if (source == null || !mounted) return;
@@ -1016,7 +1016,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                               extentRatio: 0.25,
                               children: [
                                 SlidableAction(
-                                  onPressed: (_) => _removeCard(index),
+                                  onPressed: (_) => _removeCard(cardItem),
                                   backgroundColor: Colors.redAccent,
                                   foregroundColor: Colors.white,
                                   icon: Icons.delete_rounded,
@@ -1075,7 +1075,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                 color: Colors.redAccent,
                                               ),
                                               onPressed: () =>
-                                                  _removeCard(index),
+                                                  _removeCard(cardItem),
                                               visualDensity:
                                                   VisualDensity.compact,
                                             ),

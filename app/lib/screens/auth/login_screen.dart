@@ -116,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -132,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
               option('en', 'English'),
               option('so', 'Soomaali'),
             ],
-          ),
+          )),
         ),
       ),
     );

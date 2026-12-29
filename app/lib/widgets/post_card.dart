@@ -451,12 +451,14 @@ class _PostCardState extends State<PostCard> {
                 ),
                 const SizedBox(width: 8),
                 if (_canShare)
-                  // Builder: gives the share sheet this button's position.
-                  Builder(
-                    builder: (btnCtx) => _ActionChip(
-                      icon: Icons.ios_share_rounded,
-                      label: tr('Share'),
-                      onTap: () => _share(btnCtx),
+                  Flexible(
+                    // Builder: gives the share sheet this button's position.
+                    child: Builder(
+                      builder: (btnCtx) => _ActionChip(
+                        icon: Icons.ios_share_rounded,
+                        label: tr('Share'),
+                        onTap: () => _share(btnCtx),
+                      ),
                     ),
                   ),
               ],

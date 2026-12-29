@@ -182,7 +182,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -198,7 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               option('en', 'English'),
               option('so', 'Soomaali'),
             ],
-          ),
+          )),
         ),
       ),
     );
@@ -790,7 +790,7 @@ class _OnceSheetLayout extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -838,7 +838,7 @@ class _OnceSheetLayout extends StatelessWidget {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

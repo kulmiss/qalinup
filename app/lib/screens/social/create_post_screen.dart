@@ -380,7 +380,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -419,7 +419,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             const SizedBox(height: 8),
           ],
-        ),
+        )),
       ),
     );
 
@@ -450,6 +450,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true, // the keyboard may still be open
         title: Text(_isEdit ? tr('Leave without saving?') : tr('Leave this post?')),
         content: Text(
           _isEdit

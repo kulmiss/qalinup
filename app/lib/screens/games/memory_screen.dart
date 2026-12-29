@@ -13,6 +13,7 @@ import '../../widgets/auto_text.dart';
 import '../../widgets/celebrate.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -204,10 +205,20 @@ class _MemoryScreenState extends State<MemoryScreen> {
         // Stats
         Row(
           children: [
-            _Stat(icon: Icons.timer_outlined, value: _time),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown, // big letters on a small phone
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  children: [
+                    _Stat(icon: Icons.timer_outlined, value: _time),
+                    const SizedBox(width: 10),
+                    _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(width: 10),
-            _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
-            const Spacer(),
             Text(
               '${_matched.length} / ${_tiles.length ~/ 2}',
               style: TextStyle(color: sub, fontWeight: FontWeight.w800),
@@ -330,7 +341,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     final pairs = _tiles.length ~/ 2;
     final perfect = _moves == pairs;
 
-    return Column(
+    return ScrollWhenSmall(child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
@@ -395,7 +406,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 

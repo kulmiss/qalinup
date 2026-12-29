@@ -138,6 +138,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
   }
 
   void _remove(_Suggestion card) {
+    if (!_cards.contains(card)) return; // tapped twice
     setState(() => _cards.remove(card));
     // After the frame: its text fields still use the controllers now.
     WidgetsBinding.instance.addPostFrameCallback((_) => card.dispose());
