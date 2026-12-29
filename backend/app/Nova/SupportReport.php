@@ -47,14 +47,15 @@ class SupportReport extends Resource
                 ->sortable(),
 
             Textarea::make('Note')
+                ->rules('required', 'max:5000')
                 ->alwaysShow(),
 
-            Text::make('App', 'app_version')->sortable(),
-            Text::make('Phone', 'model')->sortable(),
+            Text::make('App', 'app_version')->sortable()->rules('nullable', 'max:32'),
+            Text::make('Phone', 'model')->sortable()->rules('nullable', 'max:64'),
             Text::make('Platform', 'platform')->onlyOnDetail(),
             Text::make('Country', 'country')->onlyOnDetail(),
 
-            DateTime::make('Sent', 'created_at')->sortable(),
+            DateTime::make('Sent', 'created_at')->sortable()->rules(self::dateRules()),
 
             new Panel('Diagnostics', $this->diagnosticsFields()),
         ];

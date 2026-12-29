@@ -39,11 +39,15 @@ class Subscription extends Resource
             DateTime::make('Starts at')
                 ->nullable()
                 ->sortable()
+                ->rules(self::dateRules())
+                ->updateRules('required')
                 ->help('Leave empty to start now (or after current premium ends).'),
 
             DateTime::make('Ends at')
                 ->nullable()
                 ->sortable()
+                ->rules(self::dateRules())
+                ->updateRules('required')
                 ->help('Leave empty to use the plan length.'),
 
             Badge::make('State', fn() => $this->ends_at?->isFuture() ? 'Active' : 'Expired')

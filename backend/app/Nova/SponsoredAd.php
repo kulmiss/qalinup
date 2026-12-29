@@ -51,15 +51,16 @@ class SponsoredAd extends Resource
             Text::make('CTA label (Somali)', 'cta_label_so')->rules('nullable', 'max:30')->hideFromIndex()
                 ->help('e.g. "Wax badan ogow".'),
 
-            URL::make('Link', 'url')->rules('required', 'url', 'max:500'),
+            URL::make('Link', 'url')->rules('required', 'url', 'max:255'),
 
             Boolean::make('Active')->default(true)->sortable(),
 
             Number::make('Priority')->default(0)->min(0)->sortable()
+                ->rules('required', 'integer', 'min:0', 'max:65535')
                 ->help('Higher priority ads are picked first.'),
 
-            DateTime::make('Starts at')->nullable()->hideFromIndex(),
-            DateTime::make('Ends at')->nullable()->sortable(),
+            DateTime::make('Starts at')->nullable()->hideFromIndex()->rules(self::dateRules()),
+            DateTime::make('Ends at')->nullable()->sortable()->rules(self::dateRules()),
 
             Number::make('Impressions')->exceptOnForms()->sortable(),
             Number::make('Clicks')->exceptOnForms()->sortable(),

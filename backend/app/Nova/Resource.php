@@ -42,4 +42,10 @@ abstract class Resource extends NovaResource
     {
         return parent::relatableQuery($request, $query);
     }
+
+    /** MySQL can't store a time after January 2038. */
+    protected static function dateRules(): array
+    {
+        return ['nullable', 'date', 'after:1970-01-02', 'before:2038-01-01'];
+    }
 }

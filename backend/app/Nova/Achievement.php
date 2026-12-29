@@ -48,8 +48,9 @@ class Achievement extends Resource
                 'account_age_days'          => 'Days as a member',
                 'largest_set'               => 'Cards in largest set',
             ])->displayUsingLabels()->rules('required'),
-            Number::make('Goal')->min(1)->rules('required', 'integer', 'min:1'),
-            Number::make('Position')->sortable(),
+            Number::make('Goal')->min(1)->rules('required', 'integer', 'min:1', 'max:4000000000'),
+            Number::make('Position')->default(0)->min(0)->sortable()
+                ->rules('required', 'integer', 'min:0', 'max:65535'),
             Boolean::make('Active', 'is_active'),
         ];
     }
