@@ -55,6 +55,16 @@ class LandingPageTest extends TestCase
             ->assertDontSee('/admin');
     }
 
+    public function test_the_cards_to_try_work_without_waiting_for_anything(): void
+    {
+        [$hero] = explode('</section>', explode('<section class="hero">', $this->get('/')->assertOk()->getContent())[1]);
+
+        $this->assertStringContainsString('Card 1 of 5', $hero);
+        $this->assertStringContainsString('Mitochondria', $hero);
+        $this->assertStringContainsString('I knew it', $hero);
+        $this->assertStringNotContainsString('<img', $hero); // no picture to wait for: the first screen is there at once
+    }
+
     public function test_the_theme_button_is_at_the_bottom(): void
     {
         [$page, $footer] = explode('<footer', $this->get('/')->assertOk()->getContent());

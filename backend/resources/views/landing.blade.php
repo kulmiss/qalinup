@@ -2,6 +2,7 @@
 
 @php
     use App\Models\Config;
+    use App\Models\FlashcardProgress;
     use App\Services\ReviewScheduler;
     use App\Support\QrCode;
 
@@ -18,13 +19,30 @@
         : null;
 
     $modes = [
-        ['flashcards', 'Flashcards', 'Flip a card, then swipe: you know it, or you are still learning it.', 'A flashcard: 3 cards known, 1 still learning'],
-        ['test', 'Test', 'Real questions from your own cards, with a result at the end.', 'A test question made from your own cards'],
-        ['match', 'Match', 'Pair every term with its meaning against the clock.', 'The Match game: pair each term with its meaning'],
-        ['speed', 'Speed Round', 'Answer as many as you can. Quick answers build combos.', 'Speed Round: 80 points, a combo, and 52 seconds left'],
-        ['truefalse', 'True or False', 'Does this meaning belong to this term?', 'True or False: a term, a meaning and two buttons'],
-        ['memory', 'Memory', 'Turn two cards over and find the pairs.', 'The Memory game with three pairs found'],
+        ['flashcards', 'Flashcards', 'Flip it. Swipe right if you knew it.', 'A flashcard: 3 cards known, 1 still learning'],
+        ['test', 'Test', 'Real questions from your own cards.', 'A test question made from your own cards'],
+        ['match', 'Match', 'Pair them all against the clock.', 'The Match game: pair each term with its meaning'],
+        ['speed', 'Speed Round', 'Quick answers build combos.', 'Speed Round: 80 points, a combo, and 52 seconds left'],
+        ['truefalse', 'True or False', 'Is it the right meaning? Decide fast.', 'True or False: a term, a meaning and two buttons'],
+        ['memory', 'Memory', 'Turn two cards over, find the pairs.', 'The Memory game with three pairs found'],
     ];
+
+    // The cards to try on the first screen: [front, back].
+    $tryCards = [
+        ['Mitochondria', 'Makes energy for the cell'],
+        ['Osmosis', 'Water moving through a membrane'],
+        ['Qalin', 'The Somali word for pen'],
+        ['H₂O', 'Water'],
+        ['7 × 8', '56'],
+    ];
+
+    // Days a card waits when you know it every time: the real schedule.
+    $waits = [];
+    for ($row = new FlashcardProgress(), $at = now(), $i = 0; $i < 5; $i++) {
+        ReviewScheduler::apply($row, true, $at);
+        $waits[] = $row->interval_days;
+        $at = $row->due_at->copy();
+    }
 
     // Example week: cards studied each day (null = missed, freeze used).
     $week = ['Mon' => 24, 'Tue' => 20, 'Wed' => 32, 'Thu' => null, 'Fri' => 21, 'Sat' => 28, 'Sun' => 14];
@@ -75,58 +93,64 @@
 @endsection
 
 @section('style')
-.band { padding: clamp(60px, 8vw, 112px) 0; }
-.soft { background: var(--soft); }
-h2 { font-size: clamp(2rem, 4.4vw, 3.25rem); }
-.lead { color: var(--sub); font-size: 1.1875rem; max-width: 56ch; margin-top: 16px; text-wrap: pretty; }
+.band { padding: clamp(64px, 9vw, 128px) 0; }
+.blue { background: var(--brand); color: #fff; }
+.sun { background: var(--sun); color: #15143a; }
+h2 { font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.04; letter-spacing: -.03em; }
+.lead { font-size: 1.25rem; max-width: 48ch; margin-top: 18px; color: var(--sub); text-wrap: pretty; }
+.blue .lead { color: var(--on-brand); }
+.sun .lead { color: #40381a; }
 .note { color: var(--sub); font-size: .9375rem; margin-top: 14px; }
-.plain { font-weight: 800; padding: 14px 10px; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.actions { margin-top: 30px; }
+.sun .btn { background: #15143a; color: #fff; }
+.sun .btn:hover { background: #2a2968; }
 
-/* Phones */
-.phone { width: 280px; padding: 9px; border-radius: 42px; background: #15143a; box-shadow: inset 0 0 0 1.5px #ffffff2e, 0 30px 60px -18px #0a092d80; }
-.phone img { width: 100%; border-radius: 33px; background: var(--soft); }
-
-/* Hero */
+/* First screen: cards to try */
 .hero { background: var(--brand); color: #fff; overflow: hidden; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 32px; align-items: center; min-height: min(760px, calc(100vh - 68px)); }
-.hero h1 { font-size: clamp(2.75rem, 6.4vw, 5rem); line-height: 1; letter-spacing: -.035em; }
-.hero p { font-size: 1.25rem; max-width: 36ch; margin: 22px 0 28px; text-wrap: pretty; }
-.facts { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin-top: 22px; font-weight: 700; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 90px); align-items: center; min-height: min(800px, calc(100vh - 80px)); padding-block: 48px 64px; }
+.hero h1 { font-size: clamp(2.75rem, 6vw, 5.25rem); line-height: 1.02; letter-spacing: -.035em; }
+.hero p { font-size: 1.3125rem; line-height: 1.45; color: var(--on-brand); max-width: 34ch; margin: 22px 0 30px; text-wrap: pretty; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin-top: 24px; font-weight: 700; }
 .facts li::before { content: "✓"; color: var(--sun); font-weight: 900; margin-right: 8px; }
-.scan { display: flex; align-items: center; gap: 16px; margin-top: 30px; font-weight: 700; line-height: 1.35; }
-.qr { width: 108px; height: 108px; border-radius: 14px; flex: none; background: #fff; }
-.stage { position: relative; height: 700px; }
-.stage > * { position: absolute; left: 50%; }
-.stage .mid { top: 50px; width: 272px; margin-left: -136px; z-index: 3; }
-.stage .left { top: 150px; margin-left: -322px; width: 236px; transform: rotate(-7deg); z-index: 2; }
-.stage .right { top: 150px; margin-left: 88px; width: 236px; transform: rotate(7deg); z-index: 2; }
-.paper { width: 250px; height: 330px; border-radius: 30px; z-index: 1; }
-.paper.a { background: var(--sun); top: 26px; margin-left: -262px; transform: rotate(-19deg); }
-.paper.b { background: #18ae79; top: 14px; margin-left: 28px; transform: rotate(16deg); }
-.paper.c { background: #ff8a5c; top: 420px; margin-left: 96px; transform: rotate(28deg); }
+.try { position: relative; height: 560px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.sheet { position: absolute; inset: 0 0 100px; border-radius: 44px; background: var(--sun); transform: rotate(7deg) translate(10px, 14px); }
+.sheet.green { background: #1fc58a; transform: rotate(-6deg) translate(-10px, 10px); }
+.try .card { position: absolute; inset: 0 0 100px; width: 100%; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; transform-style: preserve-3d; transform: perspective(1600px); transition: transform .4s cubic-bezier(.3, .9, .3, 1); }
+.try .card.back { transform: perspective(1600px) rotateY(180deg); }
+.try .card.right { transform: perspective(1600px) translateX(130%) rotate(24deg); }
+.try .card.left { transform: perspective(1600px) translateX(-130%) rotate(-24deg); }
+.try .card.new { transition: none; transform: perspective(1600px) scale(.94); }
+.face { position: absolute; inset: 0; display: grid; place-items: center; padding: 64px 28px; border-radius: 44px; background: var(--paper); backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: center; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-size: clamp(2rem, 4.4vw, 3.75rem); box-shadow: 0 40px 70px -36px #0a092dcc; }
+.face + .face { transform: rotateY(180deg); font-size: clamp(1.625rem, 3vw, 2.5rem); }
+.face small { position: absolute; left: 0; right: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; color: var(--sub); }
+.face small:first-child { top: 28px; }
+.face small:last-child { bottom: 28px; }
+.knew { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.knew .btn { background: #fff; color: #15143a; padding-inline: 12px; }
+.knew .btn:hover { background: #eef0ff; }
+.knew .btn:first-child { background: #ffffff29; color: #fff; }
+.knew .btn:first-child:hover { background: #ffffff42; }
+.done { position: absolute; inset: 0; z-index: 1; display: none; align-content: center; justify-items: start; padding: clamp(28px, 5vw, 56px); border-radius: 44px; background: var(--paper); color: var(--ink); }
+.done h2 { font-size: clamp(2rem, 4vw, 3.25rem); }
+.done p { color: var(--sub); font-size: 1.1875rem; margin: 14px 0 24px; }
+.done button { margin-top: 14px; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.over .done { display: grid; }
+.over .card, .over .knew { visibility: hidden; }
 
-/* Three steps */
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 44px; list-style: none; }
-.steps li { background: var(--soft); border-radius: 32px; padding: 30px 28px 0; overflow: hidden; display: flex; flex-direction: column; }
-.steps p { color: var(--sub); margin: 8px 0 28px; }
-.steps .phone { width: min(236px, 100%); margin: auto auto -190px; }
+/* When a card comes back */
+.path { display: grid; grid-template-columns: 1fr 1.5fr 2.2fr 3fr 4fr; align-items: end; margin-top: 64px; border-bottom: 5px solid var(--ink); list-style: none; }
+.path li { position: relative; padding-bottom: 30px; text-align: end; }
+.path li::after { content: ""; position: absolute; right: 26px; bottom: -14px; width: 22px; height: 22px; border-radius: 50%; background: #4255ff; border: 5px solid var(--bg); }
+.path b { display: inline-grid; place-content: center; text-align: center; width: clamp(64px, 8.6vw, 112px); aspect-ratio: 3 / 4; border-radius: 18px; background: #4255ff; color: #fff; font-size: clamp(1.75rem, 4vw, 3.25rem); font-weight: 900; line-height: 1; letter-spacing: -.04em; transform: rotate(3deg); }
+.path li:nth-child(even) b { background: var(--sun); color: #15143a; transform: rotate(-3deg); }
+.path small { font-size: 1rem; font-weight: 800; letter-spacing: 0; }
 
 /* Charts */
-.chart { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: clamp(20px, 3vw, 34px); }
+.chart { background: var(--card); border: 1px solid var(--line); border-radius: 40px; padding: clamp(20px, 3vw, 34px); }
 .chart h3 + p { color: var(--sub); margin-top: 6px; }
-.review { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; margin-top: 48px; }
+.review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 72px; }
 .chart { display: flex; flex-direction: column; }
-.bars { display: flex; align-items: flex-end; gap: clamp(6px, 1.4vw, 16px); height: 280px; margin-top: 24px; border-bottom: 2px solid var(--line); }
-.bar { flex: 1; max-width: 112px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
-.bar b { font-size: 1.125rem; font-variant-numeric: tabular-nums; line-height: 1.5; }
-.bar i { display: block; height: calc((100% - 28px) * var(--h)); min-height: 5px; background: var(--blue); border-radius: 8px 8px 0 0; transition: height .35s cubic-bezier(.2, .8, .2, 1); }
-.bar.missed i { background: var(--orange); }
-.bar.missed b { color: var(--orange); font-size: 1rem; }
-.axis { color: var(--sub); font-size: .9375rem; margin-top: 8px; }
-.say { font-weight: 800; font-size: 1.1875rem; margin-top: 18px; min-height: 3.1em; }
-.answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
-.answers button, .goals button { font: inherit; font-weight: 800; min-height: 48px; padding: 8px 18px; border-radius: 14px; border: 2px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
+.goals button { font: inherit; font-weight: 800; min-height: 48px; padding: 8px 18px; border-radius: 14px; border: 2px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
 .answers button:hover, .goals button:hover { border-color: var(--blue); }
 .answers .know { background: #4255ff; border-color: #4255ff; color: #fff; }
 .answers .know:hover { background: #2f42ec; }
@@ -139,20 +163,7 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.25rem); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .9375rem; font-weight: 700; margin-top: 14px; }
 .key span::before { content: ""; display: inline-block; width: 18px; height: 4px; border-radius: 2px; background: var(--c); margin-right: 8px; vertical-align: middle; }
 
-/* Study modes: pick one, see it on the phone */
-.modes { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(32px, 8vw, 120px); align-items: center; }
-.picks { display: grid; gap: 8px; margin-top: 32px; }
-.picks button { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 2px 20px; align-items: baseline; width: 100%; padding: 15px 20px; border: 2px solid transparent; border-radius: 18px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.picks b { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
-.picks span { color: var(--sub); }
-.picks button:hover { border-color: var(--line); }
-.picks button[aria-pressed="true"] { background: var(--card); border-color: var(--blue); }
-.show { display: grid; }
-.show .phone { grid-area: 1 / 1; width: 300px; }
-.show .phone:not(.on) { display: none; }
-
 /* Week */
-.week { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
 .goals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .goals button { min-width: 58px; }
 .goals button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
@@ -167,89 +178,96 @@ h2 { font-size: clamp(2rem, 4.4vw, 3.25rem); }
 .day span { position: relative; z-index: 1; background: var(--card); padding: 0 4px; line-height: 1.3; margin-bottom: 2px; }
 .names { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; color: var(--sub); font-size: .9375rem; font-weight: 700; margin-top: 8px; }
 
-/* Win something */
-.win { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(32px, 6vw, 88px); align-items: center; }
-.pair { display: flex; align-items: flex-start; gap: 22px; }
-.pair .phone { width: 262px; }
-.pair .phone + .phone { margin-top: 64px; }
+/* Phones */
+.phone { padding: 8px; border-radius: 40px; background: #0d0c2b; box-shadow: inset 0 0 0 1.5px #ffffff30, 0 40px 60px -28px #0a092d99; }
+.phone img { width: 100%; border-radius: 32px; background: var(--soft); }
 
-/* Panels with a phone */
-.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.panel { border-radius: 36px; padding: clamp(28px, 4vw, 52px) clamp(22px, 4vw, 52px) 0; overflow: hidden; display: flex; flex-direction: column; }
-.panel h2 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
-.panel p { margin: 14px 0 36px; font-size: 1.125rem; max-width: 42ch; }
-.panel .phone { margin: auto auto -150px; width: min(290px, 100%); }
-.night { background: #1c1b52; color: #fff; }
-.green { background: #b8f0d6; color: #0c3324; }
-.coral { grid-column: 1 / -1; background: #ffb899; color: #43190a; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 48px; align-items: center; }
-.coral .phone { margin: 0 clamp(0px, 6vw, 90px) -260px 0; }
-.coral div { padding-bottom: clamp(28px, 4vw, 52px); }
+/* Study modes: a row to swipe */
+.deck { display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(clamp(18px, 4vw, 40px), (100vw - 1120px) / 2); padding: 12px max(clamp(18px, 4vw, 40px), (100vw - 1120px) / 2) 28px; margin-top: 44px; scrollbar-width: none; }
+.deck::-webkit-scrollbar { display: none; }
+.deck article { flex: 0 0 min(360px, 82vw); height: 600px; border-radius: 44px; padding: 34px 30px 0; overflow: hidden; scroll-snap-align: start; background: var(--c); color: #15143a; }
+.deck h3, .trio h3 { font-size: 2.125rem; line-height: 1.1; letter-spacing: -.02em; }
+.deck p { margin: 8px 0 26px; font-weight: 600; font-size: 1.125rem; }
+.deck .phone { width: 88%; margin: 0 auto; }
+.deck-top { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.arrows { display: flex; gap: 10px; }
+.arrows button { width: 56px; height: 56px; border: 0; border-radius: 18px; background: #ffffff29; color: #fff; cursor: pointer; }
+.arrows button:hover { background: #ffffff42; }
+.arrows svg { width: 26px; height: 26px; display: block; margin: auto; }
+
+/* Leaderboard and badges */
+.win { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 6vw, 90px); align-items: center; }
+.pair { display: flex; align-items: flex-start; gap: 20px; }
+.pair .phone { flex: 1; max-width: 270px; }
+.pair .phone + .phone { margin-top: 70px; }
+
+/* Notes, class, Somali */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 52px; }
+.trio article { border-radius: 40px; padding: 32px 30px 0; height: 540px; overflow: hidden; background: var(--c); color: var(--on); }
+.trio p { margin: 10px 0 28px; font-size: 1.125rem; }
+.trio .phone { width: min(260px, 90%); margin-inline: auto; }
 
 /* Plus */
-.plus { background: var(--sun); color: #1b1f3b; }
-.plus .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
-.plus .lead { color: #40381a; }
-.wa { background: #0b6b46; color: #fff; margin-top: 26px; }
+.plus { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 90px); align-items: center; }
+.wa { background: #0b6b46; color: #fff; margin-top: 30px; }
 .wa:hover { background: #085538; }
 .wa svg { width: 26px; height: 26px; }
-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 28px; overflow: hidden; }
-th, td { padding: 14px 16px; text-align: left; border-top: 1px solid #ececf4; }
-thead th { border: 0; font-size: 1.125rem; font-weight: 800; padding-top: 22px; }
+.plans { background: var(--paper); color: var(--ink); border-radius: 44px; padding: clamp(16px, 3vw, 40px); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 14px 12px; text-align: left; border-top: 1.5px solid var(--line); }
+thead th { border: 0; font-size: 1.1875rem; font-weight: 800; }
 tbody th { font-weight: 600; }
-th:first-child { padding-left: clamp(16px, 2.4vw, 28px); }
-td:nth-child(2) { color: #555b7a; }
-th:last-child, td:last-child { font-weight: 800; background: #eef0ff; }
+td:last-child { font-weight: 800; }
 
 /* Questions */
-.ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 32px clamp(32px, 6vw, 88px); }
-details { border-top: 1px solid var(--line); }
-details:last-child { border-bottom: 1px solid var(--line); }
-summary { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 18px 0; font-weight: 800; font-size: 1.25rem; cursor: pointer; list-style: none; }
+.ask { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 90px); }
+details { border-top: 1.5px solid var(--line); }
+details:last-child { border-bottom: 1.5px solid var(--line); }
+summary { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 20px 0; font-weight: 800; font-size: 1.3125rem; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; font-size: 1.75rem; line-height: 1; color: var(--blue); }
 details[open] summary::after { content: "–"; }
-details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
+details p { color: var(--sub); padding-bottom: 22px; max-width: 60ch; }
 
 /* Last words, and the button that stays on phones */
-.last { background: var(--brand); color: #fff; }
-.last .wrap { display: flex; gap: 32px 64px; align-items: center; justify-content: space-between; }
-.last .actions { margin-top: 28px; }
-.last .scan { margin: 0; }
-.last .qr { width: 150px; height: 150px; }
+.last { overflow: hidden; padding-bottom: 0; }
+.last .wrap > div:first-child { padding-bottom: clamp(64px, 9vw, 128px); }
+.last .pair { align-self: end; height: 440px; }
+.last .actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.plain { font-weight: 800; padding: 14px 10px; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.scan { margin-top: 36px; display: flex; align-items: center; gap: 18px; font-weight: 700; line-height: 1.35; }
+.qr { width: 124px; height: 124px; border-radius: 18px; flex: none; background: #fff; }
 .stay { position: fixed; inset: auto 0 0; z-index: 9; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform .25s, visibility .25s; }
 .stay.on { transform: none; visibility: visible; }
 .stay .btn { width: 100%; }
 @media (min-width: 761px) { .stay { display: none; } }
 
-@media (max-width: 1020px) {
-    .hero .wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 40px; text-align: center; gap: 0; }
-    .hero p { margin-inline: auto; }
-    .hero .actions, .facts { justify-content: center; }
-    .hero .scan { display: none; }
-    .stage { height: 560px; }
-    .review, .modes, .week, .win, .ask, .plus .wrap { grid-template-columns: minmax(0, 1fr); }
-    .pair, .show { justify-content: center; }
+@media (max-width: 960px) {
+    .hero .wrap { min-height: 0; padding-block: 20px 44px; gap: 28px; }
+    .hero .wrap, .review, .win, .plus, .ask { grid-template-columns: minmax(0, 1fr); }
+    .hero p { font-size: 1.1875rem; margin: 14px 0 20px; }
+    .try { height: 470px; margin-inline: 10px; }
+    .trio { grid-template-columns: minmax(0, 1fr); }
+    .trio article { height: 470px; }
+    .pair { justify-content: center; }
 }
 @media (max-width: 760px) {
-    .duo, .coral { grid-template-columns: minmax(0, 1fr); }
-    .steps { grid-template-columns: minmax(0, 1fr); }
-    .coral .phone { margin: 0 auto -260px; }
-    .stage { height: 440px; }
-    .stage .mid { width: 220px; margin-left: -110px; top: 44px; }
-    .stage .left { width: 180px; margin-left: -205px; }
-    .stage .right { width: 180px; margin-left: 25px; }
-    .paper { width: 170px; height: 230px; }
-    .paper.a { margin-left: -180px; }
-    .paper.b { margin-left: 10px; }
-    .paper.c, .last .scan { display: none; }
-    .picks button { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
-    .picks button:not([aria-pressed="true"]) span { display: none; }
-    .show .phone { width: 250px; }
+    .path { grid-template-columns: repeat(5, 1fr); }
+    .path li { text-align: center; padding-bottom: 26px; }
+    .path li::after { right: calc(50% - 11px); }
+    .path b { width: 92%; border-radius: 14px; }
+    .path small { font-size: .8125rem; }
+    .chart { border-radius: 30px; }
+    .deck article { height: 560px; }
+    .arrows, .last .scan { display: none; }
     .pair { gap: 12px; }
-    .pair .phone { width: 50%; padding: 6px; border-radius: 28px; }
-    .pair .phone img { border-radius: 22px; }
-    .pair .phone + .phone { margin-top: 36px; }
-    th, td { padding: 12px 10px; font-size: 1rem; }
+    .pair .phone { padding: 5px; border-radius: 26px; }
+    .pair .phone img { border-radius: 21px; }
+    .hero .btn, .actions .btn, .wa, .done .btn { width: 100%; }
+    .last .wrap > div:first-child { padding-bottom: 0; }
+    .last .pair { height: 330px; }
+    .plans { border-radius: 32px; }
+    th, td { padding: 12px 8px; font-size: 1rem; }
 }
 @endsection
 
@@ -258,73 +276,47 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
         <section class="hero">
             <div class="wrap">
                 <div>
-                    <h1>What will you learn today?</h1>
-                    <p>Make flashcards, play with them, and see each one again right before you forget it. Walk into your exam ready.</p>
-                    <div class="actions">
-                        @include('landing.store')
-                        <a class="plain" href="#review">See how it works</a>
-                    </div>
+                    <h1>Go on, try a card</h1>
+                    <p>This is how {{ $appName }} helps you study for exams. Tap the card, say if you knew it, and it comes back right before you forget.</p>
+                    @include('landing.store')
                     <ul class="facts">
                         <li>Free to start</li>
                         <li>English and Somali</li>
                         <li>For Android</li>
                     </ul>
-                    <div class="scan">{!! QrCode::svg($storeUrl, 'QR code for Google Play') !!}<span>On a computer?<br>Scan this with your phone.</span></div>
                 </div>
-                <div class="stage" id="stage">
-                    {{-- Phones: a smaller "sizes" than drawn, so the 400 px picture is used (still 2× sharp) and shows sooner. --}}
-                    <div class="paper a"></div>
-                    <div class="paper b"></div>
-                    <div class="paper c"></div>
-                    @include('landing.phone', ['shot' => 'flashcards', 'class' => 'left', 'sizes' => '(max-width: 760px) 110px, 218px', 'alt' => $modes[0][3]])
-                    @include('landing.phone', ['shot' => 'match', 'class' => 'right', 'sizes' => '(max-width: 760px) 110px, 218px', 'alt' => $modes[2][3]])
-                    @include('landing.phone', ['shot' => 'home', 'class' => 'mid', 'sizes' => '(max-width: 760px) 130px, 254px', 'now' => true, 'alt' => 'The home screen: 12 cards to review, 14 of 20 cards done today, and a 6-day streak'])
+                <div class="try" id="try">
+                    <div class="sheet green"></div>
+                    <div class="sheet"></div>
+                    <button class="card" id="card" type="button">
+                        <span class="face" id="front"><small id="count">Card 1 of {{ count($tryCards) }}</small><span id="term">{{ $tryCards[0][0] }}</span><small>Tap to turn it over</small></span>
+                        <span class="face" id="back" aria-hidden="true"><span id="meaning">{{ $tryCards[0][1] }}</span></span>
+                    </button>
+                    <div class="knew">
+                        <button class="btn" id="miss" type="button">Still learning</button>
+                        <button class="btn" id="know" type="button">I knew it</button>
+                    </div>
+                    <div class="done" id="done" tabindex="-1">
+                        <h2 id="score"></h2>
+                        <p id="next"></p>
+                        @include('landing.store')
+                        <button id="again" type="button">Play again</button>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="band">
+        <section class="band" id="review">
             <div class="wrap">
-                <h2>Studying in three steps</h2>
-                <ol class="steps">
-                    <li>
-                        <h3>Make a set, or find one</h3>
-                        <p>Type your cards, take a photo of your notes, or open a set another student shared.</p>
-                        @include('landing.phone', ['shot' => 'set', 'sizes' => '218px', 'alt' => 'A flashcard set in the app with its list of study modes'])
-                    </li>
-                    <li>
-                        <h3>Play with it</h3>
-                        <p>Swipe cards, take a test, or race the clock. Every right answer counts as progress.</p>
-                        @include('landing.phone', ['shot' => 'test', 'sizes' => '218px', 'alt' => $modes[1][3]])
-                    </li>
-                    <li>
-                        <h3>Come back when it's time</h3>
-                        <p>The home screen shows which cards need a review today. A few minutes is enough.</p>
-                        @include('landing.phone', ['shot' => 'home', 'sizes' => '218px', 'alt' => 'The home screen with 12 cards to review'])
-                    </li>
+                <h2>Knew it? See you later, card.</h2>
+                <p class="lead">Every time you know a card, it waits longer. Miss it, and it comes back the same day. You only study what you are about to forget.</p>
+                <ol class="path" aria-label="Known every time, a card waits {{ implode(', ', array_slice($waits, 0, -1)) }} and then {{ end($waits) }} days.">
+                    @foreach ($waits as $days)
+                        <li><b>{{ $days }}<small>{{ $days === 1 ? 'day' : 'days' }}</small></b></li>
+                    @endforeach
                 </ol>
-            </div>
-        </section>
-
-        <section class="band soft" id="review">
-            <div class="wrap">
-                <h2>Cards come back right before you forget them</h2>
-                <p class="lead">Know a card, and {{ $appName }} waits longer before it asks again. Miss it, and it comes back the same day. The app keeps the plan for every card, so you only open Review.</p>
 
                 <div class="review">
-                    <div class="chart">
-                        <h3>Try it: answer one card</h3>
-                        <p>Each bar is one answer. Its height is how many days the card then stays away.</p>
-                        <div class="bars" id="bars" role="img" aria-label="Known five times in a row, a card waits 1, 3, 8, 20 and then 50 days."></div>
-                        <p class="axis">Your answers, in order</p>
-                        <p class="say" id="say" aria-live="polite"></p>
-                        <div class="answers">
-                            <button type="button" class="know" id="know">I knew it</button>
-                            <button type="button" id="miss">I missed it</button>
-                            <button type="button" id="again">Start over</button>
-                        </div>
-                    </div>
-
                     <div class="chart">
                         <h3>4 rounds in the first month, not 30</h3>
                         <p>Answers needed to keep a 20-card set fresh for 30 days.</p>
@@ -335,123 +327,117 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
                         <div class="key"><span style="--c:var(--orange)">Repeat every day</span><span style="--c:var(--blue)">Smart review</span></div>
                         <p class="note">Counted from the app's own schedule (days 1, 2, 5 and 13) when you know every card. Cards you miss come back more often.</p>
                     </div>
+                    <div class="chart">
+                        <h3 id="weekTitle">20 cards a day: goal reached on 5 of 7 days</h3>
+                        <p>Pick a daily goal. Miss one day, and a streak freeze keeps your streak. An example week:</p>
+                        <div class="goals" id="goals" role="group" aria-label="Cards a day">
+                            @foreach ([10, 20, 30, 50] as $goal)
+                                <button type="button" data-goal="{{ $goal }}" aria-pressed="{{ $goal === 20 ? 'true' : 'false' }}">{{ $goal }}</button>
+                            @endforeach
+                        </div>
+                        <div class="days" id="days" style="--goal:20">
+                            @foreach ($week as $day => $cards)
+                                <div class="day {{ $cards >= 20 ? 'hit' : '' }}" data-cards="{{ $cards ?? 0 }}" role="img" aria-label="{{ $day }}: {{ $cards === null ? 'missed, streak freeze used' : $cards . ' cards' }}">
+                                    @if ($cards === null)
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.5 6.5 9.5 5.5 6M21 13.5l-3.5 1 1 3.5M3 13.5l3.5 1-1 3.5M21 10.5l-3.5-1 1-3.5"/></svg>
+                                    @else
+                                        <span>{{ $cards }}</span><i style="--n:{{ $cards }}"></i>
+                                    @endif
+                                </div>
+                            @endforeach
+                            <div class="goal-line"><span id="goalLabel">Goal 20</span></div>
+                        </div>
+                        <div class="names" aria-hidden="true">
+                            @foreach (array_keys($week) as $day)
+                                <span>{{ $day }}</span>
+                            @endforeach
+                        </div>
+                        <p class="note">Thursday was missed. The freeze was used by itself, and the streak still reads 6 days on Sunday.</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="band" id="features">
-            <div class="wrap modes">
-                <div>
-                    <h2>One set, six ways to study</h2>
-                    <p class="lead">Type your cards once. Every set works in every mode. Tap one to see it:</p>
-                    <div class="picks" id="picks">
-                        @foreach ($modes as $i => [$shot, $name, $text])
-                            <button type="button" aria-pressed="{{ $i === 2 ? 'true' : 'false' }}" data-shot="{{ $shot }}"><b>{{ $name }}</b><span>{{ $text }}</span></button>
-                        @endforeach
-                    </div>
+        <section class="band blue" id="features">
+            <div class="wrap deck-top">
+                <h2>One set of cards, six ways to play</h2>
+                <div class="arrows">
+                    <button type="button" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+                    <button type="button" id="more" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
                 </div>
-                <div class="show" id="show">
-                    @foreach ($modes as $i => [$shot, $name, $text, $alt])
-                        @include('landing.phone', ['shot' => $shot, 'class' => "show-{$shot}" . ($i === 2 ? ' on' : ''), 'sizes' => '282px', 'alt' => $alt])
-                    @endforeach
-                </div>
+            </div>
+            <div class="deck" id="deck" tabindex="0" role="group" aria-label="Study modes">
+                @foreach ($modes as $i => [$shot, $name, $text, $alt])
+                    <article style="--c:{{ ['#fff', '#ffcd1f', '#9ff0cd', '#ffb196', '#bfe3ff', '#d9ccff'][$i] }}">
+                        <h3>{{ $name }}</h3>
+                        <p>{{ $text }}</p>
+                        @include('landing.phone', ['shot' => $shot, 'sizes' => '248px', 'alt' => $alt])
+                    </article>
+                @endforeach
             </div>
         </section>
 
-        <section class="band soft">
-            <div class="wrap week">
-                <div>
-                    <h2>A small goal every day, and room for one bad one</h2>
-                    <p class="lead">Pick 10, 20, 30 or 50 cards a day. Study on any day and your streak grows. Miss one day in the week, and a streak freeze keeps the streak alive.</p>
-                </div>
-                <div class="chart">
-                    <h3 id="weekTitle">20 cards a day: goal reached on 5 of 7 days</h3>
-                    <p>An example week. Choose another goal:</p>
-                    <div class="goals" id="goals" role="group" aria-label="Cards a day">
-                        @foreach ([10, 20, 30, 50] as $goal)
-                            <button type="button" data-goal="{{ $goal }}" aria-pressed="{{ $goal === 20 ? 'true' : 'false' }}">{{ $goal }}</button>
-                        @endforeach
-                    </div>
-                    <div class="days" id="days" style="--goal:20">
-                        @foreach ($week as $day => $cards)
-                            <div class="day {{ $cards >= 20 ? 'hit' : '' }}" data-cards="{{ $cards ?? 0 }}" role="img" aria-label="{{ $day }}: {{ $cards === null ? 'missed, streak freeze used' : $cards . ' cards' }}">
-                                @if ($cards === null)
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.5 6.5 9.5 5.5 6M21 13.5l-3.5 1 1 3.5M3 13.5l3.5 1-1 3.5M21 10.5l-3.5-1 1-3.5"/></svg>
-                                @else
-                                    <span>{{ $cards }}</span><i style="--n:{{ $cards }}"></i>
-                                @endif
-                            </div>
-                        @endforeach
-                        <div class="goal-line"><span id="goalLabel">Goal 20</span></div>
-                    </div>
-                    <div class="names" aria-hidden="true">
-                        @foreach (array_keys($week) as $day)
-                            <span>{{ $day }}</span>
-                        @endforeach
-                    </div>
-                    <p class="note">Thursday was missed. The freeze was used by itself, and the streak still reads 6 days on Sunday.</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="band">
+        <section class="band sun">
             <div class="wrap win">
                 <div>
-                    <h2>Beat your friends, collect the badges</h2>
-                    <p class="lead">Match and Speed Round have a leaderboard for every set. Send a friend a challenge and see who is faster. Badges show how far you have come.</p>
-                    <div class="actions" style="margin-top:28px">@include('landing.store')</div>
+                    <h2>Beat your friends. Keep the badge.</h2>
+                    <p class="lead">Match and Speed Round have a leaderboard for every set. Send a friend a challenge and see who is faster.</p>
+                    <div class="actions">@include('landing.store')</div>
                 </div>
                 <div class="pair">
-                    @include('landing.phone', ['shot' => 'leaderboard', 'sizes' => '(max-width: 760px) 45vw, 244px', 'alt' => 'A leaderboard: first place of 4 players'])
-                    @include('landing.phone', ['shot' => 'achievements', 'sizes' => '(max-width: 760px) 45vw, 244px', 'alt' => 'Achievements: 4 of 6 badges earned'])
+                    @include('landing.phone', ['shot' => 'leaderboard', 'sizes' => '(max-width: 760px) 44vw, 254px', 'alt' => 'A leaderboard: first place of 4 players'])
+                    @include('landing.phone', ['shot' => 'achievements', 'sizes' => '(max-width: 760px) 44vw, 254px', 'alt' => 'Achievements: 4 of 6 badges earned'])
                 </div>
             </div>
         </section>
 
-        <section class="band" id="community" style="padding-top:0">
-            <div class="wrap duo">
-                <div class="panel night">
-                    <h2>Your notes become cards</h2>
-                    <p>Take a photo of a page or choose a PDF. AI suggests the cards, you check and fix them, then save the set.</p>
-                    @include('landing.phone', ['shot' => 'ai', 'sizes' => '272px', 'alt' => 'Cards suggested from notes, ready to check and edit'])
-                </div>
-                <div class="panel green">
-                    <h2>A class with one code</h2>
-                    <p>Teachers make a class, share the code and add sets. Then they see who studied, and how much each student knows.</p>
-                    @include('landing.phone', ['shot' => 'class', 'sizes' => '272px', 'alt' => 'A class in the app: the class code, two sets, and how much each student has mastered'])
-                </div>
-                <div class="panel coral">
-                    <div>
-                        <h2>Prefer Somali? The app speaks it.</h2>
-                        <p>Change the language in Settings and every screen follows: buttons, reminders and help.</p>
-                    </div>
-                    @include('landing.phone', ['shot' => 'home-so', 'sizes' => '272px', 'alt' => 'The home screen in Somali'])
-                </div>
-            </div>
-        </section>
-
-        <section class="band plus" id="plus">
+        <section class="band" id="community">
             <div class="wrap">
+                <h2>Made for how you really study</h2>
+                <div class="trio">
+                    <article style="--c:#ffcd1f;--on:#15143a">
+                        <h3>Notes into cards</h3>
+                        <p>Take a photo of a page or choose a PDF. AI suggests the cards, you check them.</p>
+                        @include('landing.phone', ['shot' => 'ai', 'sizes' => '244px', 'alt' => 'Cards suggested from notes, ready to check and edit'])
+                    </article>
+                    <article style="--c:#9ff0cd;--on:#0c3324">
+                        <h3>One code, one class</h3>
+                        <p>Teachers share sets with the class and see who studied.</p>
+                        @include('landing.phone', ['shot' => 'class', 'sizes' => '244px', 'alt' => 'A class in the app: the class code, two sets, and how much each student has mastered'])
+                    </article>
+                    <article style="--c:#4255ff;--on:#fff">
+                        <h3>Af-Soomaali, too</h3>
+                        <p>Change the language in Settings, and the app speaks Somali.</p>
+                        @include('landing.phone', ['shot' => 'home-so', 'sizes' => '244px', 'alt' => 'The home screen in Somali'])
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="band blue" id="plus">
+            <div class="wrap plus">
                 <div>
-                    <h2>Start free. Go further with Plus.</h2>
+                    <h2>Free to start. Plus for no limits.</h2>
                     <p class="lead">Pay with EVC Plus, ZAAD or SAHAL. Plus does not renew by itself, and if you renew early the new days are added to what you have left.</p>
                     @if ($whatsAppUrl)
                         <a class="btn wa" href="{{ $whatsAppUrl }}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.400a8.7 8.7 0 1 1 3.3 3.2z"/><path d="M9 8.300c-.6 2.9 3.3 6.9 6.3 6.4l.7-1.6-2-1.2-1 .9c-.8-.4-1.5-1.1-1.9-1.9l.9-1-1.1-2z"/></svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.4a8.7 8.7 0 1 1 3.3 3.2z"/><path d="M9 8.3c-.6 2.9 3.3 6.9 6.3 6.4l.7-1.6-2-1.2-1 .9c-.8-.4-1.5-1.1-1.9-1.9l.9-1-1.1-2z"/></svg>
                             Become a Plus member on WhatsApp
                         </a>
                     @endif
                 </div>
-                <table>
-                    <thead>
-                        <tr><th scope="col">What you get</th><th scope="col">Free</th><th scope="col">Plus</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($compare as [$what, $freePlan, $plusPlan])
-                            <tr><th scope="row">{{ $what }}</th><td>{{ $freePlan }}</td><td>{{ $plusPlan }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="plans">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">What you get</th><th scope="col">Free</th><th scope="col">Plus</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($compare as [$what, $freePlan, $plusPlan])
+                                <tr><th scope="row">{{ $what }}</th><td>{{ $freePlan }}</td><td>{{ $plusPlan }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -466,16 +452,20 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
             </div>
         </section>
 
-        <section class="band last" id="last">
-            <div class="wrap">
+        <section class="band sun last" id="last">
+            <div class="wrap win">
                 <div>
                     <h2>Your next exam starts with one card</h2>
                     <div class="actions">
                         @include('landing.store')
                         <a class="plain" href="mailto:info@kulmiss.com">Ask us a question</a>
                     </div>
+                    <div class="scan">{!! QrCode::svg($storeUrl, 'QR code for Google Play') !!}<span>On a computer?<br>Scan this with<br>your phone.</span></div>
                 </div>
-                <div class="scan">{!! QrCode::svg($storeUrl, 'QR code for Google Play') !!}<span>Scan with your phone<br>to install {{ $appName }}.</span></div>
+                <div class="pair">
+                    @include('landing.phone', ['shot' => 'home', 'sizes' => '(max-width: 760px) 44vw, 254px', 'alt' => 'The home screen: 12 cards to review, 14 of 20 cards done today, and a 6-day streak'])
+                    @include('landing.phone', ['shot' => 'set', 'sizes' => '(max-width: 760px) 44vw, 254px', 'alt' => 'A flashcard set in the app with its list of study modes'])
+                </div>
             </div>
         </section>
     </main>
@@ -489,57 +479,71 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
 {
     const $ = (id) => document.getElementById(id);
 
-    // ---- One card: the same rules as ReviewScheduler on the server ----
-    const rules = {{ Js::from([
-        'ease' => ReviewScheduler::START_EASE,
-        'minEase' => ReviewScheduler::MIN_EASE,
-        'penalty' => ReviewScheduler::EASE_PENALTY,
-        'max' => ReviewScheduler::MAX_INTERVAL_DAYS,
-    ]) }};
-    const plural = (n) => n + (n === 1 ? ' day' : ' days');
-    let card, answers;
+    // ---- First screen: cards to try ----
+    const cards = {{ Js::from($tryCards) }};
+    const card = $('card');
+    let at, known, busy = false, dragFrom = null, swiped = false;
 
-    const answer = (known) => {
-        if (known) {
-            const next = card.reps === 0 ? 1 : card.reps === 1 ? 3 : Math.ceil(+(card.days * card.ease).toFixed(4));
-            card.days = Math.min(next, rules.max);
-            card.reps++;
-        } else {
-            card = { reps: 0, days: 0, ease: Math.max(rules.minEase, +(card.ease - rules.penalty).toFixed(2)) };
-        }
-        answers.push({ known, days: card.days });
+    const show = () => {
+        swiped = false;
+        $('count').textContent = `Card ${at + 1} of ${cards.length}`;
+        [$('term').textContent, $('meaning').textContent] = cards[at];
+        turn(false);
     };
-
-    const drawBars = () => {
-        const shown = answers.slice(-8);
-        const top = Math.max(10, ...shown.map((a) => a.days));
-        $('bars').innerHTML = shown.map((a) =>
-            `<div class="bar${a.known ? '' : ' missed'}"><b>${a.known ? a.days : 'Missed'}</b><i style="--h:${a.days / top}"></i></div>`
-        ).join('');
-        const last = answers[answers.length - 1];
-        $('bars').setAttribute('aria-label', 'Days the card stayed away after each answer: ' +
-            (shown.map((a) => a.known ? a.days : 'missed').join(', ') || 'no answers yet'));
-        $('say').textContent = !last ? 'A new card. Do you know it?'
-            : !last.known ? 'Missed. It comes back today and starts again from 1 day.'
-            : `You knew it. See it again in ${plural(last.days)}.`;
+    const turn = (back) => {
+        card.className = back ? 'card back' : 'card';
+        $('front').setAttribute('aria-hidden', back);
+        $('back').setAttribute('aria-hidden', !back);
     };
-
-    const startOver = (known) => {
-        card = { reps: 0, days: 0, ease: rules.ease };
-        answers = [];
-        for (let i = 0; i < known; i++) answer(true);
-        drawBars();
+    const start = () => {
+        at = known = 0;
+        $('try').classList.remove('over');
+        show();
     };
-    $('know').addEventListener('click', () => { answer(true); drawBars(); });
-    $('miss').addEventListener('click', () => { answer(false); drawBars(); });
-    $('again').addEventListener('click', () => startOver(0));
-    startOver(5);
+    const finish = () => {
+        const missed = cards.length - known;
+        $('try').classList.add('over');
+        $('score').textContent = `You knew ${known} of ${cards.length}`;
+        $('next').textContent = (missed === 0 ? 'They all come back tomorrow, and then 3 days later.'
+            : missed === 1 ? 'The one you missed comes back today, until you know it.'
+            : `The ${missed} you missed come back today, until you know them.`) + ' Now do it with your own subjects.';
+        $('done').focus({ preventScroll: true });
+    };
+    const answer = (knew) => {
+        if (busy) return;
+        busy = true;
+        known += knew;
+        card.className = `card ${knew ? 'right' : 'left'}`;
+        setTimeout(() => {
+            busy = false;
+            if (++at === cards.length) return finish();
+            card.className = 'card new';
+            card.offsetWidth; // starts small, without an animation
+            show();
+        }, 280);
+    };
+    card.addEventListener('click', () => {
+        if (!swiped && !busy) turn(!card.classList.contains('back'));
+    });
+    card.addEventListener('pointerdown', (e) => { dragFrom = e.clientX; swiped = false; });
+    addEventListener('pointerup', (e) => {
+        if (dragFrom === null) return;
+        const moved = e.clientX - dragFrom;
+        dragFrom = null;
+        if (Math.abs(moved) > 50) { swiped = true; answer(moved > 0); }
+    });
+    addEventListener('pointercancel', () => { dragFrom = null; });
+    $('know').addEventListener('click', () => answer(true));
+    $('miss').addEventListener('click', () => answer(false));
+    $('again').addEventListener('click', start);
+    start();
 
     // ---- 30 days: every day against smart review ----
+    const waits = {{ Js::from($waits) }};
     const CARDS = 20, DAYS = 30;
     const reviewDays = [1];
-    for (let i = 0, day = 1; i < answers.length; i++) {
-        day += answers[i].days;
+    for (let i = 0, day = 1; i < waits.length; i++) {
+        day += waits[i];
         if (day <= DAYS) reviewDays.push(day);
     }
     const daily = (day) => day * CARDS;
@@ -608,13 +612,10 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
         $('weekTitle').textContent = `${goal} cards a day: goal reached on ${hits} of 7 days`;
     });
 
-    // ---- Study modes ----
-    $('picks').addEventListener('click', (e) => {
-        const button = e.target.closest('button');
-        if (!button) return;
-        for (const b of $('picks').children) b.setAttribute('aria-pressed', b === button);
-        for (const p of $('show').children) p.classList.toggle('on', p.classList.contains(`show-${button.dataset.shot}`));
-    });
+    // ---- Study modes: arrows ----
+    const step = (way) => $('deck').scrollBy({ left: way * ($('deck').firstElementChild.offsetWidth + 22), behavior: 'smooth' });
+    $('prev').addEventListener('click', () => step(-1));
+    $('more').addEventListener('click', () => step(1));
 
     // ---- Phones: the button stays in reach between the first and last one ----
     const out = new Set();
@@ -622,7 +623,7 @@ details p { color: var(--sub); padding-bottom: 20px; max-width: 60ch; }
         for (const e of entries) e.isIntersecting ? out.delete(e.target) : out.add(e.target);
         $('stay').classList.toggle('on', out.size === 2);
     });
-    watch.observe(document.querySelector('.hero .btn'));
+    watch.observe(document.querySelector('.hero'));
     watch.observe($('last'));
 }
 </script>

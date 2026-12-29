@@ -66,6 +66,7 @@ Why things work the way they do. Add a line (with the date) when you decide some
 ## Website (Dec 2026)
 
 - **One design for every public page:** `resources/views/site/layout.blade.php`. The app opens Help, Terms, Privacy and About too: there the header, footer and buttons are hidden and the app's own colours are used.
+- **The front page starts with 5 cards to try** (the owner picked this design). The first screen has no pictures, so it shows at once. The waiting days on the page (1, 3, 8, 20, 50) are counted by the app's own `ReviewScheduler`.
 - **No sessions or cookies on the public pages** (`routes/site.php`), so they can be saved as files. See `docs/deploy.md`.
 - **No Admin Login link** on the website. The address `/admin` still works.
 - No made-up reviews, ratings or user numbers. Names in the pictures are examples, and the page says so.
