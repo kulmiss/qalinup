@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasShareCode;
+use App\Support\LeftoverFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
@@ -26,6 +28,15 @@ class Post extends Model
     ];
 
     // ---------------- Relations ----------------
+
+    protected static function booted(): void
+    {
+        // Deleted for good (admin panel): its pictures must go too.
+        static::forceDeleting(function (Post $post) {
+            $files = LeftoverFiles::of(postIds: [$post->id]);
+            DB::afterCommit(fn () => $files->remove());
+        });
+    }
 
     public function user()
     {

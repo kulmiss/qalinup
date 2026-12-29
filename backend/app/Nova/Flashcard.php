@@ -50,7 +50,7 @@ class Flashcard extends Resource
                 ->sortable()
                 ->min(0)
                 ->default(0)
-                ->rules('required', 'integer', 'min:0'),
+                ->rules('required', 'integer', 'min:0', 'max:4000000000'),
 
             DateTime::make('Created At')
                 ->sortable()

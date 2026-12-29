@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasShareCode;
+use App\Support\LeftoverFiles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -35,6 +36,15 @@ class StudySet extends Model
     public function topics()
     {
         return $this->belongsToMany(\App\Models\Topic::class);
+    }
+
+    protected static function booted(): void
+    {
+        // Deleted for good (admin panel): its pictures must go too.
+        static::forceDeleting(function (StudySet $set) {
+            $files = LeftoverFiles::of(setIds: [$set->id]);
+            DB::afterCommit(fn () => $files->remove());
+        });
     }
 
     // Relationships

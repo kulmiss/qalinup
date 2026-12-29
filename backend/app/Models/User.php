@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\LeftoverFiles;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -75,6 +77,30 @@ class User extends Authenticatable implements HasLocalePreference
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Deleted in the app or in the admin panel, for good. Foreign keys
+        // remove sets, cards, posts, likes, progress, scores, achievements,
+        // notifications, devices and more. This is what they don't cover.
+        static::deleting(function (User $user) {
+            $files = LeftoverFiles::ofUser($user);
+
+            // Reports about this user's posts and sets.
+            foreach ([Post::class, StudySet::class] as $type) {
+                Report::where('reportable_type', (new $type)->getMorphClass())
+                    ->whereIn('reportable_id', $type::withTrashed()->where('user_id', $user->id)->select('id'))
+                    ->delete();
+            }
+
+            // Subscriptions point at payments, so they go first.
+            $user->subscriptions()->delete();
+            $user->payments()->delete();
+            $user->tokens()->delete(); // signed out on every phone
+
+            DB::afterCommit(fn () => $files->remove());
+        });
+    }
+
     public function collections(): HasMany
     {
         return $this->hasMany(Collection::class);
@@ -128,6 +154,12 @@ class User extends Authenticatable implements HasLocalePreference
     public function getIsPremiumAttribute(): bool
     {
         return $this->premium_until?->isFuture() ?? false;
+    }
+
+    /** premium_until = the end of the last subscription (null without one). */
+    public function recountPremium(): void
+    {
+        $this->forceFill(['premium_until' => $this->subscriptions()->max('ends_at')])->save();
     }
 
     /** True until the user has used their one name change. */
