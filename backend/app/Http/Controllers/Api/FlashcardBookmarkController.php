@@ -7,6 +7,7 @@ use App\Models\Flashcard;
 use App\Models\FlashcardBookmark;
 use App\Models\StudySet;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\Request;
 
 class FlashcardBookmarkController extends Controller
@@ -39,7 +40,7 @@ class FlashcardBookmarkController extends Controller
             }
 
             if ($star) {
-                FlashcardBookmark::firstOrCreate(['user_id' => $me, 'flashcard_id' => $card->id]);
+                Race::run(fn () => FlashcardBookmark::firstOrCreate(['user_id' => $me, 'flashcard_id' => $card->id]));
             } else {
                 FlashcardBookmark::where('user_id', $me)->where('flashcard_id', $card->id)->delete();
             }

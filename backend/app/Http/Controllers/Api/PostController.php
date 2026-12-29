@@ -14,8 +14,8 @@ use App\Support\ApiLogging;
 use App\Support\PhotoPrivacy;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
+use App\Support\Race;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -127,7 +127,7 @@ class PostController extends Controller
         try {
             $paths = $this->storeImages($files);
 
-            $post = DB::transaction(function () use ($request, $me, $paths, $topicIds) {
+            $post = Race::run(function () use ($request, $me, $paths, $topicIds) {
                 $post = Post::create([
                     'user_id'    => $me,
                     'body'       => $request->filled('body') ? trim($request->body) : null,
@@ -256,7 +256,11 @@ class PostController extends Controller
             $newPaths = $this->storeImages($files);
             $dropped  = $existing->whereNotIn('id', $keep->pluck('id'));
 
-            DB::transaction(function () use ($post, $request, $body, $keep, $newPaths, $dropped, $topicIds) {
+            Race::run(function () use ($post, $request, $body, $keep, $newPaths, $dropped, $topicIds) {
+                // As saved now, also when this runs a second time.
+                $post->refresh();
+                $keep->each->refresh();
+
                 // Removed photos.
                 PostImage::whereIn('id', $dropped->pluck('id'))->delete();
 
@@ -412,7 +416,7 @@ class PostController extends Controller
             }
 
             if ($like) {
-                $row = PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]);
+                $row = Race::run(fn () => PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]));
 
                 // Only a brand-new like on someone else's post notifies
                 // and counts toward achievements.
@@ -455,12 +459,12 @@ class PostController extends Controller
      */
     private function notifyLike(Post $post, $liker): void
     {
-        $notification = UserNotification::firstOrCreate([
+        $notification = Race::run(fn () => UserNotification::firstOrCreate([
             'user_id'  => $post->user_id,
             'actor_id' => $liker->id,
             'type'     => 'post_like',
             'post_id'  => $post->id,
-        ]);
+        ]));
 
         if (!$notification->wasRecentlyCreated) {
             return; // they already know

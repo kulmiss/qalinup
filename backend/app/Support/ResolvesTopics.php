@@ -63,14 +63,14 @@ trait ResolvesTopics
                 return __('#:name isn\'t allowed.', ['name' => $name]);
             }
 
-            $topic ??= Topic::firstOrCreate(
+            $topic ??= Race::run(fn () => Topic::firstOrCreate(
                 ['slug' => $slug],
                 ['name' => $name, 'created_by' => $userId, 'is_active' => true],
-            );
+            ));
 
             $ids[] = $topic->id;
         }
 
         return array_values(array_unique($ids));
     }
-}
+}

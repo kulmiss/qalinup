@@ -14,6 +14,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserAchievement;
 use App\Models\UserNotification;
+use App\Support\Race;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -150,10 +151,10 @@ class AchievementService
                         continue;
                     }
 
-                    $row = UserAchievement::firstOrCreate(
+                    $row = Race::run(fn () => UserAchievement::firstOrCreate(
                         ['user_id' => $userId, 'achievement_id' => $achievement->id],
                         ['unlocked_at' => now()],
-                    );
+                    ));
                     if (!$row->wasRecentlyCreated) {
                         continue; // a parallel request got there first
                     }

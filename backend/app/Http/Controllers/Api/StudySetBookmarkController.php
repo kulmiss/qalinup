@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\StudySet;
 use App\Models\StudySetBookmark;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\Request;
 
 class StudySetBookmarkController extends Controller
@@ -77,7 +78,7 @@ class StudySetBookmarkController extends Controller
             }
 
             if ($save) {
-                StudySetBookmark::firstOrCreate(['user_id' => $me, 'study_set_id' => $set->id]);
+                Race::run(fn () => StudySetBookmark::firstOrCreate(['user_id' => $me, 'study_set_id' => $set->id]));
             } else {
                 StudySetBookmark::where('user_id', $me)->where('study_set_id', $set->id)->delete();
             }

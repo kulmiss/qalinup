@@ -10,6 +10,7 @@ use App\Models\StudySet;
 use App\Models\StudySetBookmark;
 use App\Services\AchievementService;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -374,7 +375,8 @@ class StudySetController extends Controller
         try {
             $images = 0;
 
-            $studySet = DB::transaction(function () use ($request, $me, $topicIds, &$images) {
+            $studySet = Race::run(function () use ($request, $me, $topicIds, &$images) {
+                $images = 0;
                 $studySet = StudySet::create([
                     'user_id'     => $me,
                     'title'       => $request->title,
@@ -468,7 +470,13 @@ class StudySetController extends Controller
         try {
             $oldImages = []; // files replaced or orphaned by this update
 
-            $stats = DB::transaction(function () use ($request, $studySet, $topicIds, $me, $isOwner, &$oldImages) {
+            $stats = Race::run(function () use ($request, $studySet, $topicIds, $me, $isOwner, &$oldImages) {
+                $oldImages = [];
+
+                // One save at a time, or two would both add the new cards.
+                StudySet::whereKey($studySet->id)->lockForUpdate()->first(['id']);
+                $studySet->refresh();
+
                 // Who can see / edit it stays the owner's choice.
                 $studySet->update($request->only($isOwner
                     ? ['title', 'description', 'visible_to', 'editable_by']

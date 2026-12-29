@@ -8,6 +8,7 @@ use App\Models\StudyClass;
 use App\Models\StudySet;
 use App\Models\UserBlock;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -56,7 +57,7 @@ class StudyClassController extends Controller
         }
         $user = $request->user();
 
-        $class = DB::transaction(function () use ($user, $request) {
+        $class = Race::run(function () use ($user, $request) {
             // Two taps at once: the second waits, then sees the right count.
             DB::table('users')->where('id', $user->id)->lockForUpdate()->first(['id']);
 
@@ -136,7 +137,7 @@ class StudyClassController extends Controller
         $me = $request->user()->id;
         $code = StudyClass::cleanCode($request->input('code'));
 
-        [$status, $result] = DB::transaction(function () use ($code, $me) {
+        [$status, $result] = Race::run(function () use ($code, $me) {
             // Locked, so two people can't both take the last place.
             $class = StudyClass::where('join_code', $code)->lockForUpdate()->first();
 
@@ -219,7 +220,7 @@ class StudyClassController extends Controller
             return $this->no(404, 'Study set not found');
         }
 
-        $added = DB::transaction(function () use ($class, $set, $me) {
+        $added = Race::run(function () use ($class, $set, $me) {
             StudyClass::whereKey($class->id)->lockForUpdate()->first(['id']);
             if ($class->sets()->whereKey($set->id)->exists()) {
                 return true;

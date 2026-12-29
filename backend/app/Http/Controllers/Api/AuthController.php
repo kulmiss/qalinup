@@ -8,8 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\DeviceToken;
 use App\Models\User;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Kreait\Laravel\Firebase\Facades\Firebase;
 use Throwable;
@@ -52,7 +52,7 @@ class AuthController extends Controller
         }
 
         try {
-            $responseData = DB::transaction(function () use ($request, $identity) {
+            $responseData = Race::run(function () use ($request, $identity) {
                 // Same Google account = same uid. Email only as a fallback for
                 // accounts created before uids were stored.
                 $user = User::where('uid', $identity['uid'])->first()

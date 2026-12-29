@@ -7,6 +7,7 @@ use App\Models\GameRun;
 use App\Models\SpeedRoundScore;
 use App\Models\StudySet;
 use App\Services\LeaderboardNotifier;
+use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -97,29 +98,33 @@ class SpeedRoundScoreController extends Controller
             return response()->json(['status' => false, 'message' => 'Score not possible.'], 422);
         }
 
-        $score = SpeedRoundScore::firstOrNew([
-            'study_set_id' => $studySet->id,
-            'user_id'      => $userId,
-            'seconds'      => $seconds,
-        ]);
+        [$score, $old, $improved] = Race::run(function () use ($studySet, $userId, $seconds, $points, $data) {
+            $score = SpeedRoundScore::lockForUpdate()->firstOrNew([
+                'study_set_id' => $studySet->id,
+                'user_id'      => $userId,
+                'seconds'      => $seconds,
+            ]);
 
-        $old = $score->exists ? $score->score : null;
+            $old = $score->exists ? $score->score : null;
 
-        // New best: first score on this board, or beating your own.
-        $improved = !$score->exists || $points > $score->score;
+            // New best: first score on this board, or beating your own.
+            $improved = !$score->exists || $points > $score->score;
 
-        if ($improved) {
-            $score->score       = $points;
-            $score->correct     = (int) ($data['correct'] ?? 0);
-            $score->best_streak = (int) ($data['best_streak'] ?? 0);
-        }
-        $score->plays = $score->exists ? $score->plays + 1 : 1;
+            if ($improved) {
+                $score->score       = $points;
+                $score->correct     = (int) ($data['correct'] ?? 0);
+                $score->best_streak = (int) ($data['best_streak'] ?? 0);
+            }
+            $score->plays = $score->exists ? $score->plays + 1 : 1;
 
-        // updated_at = when this best was set (the tie-breaker), so a
-        // lower game only counts the play and never moves you down.
-        $score->timestamps = $improved;
-        $score->save();
-        $score->timestamps = true;
+            // updated_at = when this best was set (the tie-breaker), so a
+            // lower game only counts the play and never moves you down.
+            $score->timestamps = $improved;
+            $score->save();
+            $score->timestamps = true;
+
+            return [$score, $old, $improved];
+        });
 
         // Tell the players you just passed (after the response is sent).
         if ($improved) {
