@@ -378,6 +378,27 @@ class BlockUserTest extends TestCase
         $this->assertSame([$this->caasha->id, $this->caasha->id], $told);
     }
 
+    public function test_no_push_about_a_set_you_can_no_longer_open(): void
+    {
+        $set = $this->set($this->bilal, 'Biology');
+        foreach ([$this->amina, $this->caasha] as $u) {
+            MatchScore::forceCreate(['study_set_id' => $set->id, 'user_id' => $u->id, 'time_ms' => 9000, 'plays' => 1]);
+            DeviceToken::forceCreate(['user_id' => $u->id, 'token' => "t{$u->id}", 'platform' => 'android']);
+        }
+        // The owner keeps it to themselves now; Caasha still has it in a class.
+        $set->update(['title' => 'My private notes', 'visible_to' => 'just_me']);
+        $class = StudyClass::create(['owner_id' => $this->bilal->id, 'name' => 'Biology']);
+        $class->members()->attach($this->caasha->id);
+        $class->sets()->attach($set->id);
+
+        $told = [];
+        $this->mock(PushService::class)->shouldReceive('toUser')
+            ->andReturnUsing(function (int $id) use (&$told) { $told[] = $id; });
+        app(LeaderboardNotifier::class)->match($set, $this->bilal->id, null, 5000);
+
+        $this->assertSame([$this->caasha->id], $told);
+    }
+
     // ------------------------------------------------------------- classes
 
     public function test_a_class_you_are_both_in_keeps_working(): void

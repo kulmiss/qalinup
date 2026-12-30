@@ -497,7 +497,7 @@ class PostController extends Controller
 
     /**
      * In-app notification + push to the post's author.
-     * Like → unlike → like again won't push twice: the row already exists.
+     * Like → unlike → like again won't push twice (within a day).
      */
     private function notifyLike(Post $post, $liker): void
     {
@@ -510,6 +510,11 @@ class PostController extends Controller
 
         if (!$notification->wasRecentlyCreated) {
             return; // they already know
+        }
+        // Unliking took an unread one back; liking again puts it in the list
+        // again, but the phone rings once.
+        if (!Cache::add("like-push:{$post->id}:{$liker->id}", 1, now()->addDay())) {
+            return;
         }
 
         // After the response is sent, so liking stays instant.

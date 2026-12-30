@@ -526,10 +526,11 @@ class FeedController extends Controller
             ->values()
             ->map(function ($card, $i) use ($cards, $seed) {
                 // Not the other meanings of the same term: those are right too.
+                // Compared as text: for PHP "07" == "7".
                 $wrong = $cards->where('id', '!=', $card->id)
-                    ->where('term', '!=', $card->term)
+                    ->where('term', '!==', $card->term)
                     ->pluck('definition')
-                    ->unique()
+                    ->uniqueStrict()
                     ->reject(fn($d) => $d === $card->definition)
                     ->shuffle($seed + $i)
                     ->take(3);
@@ -542,7 +543,7 @@ class FeedController extends Controller
                     'flashcard_id' => $card->id,
                     'prompt'       => $card->term,
                     'options'      => $options,
-                    'answer_index' => $options->search($card->definition),
+                    'answer_index' => $options->search($card->definition, strict: true),
                 ];
             });
 
