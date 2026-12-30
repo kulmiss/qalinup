@@ -431,6 +431,10 @@ class StudySetController extends Controller
      * Cards with an `id` are updated, cards without one are created,
      * and cards missing from the list are deleted. A card's image_path
      * replaces its image; null/missing removes it.
+     *
+     * Two people can edit a set at the same time. Newer apps send
+     * loaded_card_ids (the cards they started from) and unchanged_card_ids
+     * (the ones not touched), so a save doesn't undo what the other did.
      */
     public function update(Request $request, $id)
     {
@@ -438,7 +442,13 @@ class StudySetController extends Controller
 
         $validator = Validator::make(
             $request->all(),
-            self::SET_RULES + ['flashcards.*.id' => 'nullable|integer'] + $topicRules,
+            self::SET_RULES + [
+                'flashcards.*.id'      => 'nullable|integer',
+                'loaded_card_ids'      => 'nullable|array|max:5000',
+                'loaded_card_ids.*'    => 'integer',
+                'unchanged_card_ids'   => 'nullable|array|max:5000',
+                'unchanged_card_ids.*' => 'integer',
+            ] + $topicRules,
             $topicMessages,
         );
 
@@ -483,12 +493,20 @@ class StudySetController extends Controller
                     : ['title', 'description']));
 
                 // Only ids that really belong to this set can be updated.
-                $existing = $studySet->flashcards()->pluck('image_path', 'id')->all();
+                $rows = $studySet->flashcards()->orderBy('position')->orderBy('id')
+                    ->get(['id', 'term', 'definition', 'image_path']);
+                $existing = $rows->pluck('image_path', 'id')->all();
                 $existingIds = array_keys($existing);
                 $keptIds = [];
                 $created = 0;
 
-                foreach ($request->flashcards as $index => $card) {
+                // Added by somebody else since this person opened the set.
+                $added = $request->has('loaded_card_ids')
+                    ? $rows->whereNotIn('id', $request->input('loaded_card_ids') ?? [])->keyBy('id')
+                    : collect();
+                [$cards, $unchanged] = $this->mergedCards($request, $existing, $added);
+
+                foreach ($cards as $index => $card) {
                     $cardId = $card['id'] ?? null;
                     $sent = $card['image_path'] ?? null;
                     // A card keeps its own picture (even one the owner added);
@@ -497,7 +515,10 @@ class StudySetController extends Controller
                         ? $sent
                         : $this->cleanImagePath($sent, $me);
 
-                    if ($cardId && in_array($cardId, $existingIds)) {
+                    if ($cardId && isset($unchanged[$cardId])) {
+                        Flashcard::where('id', $cardId)->update(['position' => $index]);
+                        $keptIds[] = $cardId;
+                    } elseif ($cardId && in_array($cardId, $existingIds)) {
                         $old = $existing[$cardId] ?? null;
                         if ($old && $old !== $image) {
                             $oldImages[] = $old;
@@ -559,6 +580,48 @@ class StudySetController extends Controller
         } catch (\Throwable $e) {
             return $this->fail($request, 'STUDYSET_UPDATE', $e, [], 'Failed to update study set');
         }
+    }
+
+    /**
+     * The cards of an update, in order, with what others did in the meantime.
+     *
+     * @param  array<int, ?string>  $existing  image by card id, now in the set
+     * @param  \Illuminate\Support\Collection<int, Flashcard>  $added  cards the sender hasn't seen
+     * @return array{0: array[], 1: array<int, true>}  the cards; ids that keep their text and picture
+     */
+    private function mergedCards(Request $request, array $existing, $added): array
+    {
+        $untouched = array_fill_keys($request->input('unchanged_card_ids') ?? [], true);
+        $keep  = array_intersect_key($untouched, $existing);
+        $cards = [];
+
+        foreach ($request->flashcards as $card) {
+            $id = $card['id'] ?? null;
+            if ($id && isset($untouched[$id]) && ! array_key_exists($id, $existing)) {
+                continue; // removed by somebody else, and not changed here
+            }
+            if (! $id) {
+                // Sent before, but the answer got lost: this is that card.
+                $same = $added->first(fn ($a) => $a->term === $card['term'] && $a->definition === $card['definition']);
+                if ($same) {
+                    $card['id'] = $same->id;
+                    $added->forget($same->id);
+                }
+            }
+            $cards[] = $card;
+        }
+
+        // Nearly all removed: a set needs 2 cards, so the sent ones come back.
+        if (count($cards) + $added->count() < 2) {
+            $cards = $request->flashcards;
+        }
+
+        foreach ($added as $a) {
+            $cards[] = ['id' => $a->id];
+            $keep[$a->id] = true;
+        }
+
+        return [$cards, $keep];
     }
 
     /**
