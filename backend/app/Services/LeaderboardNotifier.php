@@ -87,6 +87,11 @@ class LeaderboardNotifier
         $sent = 0;
 
         foreach ($userIds as $userId) {
+            // Played it once, but it was made private since: not their business.
+            if (!StudySet::openableBy($userId)->whereKey($set->id)->exists()) {
+                continue;
+            }
+
             // Once per set + game every few hours per person.
             $key = "overtaken:{$mode}:{$set->id}:{$userId}";
             if (!Cache::add($key, 1, now()->addHours(self::QUIET_HOURS))) {

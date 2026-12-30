@@ -9,9 +9,11 @@ use App\Models\SponsoredAd;
 use App\Models\StudySet;
 use App\Models\SupportReport;
 use App\Models\User;
+use App\Services\PushService;
 use App\Services\WaafiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Tests\TestCase;
@@ -73,6 +75,65 @@ class BugHuntTest extends TestCase
                 }
             }
         }
+    }
+
+    /** For PHP "07" and "7" are the same number: the wrong one was marked. */
+    public function test_the_home_quiz_marks_the_right_one_of_two_alike_numbers(): void
+    {
+        $set = StudySet::create([
+            'user_id' => User::factory()->create()->id, 'title' => 'Numbers',
+            'visible_to' => 'everyone', 'editable_by' => 'just_me',
+        ]);
+        $cards = ['James Bond' => '007', 'Days in a week' => '7', 'One decimal' => '7.0', 'Two decimals' => '7.00'];
+        foreach (array_keys($cards) as $i => $term) {
+            $set->flashcards()->create(['term' => $term, 'definition' => $cards[$term], 'position' => $i]);
+        }
+
+        for ($i = 0; $i < 6; $i++) {
+            $quiz = $this->asAppUser(User::factory()->create())->getJson('/api/v1/home')->assertOk()->json('data.quick_quiz');
+            foreach ($quiz['questions'] as $q) {
+                $this->assertCount(4, $q['options']);
+                $this->assertSame($cards[$q['prompt']], $q['options'][$q['answer_index']]);
+            }
+        }
+    }
+
+    /** The app keeps an unsaved set on the phone; its pictures went after a week. */
+    public function test_pictures_of_an_unsaved_set_are_kept_for_a_month(): void
+    {
+        $disk = Storage::fake('public');
+        foreach (['new' => 20, 'old' => 40] as $name => $days) {
+            $disk->put("flashcards/1/{$name}.jpg", 'x');
+            touch($disk->path("flashcards/1/{$name}.jpg"), now()->subDays($days)->getTimestamp());
+        }
+
+        $this->artisan('flashcards:prune-images')->assertSuccessful();
+
+        $disk->assertExists('flashcards/1/new.jpg');
+        $disk->assertMissing('flashcards/1/old.jpg');
+    }
+
+    public function test_liking_again_and_again_sends_one_push(): void
+    {
+        $author = User::factory()->create();
+        $post = Post::create(['user_id' => $author->id, 'body' => 'Hello', 'visible_to' => 'everyone']);
+        $likes = 0;
+        $this->mock(PushService::class)->shouldReceive('toUser')->andReturnUsing(
+            function ($to, $title, $body, $data) use (&$likes) { $likes += (int) ($data['type'] === 'post_like'); }
+        );
+
+        $this->asAppUser(User::factory()->create());
+        for ($i = 0; $i < 3; $i++) {
+            $this->postJson("/api/v1/posts/{$post->id}/like")->assertOk()->assertJsonPath('data.liked', true);
+            // In real life every request starts clean.
+            (fn () => $this->terminatingCallbacks = [])->call($this->app);
+            $this->deleteJson("/api/v1/posts/{$post->id}/like")->assertOk();
+        }
+        $this->postJson("/api/v1/posts/{$post->id}/like")->assertOk();
+
+        $this->assertSame(1, $likes);
+        // It's still in the list of notifications.
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $author->id, 'type' => 'post_like', 'post_id' => $post->id]);
     }
 
     public function test_every_text_an_admin_types_in_an_ad_survives_a_fresh_start(): void
