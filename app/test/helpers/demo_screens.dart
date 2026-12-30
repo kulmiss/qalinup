@@ -10,6 +10,7 @@ import 'package:toastification/toastification.dart';
 
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/Utils/app_theme.dart';
+import 'package:ilays_flutter/Utils/nav.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
 import 'package:ilays_flutter/dialogs/appearance_bottom_sheet.dart';
 import 'package:ilays_flutter/dialogs/block_user_dialog.dart';
@@ -512,6 +513,7 @@ Future<void> openDemo(
               theme: _withEmoji(AppTheme.lightTheme),
               darkTheme: _withEmoji(AppTheme.darkTheme),
               themeMode: mode,
+              navigatorKey: rootNavigatorKey,
               navigatorObservers: [AppRoutes.routeObserver],
               routes: {...AppRoutes.routes}..remove(AppRoutes.initializer),
               onGenerateRoute: AppRoutes.onGenerateRoute,
