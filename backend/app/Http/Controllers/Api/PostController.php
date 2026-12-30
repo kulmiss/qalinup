@@ -538,7 +538,7 @@ class PostController extends Controller
                 ->with(self::AUTHOR);
 
             $post = $byLink
-                ? $query->sharedByKey((string) $id)->notBlockedFor($me)->first()
+                ? $query->openableByCode((string) $id, $me)->first()
                 : $query->openableBy($me)->find($id);
 
             if (!$post) {

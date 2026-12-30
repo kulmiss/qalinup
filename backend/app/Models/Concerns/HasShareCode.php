@@ -117,6 +117,17 @@ trait HasShareCode
             : $query->where("{$table}.share_code", $key)->whereIn("{$table}.visible_to", ['everyone', 'people_with_link']);
     }
 
+    /**
+     * What $userId may open with the share code of a link: what the link
+     * opens for everybody, and their own items (made private after sharing).
+     */
+    public function scopeOpenableByCode(Builder $query, string $code, int $userId): Builder
+    {
+        return $query->where(fn ($q) => $q
+            ->where(fn ($w) => $w->sharedByKey($code)->notBlockedFor($userId))
+            ->orWhere(fn ($w) => $w->where($this->getTable() . '.share_code', $code)->where($this->getTable() . '.user_id', $userId)));
+    }
+
     /** Remember that $userId opened this with its link (no-op for public or own items). */
     public function rememberLinkAccess(int $userId): void
     {
