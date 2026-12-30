@@ -65,13 +65,25 @@ class MiniFlashcardsCard extends StatefulWidget {
 class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
   static const _tag = 'MiniFlashcards';
 
-  late List<Flashcard> _deck = widget.deck.cards;
+  /// The cards of this round, and the ones still to do.
+  late List<Flashcard> _cards = widget.deck.cards;
+  late List<Flashcard> _deck = _cards;
   int _index = 0;
   final _know = <int>{};
   final _learning = <int>{};
   final _results = <int, bool>{};
 
   bool get _finished => _index >= _deck.length;
+
+  /// Home was refreshed. The same set can come with other cards: a round that
+  /// is being played stays as it is, they are for the next one.
+  @override
+  void didUpdateWidget(MiniFlashcardsCard old) {
+    super.didUpdateWidget(old);
+    if (_index == 0 && _know.isEmpty && _learning.isEmpty) {
+      _deck = _cards = widget.deck.cards;
+    }
+  }
 
   void _answer(bool known) {
     HapticFeedback.lightImpact();
@@ -112,10 +124,10 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
 
   void _restart({bool onlyLearning = false}) {
     setState(() {
-      _deck = onlyLearning
-          ? widget.deck.cards.where((c) => _learning.contains(c.id)).toList()
-          : widget.deck.cards;
-      if (!onlyLearning) {
+      if (onlyLearning) {
+        _deck = _cards.where((c) => _learning.contains(c.id)).toList();
+      } else {
+        _deck = _cards = widget.deck.cards;
         _know.clear();
         _learning.clear();
       }
@@ -312,7 +324,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
   // ---------------------------------------------------------- summary
 
   Widget _summary(_Colors c) {
-    final total = widget.deck.cards.length;
+    final total = _cards.length;
     final known = _know.length;
     final learning = _learning.length;
     final pct = total == 0 ? 0.0 : known / total;

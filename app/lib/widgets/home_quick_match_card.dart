@@ -155,7 +155,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
   final _watch = Stopwatch();
   Timer? _ticker;
 
-  int get _pairs => widget.game.pairs.length;
+  int get _pairs => _tiles.length ~/ 2;
 
   bool get _done => _cleared.length == _pairs;
 
@@ -167,6 +167,14 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
   void initState() {
     super.initState();
     _deal();
+  }
+
+  /// Home was refreshed. The same set can come with other pairs: a round that
+  /// is being played stays as it is, they are for the next one.
+  @override
+  void didUpdateWidget(QuickMatchCard old) {
+    super.didUpdateWidget(old);
+    if (!_started && !identical(old.game, widget.game)) _deal();
   }
 
   @override

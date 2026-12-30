@@ -26,8 +26,8 @@ class ApiCall {
   String toString() => '$method $path $body';
 }
 
-/// [answer] returns the JSON "data" (status 200), an [http.Response], or
-/// throws (e.g. SocketException = no internet).
+/// [answer] returns the JSON "data" (status 200), an [http.Response] (or a
+/// Future of one, for slow internet), or throws (e.g. SocketException = no internet).
 class FakeApi {
   Object? Function(ApiCall call) answer;
   final calls = <ApiCall>[];
@@ -49,7 +49,8 @@ class FakeApi {
             : const {},
       );
       calls.add(call);
-      final res = answer(call);
+      var res = answer(call);
+      if (res is Future<Object?>) res = await res;
       return res is http.Response ? res : apiJson({'status': true, 'data': res});
     }),
   );

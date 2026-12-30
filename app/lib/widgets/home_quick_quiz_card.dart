@@ -121,7 +121,15 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
 
   int get _score => _results.where((r) => r).length;
 
-  List<QuizQuestion> get _qs => widget.quiz.questions;
+  late List<QuizQuestion> _qs = widget.quiz.questions;
+
+  /// Home was refreshed. The same set can come with other questions: a round that
+  /// is being played stays as it is, they are for the next one.
+  @override
+  void didUpdateWidget(QuickQuizCard old) {
+    super.didUpdateWidget(old);
+    if (_index == 0 && _picked == null) _qs = widget.quiz.questions;
+  }
 
   QuizQuestion get _q => _qs[_index];
 
@@ -160,6 +168,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
   void _restart() {
     AppLogger.i('Quiz set ${widget.quiz.set.id} restarted', _tag);
     setState(() {
+      _qs = widget.quiz.questions;
       _index = 0;
       _picked = null;
       _results.clear();
