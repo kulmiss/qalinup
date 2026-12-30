@@ -55,6 +55,19 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   /// Edit mode: the set as loaded, so an unchanged form saves no draft.
   String? _baseline;
 
+  /// Edit mode: the cards of the set as loaded. The server gets told which
+  /// ones were there and which were not touched, so this save doesn't undo
+  /// what somebody else changed in the meantime.
+  Map<int, Flashcard> _loaded = {};
+
+  bool _isUnchanged(FlashcardItem c) {
+    final was = _loaded[c.id];
+    return was != null &&
+        was.term == c.termController.text &&
+        was.definition == c.definitionController.text &&
+        was.imagePath == c.imagePath;
+  }
+
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
@@ -169,6 +182,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   }
 
   void _fillCards(List<Flashcard> cards) {
+    _loaded = {for (final c in cards) c.id: c};
     for (final c in _cards) {
       c.dispose();
     }
@@ -255,6 +269,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       for (final c in _cards)
         {
           'id': c.id,
+          if (_isUnchanged(c)) 'unchanged': true,
           'term': c.termController.text,
           'definition': c.definitionController.text,
           'image_path': c.imagePath,
@@ -284,6 +299,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
       ],
       'cards': cards,
+      if (_isEdit) 'loaded': [..._loaded.keys],
     });
     return _isEdit && json == _baseline ? null : json;
   }
@@ -317,7 +333,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       final d = Map<String, dynamic>.from(jsonDecode(raw));
       final cards = [
-        for (final c in (d['cards'] as List? ?? []))
+        for (final c in _withNewsFromServer(d))
           _newCard(
             id: c['id'] as int?,
             term: '${c['term'] ?? ''}',
@@ -363,6 +379,51 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     } catch (e) {
       AppLogger.w('Draft restore failed: $e', _tag);
     }
+  }
+
+  /// The cards of a draft, with what changed on the server since it was
+  /// written: the draft can be days old, and others can edit the set too.
+  List<Map<String, dynamic>> _withNewsFromServer(Map<String, dynamic> draft) {
+    final cards = [
+      for (final c in (draft['cards'] as List? ?? []))
+        Map<String, dynamic>.from(c as Map),
+    ];
+    final known = draft['loaded'];
+    if (!_isEdit || known is! List) return cards; // draft of an older app
+
+    Map<String, dynamic> json(Flashcard c) => {
+      'id': c.id,
+      'term': c.term,
+      'definition': c.definition,
+      'image_path': c.imagePath,
+      'image_url': c.imageUrl,
+    };
+    final added = {
+      for (final c in _loaded.values)
+        if (!known.contains(c.id)) c.id: c,
+    };
+
+    final result = <Map<String, dynamic>>[];
+    for (final c in cards) {
+      if (c['unchanged'] == true) {
+        // Not touched here: the newest text, or gone if it was removed.
+        final now = _loaded[c['id']];
+        if (now != null) result.add(json(now));
+        continue;
+      }
+      if (c['id'] == null) {
+        // Saved before, but the answer got lost: this is that card.
+        final same = added.values
+            .where((a) => a.term == '${c['term']}'.trim() && a.definition == '${c['definition']}'.trim())
+            .firstOrNull;
+        if (same != null) {
+          added.remove(same.id);
+          c['id'] = same.id;
+        }
+      }
+      result.add(c);
+    }
+    return [...result, for (final c in added.values) json(c)];
   }
 
   /// Drop the draft: empty form (new) or the saved version (edit).
@@ -710,6 +771,13 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       'visible_to': _visibleTo,
       'editable_by': _editableBy,
       'flashcards': flashcards,
+      if (_isEdit) ...{
+        'loaded_card_ids': [..._loaded.keys],
+        'unchanged_card_ids': [
+          for (final c in _cards)
+            if (_isUnchanged(c)) c.id,
+        ],
+      },
       // Names, not ids: the server creates topics that don't exist yet.
       // Always sent, so removing every topic also works on edit.
       'topics_sent': true,
