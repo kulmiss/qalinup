@@ -664,7 +664,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
                             ),
                           ),
                           Text(
-                            'score',
+                            tr('score'),
                             style: TextStyle(
                               color: subtext,
                               fontWeight: FontWeight.w700,

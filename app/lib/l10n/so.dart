@@ -945,6 +945,8 @@ const Map<String, String> soStrings = {
   'Posts ({0})': 'Qoraallo ({0})',
   // Speed Round results
   'points': 'dhibcood',
+  'score': 'dhibco',
+  'an achievement': 'guul',
   'NEW BEST': 'RIKOODH CUSUB',
   'player': 'ciyaartoy',
   'players': 'ciyaartoy',

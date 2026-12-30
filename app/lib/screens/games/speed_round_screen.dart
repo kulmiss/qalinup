@@ -882,19 +882,25 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       children: [
         Row(
           children: [
-            Text(
-              tr('Leaderboard'),
-              style: TextStyle(
-                color: text,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(width: 8),
+            // On two lines when it doesn't fit (Somali, big font size).
             Expanded(
-              child: Text(
-                trf('{0} rounds', [_label(_seconds)]),
-                style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    tr('Leaderboard'),
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    trf('{0} rounds', [_label(_seconds)]),
+                    style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
@@ -906,7 +912,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               )
             else if (_players > 0)
               Text(
-                '$_players ${_players == 1 ? 'player' : 'players'}',
+                '$_players ${tr(_players == 1 ? 'player' : 'players')}',
                 style: TextStyle(color: sub, fontWeight: FontWeight.w600),
               ),
           ],

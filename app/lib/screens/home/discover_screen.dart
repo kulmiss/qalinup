@@ -70,8 +70,6 @@ class _JumpBack {
   );
 }
 
-String _plural(int n, String word) => '$n ${n == 1 ? word : '${word}s'}';
-
 // =====================================================================
 // Personalized mixing
 // =====================================================================
@@ -1054,7 +1052,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     ? trf('🔥 {0}-day streak. Keep it going!', [_streak])
                     : inProgress == 0
                     ? tr("Here's something good to study today")
-                    : trf('You have {0} in progress', [_plural(inProgress, 'set')]),
+                    : trf('You have {0} in progress', [setsText(inProgress)]),
                 style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
               ),
             ],
