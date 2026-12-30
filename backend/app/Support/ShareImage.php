@@ -265,6 +265,10 @@ class ShareImage
     private function pill(int $x, int $y, string $label, string $bg, string $fg): int
     {
         $size = 18;
+        // A long topic must not run over the cards on the right.
+        while ($this->width($label, 'Inter-Bold.otf', $size) > 520) {
+            $label = rtrim(mb_substr($label, 0, -2)) . '…';
+        }
         $w = $this->width($label, 'Inter-Bold.otf', $size) + 36;
         $this->roundRect($x, $y, $w, 40, 20, $bg);
         $this->text($label, $size, $x + 18, $y + 27, $fg, 'Inter-Bold.otf');
@@ -559,17 +563,28 @@ class ShareImage
     }
 
     /**
-     * Text the font can draw: no emoji, no Arabic (GD can't join its
-     * letters), single spaces. Falls back when nothing is left.
+     * What the Inter font can draw. Anything else (emoji, Arabic, Amharic,
+     * Chinese, rare signs) would show as an empty box.
      */
+    private const DRAWABLE = '\x{20}-\x{7E}\x{A0}-\x{AC}\x{AE}-\x{36F}\x{370}-\x{4FF}\x{1E00}-\x{1FFE}'
+        . '\x{2010}-\x{2027}\x{2030}-\x{2055}\x{2070}\x{2071}\x{2074}-\x{208E}\x{2090}-\x{209C}\x{20A0}-\x{20AF}\x{20B1}-\x{20B5}\x{20B8}-\x{20BA}\x{20BC}-\x{20BF}'
+        . '\x{2103}\x{2109}\x{2113}\x{2116}\x{2122}\x{2126}\x{212A}\x{212B}\x{2150}-\x{217F}\x{2190}-\x{2199}\x{21D0}\x{21D2}\x{21D4}'
+        . '\x{2202}\x{2205}\x{2206}\x{220F}\x{2211}\x{2212}\x{221A}\x{221E}\x{222B}\x{2236}\x{2248}\x{2260}\x{2264}\x{2265}\x{2295}-\x{2298}'
+        . '\x{2460}-\x{2468}\x{25A0}-\x{25A2}\x{25AA}\x{25B2}\x{25B3}\x{25B6}\x{25CB}\x{25CF}';
+
+    /** Text the font can draw, with single spaces. Falls back when nothing is left. */
     public function clean(?string $s, string $fallback = ''): string
     {
         $s = (string) $s;
-        $s = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE00}-\x{FE0F}\x{200B}-\x{200F}\x{E000}-\x{F8FF}]/u', '', $s) ?? '';
-        $s = preg_replace('/[\x{0590}-\x{08FF}\x{FB1D}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', '', $s) ?? '';
-        $s = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $s) ?? '';
-        $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
-        $s = trim($s, " -–—·|,.:;");
+        // "e" + accent as two characters becomes one "é".
+        $s = \Normalizer::normalize($s) ?: $s;
+        $s = preg_replace('/\s+/u', ' ', $s) ?? '';
+        $s = preg_replace('/[^' . self::DRAWABLE . ']/u', '', $s) ?? '';
+        $s = preg_replace('/\s+/u', ' ', $s) ?? '';
+        // Loose dashes and dots at the ends. Not trim(): that cuts single
+        // bytes and breaks signs like “ or ∫. "-5" and ".5" stay whole.
+        $s = preg_replace('/^(?:(?!-[\p{L}\p{N}]|\.\p{N})[\s\-–—·|,.:;])+/u', '', $s) ?? '';
+        $s = preg_replace('/[\s\-–—·|,.:;]+$/u', '', $s) ?? '';
 
         return $s !== '' ? $s : $fallback;
     }
