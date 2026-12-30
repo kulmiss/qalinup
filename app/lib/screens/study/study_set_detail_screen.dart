@@ -80,6 +80,11 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
   /// Whether you saved this whole set to your library.
   bool _saved = false;
 
+  /// Being sent right now. A second tap waits for the answer (like the heart
+  /// on a post): two at once could arrive in the wrong order.
+  bool _savingSet = false;
+  final Set<int> _starring = {};
+
   /// When the current game (Test, True/False, Memory, Speed Round) opened.
   DateTime _gameStarted = DateTime.now();
 
@@ -201,11 +206,14 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   /// Optimistic save/unsave of the whole set, rolled back if it fails.
   Future<void> _toggleSaved() async {
+    if (_savingSet) return;
+    _savingSet = true;
     final next = !_saved;
     HapticFeedback.selectionClick();
     setState(() => _saved = next);
 
     final ok = await BookmarkService.saveSet(_set.id, next);
+    _savingSet = false;
     if (!mounted) return;
     if (!ok) setState(() => _saved = !next);
 
@@ -276,11 +284,13 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
 
   /// Optimistic star toggle, rolled back if saving fails.
   Future<void> _toggleStar(int cardId) async {
+    if (!_starring.add(cardId)) return;
     final star = !_starred.contains(cardId);
     HapticFeedback.selectionClick();
     setState(() => star ? _starred.add(cardId) : _starred.remove(cardId));
 
     final ok = await BookmarkService.set(cardId, star);
+    _starring.remove(cardId);
     if (!ok && mounted) {
       setState(() => star ? _starred.remove(cardId) : _starred.add(cardId));
       AppToast.error(context, tr("Couldn't save. Try again."));
