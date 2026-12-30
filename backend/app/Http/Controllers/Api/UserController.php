@@ -116,7 +116,9 @@ class UserController extends Controller
         }
 
         $validator = validator(['name' => $name], [
-            'name' => ['required', 'string', 'min:2', 'max:40', "regex:/^[\pL\s'.-]+$/u"],
+            // \pM: marks on letters (Arabic vowels, some accents). ’ is what
+            // many phone keyboards type for '.
+            'name' => ['required', 'string', 'min:2', 'max:40', "regex:/^(?:[\pL\s'’.-]\pM{0,3})+$/u"],
         ], [
             'name.required' => 'Enter your name.',
             'name.min' => 'Your name is too short.',

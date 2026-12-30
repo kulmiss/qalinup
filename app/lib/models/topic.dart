@@ -30,10 +30,11 @@ class Topic {
   bool get isNew => id == null;
 
   /// Same idea as Laravel's Str::slug, good enough to match on the client.
+  /// Letters of every alphabet: two Amharic topics are not the same topic.
   static String slugify(String s) => s
       .toLowerCase()
       .trim()
-      .replaceAll(RegExp(r'[^a-z0-9\u00C0-\u024F\u0600-\u06FF]+'), '-')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}\p{M}]+', unicode: true), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
 
   factory Topic.fromJson(Map<String, dynamic> json) => Topic(
