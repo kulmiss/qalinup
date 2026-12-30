@@ -293,23 +293,26 @@ class _MatchScreenState extends State<MatchScreen> {
   // ----------------------------------------------------------- leaderboard
 
   Future<void> _submitScore() async {
+    // Slow internet: "Play again" can be done before this answer comes. By
+    // then it's about an older game.
+    final run = _run, ms = _lastMs;
+    bool current() => mounted && identical(run, _run);
     setState(() {
       _boardLoading = true;
       _boardError = false;
     });
     try {
-      final run = await (_run ?? Future.value(null));
       final res = await ApiService().post(
         'study-sets/${widget.setId}/match-scores',
-        {'time_ms': _lastMs, 'run': run},
+        {'time_ms': ms, 'run': await run},
         requireAuth: true,
       );
-      _applyBoard(Map<String, dynamic>.from(res));
+      if (current()) _applyBoard(Map<String, dynamic>.from(res));
     } catch (e) {
       AppLogger.e('Score submit failed for set ${widget.setId}: $e', tag: _tag);
-      if (mounted) setState(() => _boardError = true);
+      if (current()) setState(() => _boardError = true);
     } finally {
-      if (mounted) setState(() => _boardLoading = false);
+      if (current()) setState(() => _boardLoading = false);
     }
   }
 

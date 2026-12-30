@@ -1,4 +1,5 @@
 // The study games: cards that look alike, fast fingers, and Undo.
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -15,7 +16,10 @@ import 'package:ilays_flutter/screens/games/study_games_screens.dart';
 import 'package:ilays_flutter/screens/home/discover_screen.dart';
 import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
 import 'package:ilays_flutter/services/offline_queue.dart';
+import 'package:ilays_flutter/widgets/flip_card.dart';
+import 'package:ilays_flutter/widgets/home_mini_flashcards_card.dart';
 import 'package:ilays_flutter/widgets/home_quick_match_card.dart';
+import 'package:ilays_flutter/widgets/home_quick_quiz_card.dart';
 
 import 'helpers/fake_api.dart';
 
@@ -104,6 +108,46 @@ void main() {
         await _close(tester);
       });
       expect(results, {1: true, 2: true});
+    });
+  });
+
+  testWidgets('the leaderboard of an older game comes late', (tester) async {
+    _phone(tester);
+    final first = Completer<Object?>();
+    var games = 0;
+    Map<String, dynamic> board(int rank) => {'scores': [], 'my_rank': rank, 'my_best_ms': 1, 'total': 50};
+    final api = FakeApi((c) {
+      if (!c.path.endsWith('match-scores')) return null;
+      return ++games == 1 ? first.future : board(7);
+    });
+    Future<void> play() async {
+      for (final n in ['1', '2']) {
+        await _tap(tester, find.text('t$n'));
+        await _tap(tester, find.text('d$n'), 600);
+      }
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await api.run(() async {
+      await tester.pumpWidget(_app(MatchScreen(
+        setId: 1,
+        title: 'Set',
+        cards: _cards([('t1', 'd1'), ('t2', 'd2')]),
+      )));
+      await play();
+      Navigator.of(tester.element(find.byType(Dialog))).pop();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await _tap(tester, find.text('Play again'), 500);
+      await play();
+      expect(find.text('#7'), findsOneWidget);
+
+      first.complete(board(33));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('#7'), findsOneWidget);
+      await _close(tester);
+      await tester.pump(const Duration(minutes: 1));
     });
   });
 
@@ -338,6 +382,81 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('t3').hitTestable(), findsNothing, reason: 'all pairs are done');
     await _close(tester);
+  });
+
+  // Home refreshed: the same set comes back with other questions, pairs, cards.
+  group('Home is refreshed during a round:', () {
+    final set = StudySet.fromJson({'id': 1, 'user_id': 2, 'title': 'Set'});
+    Future<void> show(WidgetTester t, Widget card) =>
+        t.pumpWidget(_app(Scaffold(body: SingleChildScrollView(child: card))));
+
+    testWidgets('quiz', (t) async {
+      _phone(t);
+      Widget card(List<String> prompts) => QuickQuizCard(
+        quiz: QuickQuiz(set, [for (final p in prompts) QuizQuestion(p, ['yes', 'no'], 0)]),
+        onOpenSet: () {},
+      );
+      Future<void> tap(Finder finder) async {
+        await t.tap(finder.last);
+        for (var i = 0; i < 12; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await show(t, card(['q1', 'q2']));
+      await show(t, card(['q3', 'q4'])); // not begun yet: the new ones
+      expect(find.text('q3'), findsOneWidget);
+      await tap(find.text('yes'));
+      await tap(find.byType(FilledButton));
+      expect(find.text('q4'), findsOneWidget);
+
+      await show(t, card(['q5'])); // was a crash
+      expect(find.text('q4'), findsOneWidget);
+      await tap(find.text('yes'));
+      await tap(find.byType(FilledButton));
+      await tap(find.byType(FilledButton)); // again
+      expect(find.text('q5'), findsOneWidget);
+    });
+
+    testWidgets('match', (t) async {
+      _phone(t);
+      Widget card(int pairs) => QuickMatchCard(
+        game: MatchGame(set, [for (var i = 1; i <= pairs; i++) MatchPair(i, 't$i', 'd$i')]),
+        onOpenSet: () {},
+      );
+      await show(t, card(3));
+      await _tap(t, find.byType(FilledButton).first, 400);
+      await t.pump(const Duration(milliseconds: 400));
+      await show(t, card(4));
+      for (final i in [1, 2, 3]) {
+        await _tap(t, find.text('t$i').last);
+        await _tap(t, find.text('d$i').last, 600);
+      }
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('t3').hitTestable(), findsNothing, reason: 'the game is over');
+      expect(find.byType(FilledButton), findsOneWidget);
+      await _close(t);
+    });
+
+    testWidgets('flashcards', (t) async {
+      _phone(t);
+      Widget card(List<Flashcard> cards) => MiniFlashcardsCard(
+        deck: FlashDeck(set, cards),
+        onResults: (_) {},
+        onOpenSet: () {},
+      );
+      await show(t, card(_cards([('a', '1'), ('b', '2')])));
+      for (final _ in [1, 2]) {
+        await t.drag(find.byType(FlipCard).last, const Offset(-300, 0));
+        await t.pump(const Duration(seconds: 1));
+        await t.pump(const Duration(seconds: 1));
+      }
+      expect(find.text('Keep reviewing 2 terms'), findsOneWidget);
+      await show(t, card([Flashcard(id: 9, term: 'z', definition: '9', position: 0)]));
+      await _tap(t, find.text('Keep reviewing 2 terms'), 600);
+      expect(find.text('1 / 2'), findsOneWidget);
+      await _close(t);
+    });
   });
 
   test('the quiz on Home never offers two right answers', () {

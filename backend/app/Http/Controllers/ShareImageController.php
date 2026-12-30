@@ -109,13 +109,16 @@ class ShareImageController extends Controller
             }
 
             try {
-                File::ensureDirectoryExists($dir);
                 $jpeg = $draw(new ShareImage(Config::appName()));
+
+                self::save($file, $jpeg);
+
                 // Old versions of this picture are no longer needed.
                 foreach (glob("{$dir}/{$name}-*.jpg") ?: [] as $old) {
-                    @unlink($old);
+                    if ($old !== $file) {
+                        @unlink($old);
+                    }
                 }
-                file_put_contents($file, $jpeg, LOCK_EX);
             } catch (\Throwable $e) {
                 Log::warning('[SHARE_IMAGE] Drawing failed', ['name' => $name, 'error' => $e->getMessage()]);
 
@@ -124,6 +127,25 @@ class ShareImageController extends Controller
         }
 
         return $this->send($file);
+    }
+
+    /**
+     * Many people open a new link at the same moment: the file appears at
+     * once, never half written, and one that's there already stays.
+     */
+    private static function save(string $file, string $bytes): void
+    {
+        if (is_file($file)) {
+            return;
+        }
+        File::ensureDirectoryExists(dirname($file));
+
+        $temp = $file . '.' . bin2hex(random_bytes(4));
+        if (@file_put_contents($temp, $bytes) !== strlen($bytes)) {
+            @unlink($temp);
+            throw new \RuntimeException('Disk full?');
+        }
+        rename($temp, $file);
     }
 
     private function send(string $file)
@@ -162,8 +184,7 @@ class ShareImageController extends Controller
         try {
             $res = Http::timeout(4)->withOptions(['allow_redirects' => false])->get($photo);
             if ($res->successful() && strlen($res->body()) < 5 * 1024 * 1024) {
-                File::ensureDirectoryExists(dirname($file));
-                file_put_contents($file, $res->body());
+                self::save($file, $res->body());
 
                 return $file;
             }

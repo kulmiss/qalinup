@@ -349,18 +349,22 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   );
 
   Future<void> _boardRequest(Future<dynamic> Function() call, String what) async {
+    // Slow internet: "Play again" can be done before this answer comes. By
+    // then it's about an older round.
+    final run = _run;
+    bool current() => mounted && identical(run, _run);
     setState(() {
       _boardLoading = true;
       _boardError = false;
     });
     try {
       final res = await call();
-      _applyBoard(Map<String, dynamic>.from(res as Map));
+      if (current()) _applyBoard(Map<String, dynamic>.from(res as Map));
     } catch (e) {
       AppLogger.e('Leaderboard $what failed for set ${widget.setId}: $e', tag: _tag);
-      if (mounted) setState(() => _boardError = true);
+      if (current()) setState(() => _boardError = true);
     } finally {
-      if (mounted) setState(() => _boardLoading = false);
+      if (current()) setState(() => _boardLoading = false);
     }
   }
 
