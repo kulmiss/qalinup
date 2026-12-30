@@ -177,7 +177,7 @@ class ClassService {
 
   /// My own sets, to pick from.
   static Future<List<StudySet>> mySets() async => [
-    for (final s in await _get('study-sets') as List)
+    for (final s in await ApiService().getAll('study-sets'))
       StudySet.fromJson(Map<String, dynamic>.from(s as Map)),
   ];
 }
