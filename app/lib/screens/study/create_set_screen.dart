@@ -627,6 +627,50 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
   }
 
+  /// Everything filled in? If not, scrolls to the first empty field and
+  /// shows what is missing. The form alone can't do this: only the cards near
+  /// the screen exist, so it doesn't know about the others.
+  Future<bool> _checkForm() async {
+    final valid = _formKey.currentState!.validate();
+    if (_titleController.text.trim().isEmpty) {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      final card = _cards.indexWhere((c) => c.isIncomplete);
+      if (card < 0) return valid;
+      await _showCard(card);
+    }
+    if (mounted) _formKey.currentState?.validate();
+    return false;
+  }
+
+  /// Scrolls until card [index] is on the screen.
+  Future<void> _showCard(int index) async {
+    final key = _cards[index].key;
+    // Cards differ in height, so there is no way to know where it is: go a
+    // screen at a time until it exists.
+    while (mounted && key.currentContext == null) {
+      final position = _scrollController.position;
+      final built = _cards.indexWhere((c) => c.key.currentContext != null);
+      final step = position.viewportDimension * (built < 0 || built < index ? 1 : -1);
+      final to = (position.pixels + step).clamp(0.0, position.maxScrollExtent);
+      if (to == position.pixels) return;
+      position.jumpTo(to);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final card = key.currentContext;
+    if (card == null || !card.mounted) return;
+    await Scrollable.ensureVisible(
+      card,
+      alignment: 0.1,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   /// The last save got no answer (slow internet): it may be on the server.
   bool _maybeSaved = false;
 
@@ -636,7 +680,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       AppToast.warning(context, tr('Images are still uploading'), description: tr('Wait a moment, then save again.'));
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!await _checkForm() || !mounted) return;
 
     // Prepare flashcards — existing cards keep their id so they're updated
     // in place; cards without one are created; removed ones get deleted.
@@ -1025,6 +1069,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                         final cardItem = _cards[index];
 
                         return Padding(
+                          key: cardItem.key,
                           padding: const EdgeInsets.only(bottom: 16),
                           child: Slidable(
                             key: ValueKey(cardItem), // stable key
@@ -1238,6 +1283,9 @@ class _CardImagePreview extends StatelessWidget {
 }
 
 class FlashcardItem {
+  /// Finds the card in the list, to scroll to it.
+  final key = GlobalKey();
+
   /// Server id for existing cards; null for new ones.
   final int? id;
   final TextEditingController termController;
@@ -1259,6 +1307,9 @@ class FlashcardItem {
     this.imageUrl,
   }) : termController = TextEditingController(text: term),
        definitionController = TextEditingController(text: definition);
+
+  bool get isIncomplete =>
+      termController.text.trim().isEmpty || definitionController.text.trim().isEmpty;
 
   bool get hasImage =>
       localImage != null || (imageUrl != null && imageUrl!.isNotEmpty);
