@@ -6,6 +6,7 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/constants.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
@@ -104,10 +105,11 @@ class _ClassScreenState extends State<ClassScreen> {
     // iPad needs to know where the share popover should point.
     final box = buttonContext.findRenderObject() as RenderBox?;
     final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-    final text = trf('Join my class "{0}" on Ilays. Code: {1}\n{2}', [
+    final text = trf('Join my class "{0}" on {3}. Code: {1}\n{2}', [
       _class.name,
       _class.joinCode ?? '',
       _class.joinUrl ?? '',
+      Constants.appNameStill,
     ]);
     try {
       await SharePlus.instance.share(

@@ -127,6 +127,36 @@ class ApiService {
   static bool _isServerWall(Object e) =>
       e is ApiException && (e.statusCode == 503 || e.statusCode == 426);
 
+  /// A whole list, newest answer. The server sends 20 at a time (50 at most):
+  /// a full first page means there can be more.
+  Future<List<dynamic>> getAll(String endpoint) async {
+    final first =
+        await get(endpoint, requireAuth: true, forceRefresh: true) as List;
+    if (first.length < 20) return first;
+
+    final byId = <dynamic, dynamic>{}; // a new item moves the pages: no doubles
+    for (var page = 1; ; page++) {
+      final List items;
+      try {
+        items = await get(
+          '$endpoint?per_page=50&page=$page',
+          requireAuth: true,
+          forceRefresh: true,
+        ) as List;
+      } on ApiException catch (e) {
+        // No internet, and this page was never saved: show what there is.
+        if (e.statusCode != null) rethrow;
+        return byId.isEmpty ? first : byId.values.toList();
+      }
+      final before = byId.length;
+      for (final item in items) {
+        byId.putIfAbsent((item as Map)['id'], () => item);
+      }
+      if (items.length < 50 || byId.length == before) break;
+    }
+    return byId.values.toList();
+  }
+
   // =========================
   // CORE GET METHOD
   // =========================

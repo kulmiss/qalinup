@@ -1080,8 +1080,8 @@ const Map<String, String> soStrings = {
   '1 set': '1 xirmo',
   '{0} sets': '{0} xirmo',
   '1 card': '1 kaar',
-  'Join my class "{0}" on Ilays. Code: {1}\n{2}':
-      'Ku soo biir fasalkayga "{0}" ee Ilays. Koodhka: {1}\n{2}',
+  'Join my class "{0}" on {3}. Code: {1}\n{2}':
+      'Ku soo biir fasalkayga "{0}" ee {3}. Koodhka: {1}\n{2}',
   'Rename class': 'Beddel magaca fasalka',
   'Make a new code?': 'Ma samaysaa koodh cusub?',
   'The old code and link stop working. Students who already joined stay in the class.':

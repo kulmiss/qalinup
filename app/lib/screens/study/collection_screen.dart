@@ -325,12 +325,8 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     );
 
     try {
-      final res = await ApiService().get(
-        'study-sets/recent',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('study-sets/recent');
+      final list = res
           .map((e) => _RecentSet.fromJson(e as Map<String, dynamic>))
           .toList();
 
@@ -496,12 +492,8 @@ class _StudySetsTabState extends State<_StudySetsTab>
       // Always fresh: these are the user's own, editable sets, so a
       // 10-min cached list could show edits or deletions undone.
       // (ApiService still falls back to cache when offline.)
-      final res = await ApiService().get(
-        'study-sets',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('study-sets');
+      final list = res
           .map((e) => StudySet.fromJson(e as Map<String, dynamic>))
           .toList();
 
@@ -736,12 +728,8 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     AppLogger.i(refresh ? 'Refreshing saved sets' : 'Loading saved sets', _tag);
 
     try {
-      final res = await ApiService().get(
-        'study-sets/saved',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('study-sets/saved');
+      final list = res
           .map((e) => StudySet.fromJson(e as Map<String, dynamic>))
           .toList();
 
@@ -895,12 +883,8 @@ class _PostsTabState extends State<_PostsTab>
       // Always fresh: these are the user's own, editable posts, so a
       // 10-min cached list could show edits or deletions undone.
       // (ApiService still falls back to cache when offline.)
-      final res = await ApiService().get(
-        'posts',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('posts');
+      final list = res
           .map((e) => Post.fromJson(e as Map<String, dynamic>))
           .toList();
 

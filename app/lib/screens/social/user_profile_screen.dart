@@ -673,12 +673,8 @@ class _UserListState<T> extends State<_UserList<T>>
   Future<void> _load() async {
     AppLogger.i('Loading ${widget.endpoint}', 'UserProfileScreen');
     try {
-      final res = await ApiService().get(
-        widget.endpoint,
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll(widget.endpoint);
+      final list = res
           .map((e) => widget.fromJson(Map<String, dynamic>.from(e)))
           .toList();
       AppLogger.i(
