@@ -475,4 +475,21 @@ void main() {
       expect(find.text(title), findsWidgets);
     });
   });
+
+  // Liked in a list, unliked on the post's own page: the list kept the heart
+  // red, also after a refresh.
+  testWidgets('a refreshed list shows the like as the server has it', (t) async {
+    await setUpDemo();
+    Widget list(Post post) => _app(Scaffold(body: ListView(children: [PostCard(post: post)])));
+    await FakeApi((_) => {'liked': true, 'likes_count': 1}).run(() async {
+      await t.pumpWidget(list(Post.fromJson(_post(1))));
+      await t.tap(find.byIcon(Icons.favorite_border_rounded));
+      await _settle(t);
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+
+      await t.pumpWidget(list(Post.fromJson(_post(1))));
+      await _settle(t);
+      expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+    });
+  });
 }
