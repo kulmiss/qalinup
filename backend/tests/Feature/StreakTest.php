@@ -14,6 +14,7 @@ use App\Services\PushService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -223,6 +224,18 @@ class StreakTest extends TestCase
 
         $this->assertSame([11, 11, 11], $this->all3());
         $this->assertSame(1, $this->today()['freezes_left']); // this week: no Plus
+    }
+
+    public function test_a_streak_of_more_than_a_year_keeps_counting(): void
+    {
+        $row = ['user_id' => $this->me->id, 'cards_count' => 5, 'duration_seconds' => 60, 'local_hour' => 18, 'weekday' => 1];
+        for ($i = 0; $i < 450; $i++) {
+            $rows[] = $row + ['local_date' => now()->subDays($i)->toDateString(), 'created_at' => now()->subDays($i)];
+        }
+        DB::table('study_sessions')->insert($rows);
+
+        $this->assertSame(450, $this->best());
+        $this->assertSame(450, $this->home());
     }
 
     public function test_the_end_of_a_year(): void

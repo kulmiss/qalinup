@@ -517,11 +517,15 @@ class _MatchScreenState extends State<MatchScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
           child: Row(
             children: [
-              Text(
-                trf('{0} / {1} matched', [done, pairs]),
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w800,
+              // Big font sizes: leaves room for the bar.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 120),
+                child: AutoText(
+                  trf('{0} / {1} matched', [done, pairs]),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

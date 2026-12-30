@@ -307,6 +307,7 @@ const Map<String, String> soStrings = {
   'I was right': 'Waan saxnaa',
   'See results': 'Arag natiijooyinka',
   'Continue': 'Sii wad',
+  'New test': 'Imtixaan cusub',
   'Set up your test': 'Diyaarso imtixaankaaga',
   'Choose how many questions and which kinds.':
       'Dooro immisa su\'aalood iyo noocyada aad rabto.',
@@ -880,6 +881,8 @@ const Map<String, String> soStrings = {
   'Review your cards': 'Dib u eeg kaararkaaga',
   'Because you like {0}': 'Maadaama aad jeceshahay {0}',
   'What others are studying': 'Waxa ardayda kale baranayaan',
+  'Popular': 'Caan ah',
+  'Trending': 'Hadda caan ah',
   'Popular flashcard sets': 'Xirmooyinka ugu caansan',
   'Popular sets for you': 'Xirmooyin caan ah oo kugu habboon',
   'Top creators': 'Sameeyayaasha ugu firfircoon',

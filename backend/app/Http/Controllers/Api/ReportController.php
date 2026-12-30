@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\StudySet;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
+use App\Support\MaxLetters;
 use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ class ReportController extends Controller
             'type'    => 'required|in:post,set',
             'id'      => 'required|integer',
             'reason'  => 'required|in:' . implode(',', Report::REASONS),
-            'details' => 'nullable|string|max:500',
+            'details' => ['nullable', 'string', new MaxLetters(500)],
         ]);
 
         if ($validator->fails()) {

@@ -1198,7 +1198,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           trf('Because you like {0}', [topic.name]),
           onSeeAll: () => _openTopic(topic),
           _Carousel(
-            height: 206,
+            height: 144 + MediaQuery.textScalerOf(context).scale(62),
             children: [
               for (final s in _topTopicSets)
                 _SetTile(
@@ -1215,7 +1215,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         return section(
           tr('What others are studying'),
           _Carousel(
-            height: 206,
+            height: 144 + MediaQuery.textScalerOf(context).scale(62),
             children: [
               for (final s in _othersStudying)
                 _StudyingTile(
@@ -1234,7 +1234,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ? tr('Popular flashcard sets')
               : tr('Popular sets for you'),
           _Carousel(
-            height: 206,
+            height: 144 + MediaQuery.textScalerOf(context).scale(62),
             children: [
               for (final s in _popularSets)
                 _SetTile(
@@ -1251,7 +1251,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         return section(
           tr('Top creators'),
           _Carousel(
-            height: 120,
+            height: 84 + MediaQuery.textScalerOf(context).scale(36),
             spacing: 6,
             children: [
               for (final cr in _creators)
@@ -2115,7 +2115,7 @@ class _StudyingTile extends StatelessWidget {
     set: set,
     onTap: onTap,
     onAuthorTap: onAuthorTap,
-    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : 'Trending',
+    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : tr('Trending'),
   );
 }
 
@@ -2132,7 +2132,7 @@ class _SetTile extends StatelessWidget {
     set: set,
     onTap: onTap,
     onAuthorTap: onAuthorTap,
-    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : 'Popular',
+    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : tr('Popular'),
     pillIcon: Icons.local_fire_department_rounded,
   );
 }
@@ -2166,6 +2166,8 @@ class _CreatorTile extends StatelessWidget {
             ),
             Text(
               setsText(creator.setsCount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.subtext,
                 fontSize: 11,
