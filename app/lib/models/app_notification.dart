@@ -79,7 +79,7 @@ class AppNotification {
   /// The sentence shown in the list (without the name, which is bold).
   String get action => switch (type) {
     'post_like' => tr('liked your post'),
-    'achievement' => trf('You unlocked {0}!', [achievementTitle ?? 'an achievement']),
+    'achievement' => trf('You unlocked {0}!', [achievementTitle ?? tr('an achievement')]),
     _ => tr('interacted with you'),
   };
 

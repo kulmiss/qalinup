@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../Utils/app_logger.dart';
+import '../l10n/counts.dart';
 import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import 'auto_text.dart';
@@ -16,8 +17,6 @@ import '../Utils/app_theme.dart';
 const _accent = Color(0xFF4255FF);
 const _knowGreen = Color(0xFF18AE79);
 const _learnOrange = Color(0xFFFF8A00);
-
-String _plural(int n, String word) => '$n ${n == 1 ? word : '${word}s'}';
 
 /// Theme colours used by the card.
 class _Colors {
@@ -416,7 +415,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                 ),
               ),
               child: AutoText(
-                trf('Keep reviewing {0}', [_plural(learning, 'term')]),
+                trf('Keep reviewing {0}', [termsText(learning)]),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),

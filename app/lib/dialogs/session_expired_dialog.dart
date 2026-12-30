@@ -14,7 +14,7 @@ class SessionExpiredDialog extends StatelessWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierLabel: 'Session expired',
+      barrierLabel: tr('Session expired'),
       barrierColor: Colors.black.withValues(alpha: 0.5),
       transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, _, _) => const SessionExpiredDialog(),
