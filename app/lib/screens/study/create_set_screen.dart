@@ -352,6 +352,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          // Goes away by itself. With a button, Flutter keeps it for good.
+          persist: false,
           content: Text(
             _isEdit ? tr('Unsaved changes restored') : tr('Unsaved set restored'),
           ),
@@ -365,9 +367,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
   /// Drop the draft: empty form (new) or the saved version (edit).
   void _discardDraft() {
-    if (!mounted) return;
     AppLogger.i('Draft discarded', _tag);
     _writeDraft(null);
+    if (!mounted) return; // tapped just after leaving the screen
 
     final set = widget.set;
     if (set != null) {
