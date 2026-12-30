@@ -15,7 +15,10 @@ use App\Support\PhotoPrivacy;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
 use App\Support\Race;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -83,7 +86,10 @@ class PostController extends Controller
 
     /**
      * Create a post (text, photos, or both).
-     * POST /api/v1/posts — multipart: body?, images[]?, topics[]?, visible_to?
+     * POST /api/v1/posts — multipart: body?, images[]?, topics[]?, visible_to?, client_id?
+     *
+     * client_id: the app's own id (uuid) for this post. When the answer got
+     * lost and the app sends it again, it gets the post that was saved.
      */
     public function store(Request $request)
     {
@@ -95,6 +101,7 @@ class PostController extends Controller
             'images'     => "nullable|array|max:{$maxImages}",
             'images.*'   => self::IMAGE_RULE,
             'visible_to' => 'nullable|in:' . self::VISIBILITY,
+            'client_id'  => 'bail|nullable|string|uuid',
         ] + $topicRules, [
             'images.max' => "You can add up to {$maxImages} photos.",
         ] + $topicMessages);
@@ -122,6 +129,31 @@ class PostController extends Controller
             return response()->json(['status' => false, 'message' => $topicIds], 422);
         }
 
+        if (! $request->filled('client_id')) {
+            return $this->createPost($request, $me, $files, $topicIds);
+        }
+
+        $key = "post-sent:{$me}:" . strtolower($request->input('client_id'));
+
+        try {
+            return Cache::lock("{$key}:lock", 90)->block(20, function () use ($request, $me, $files, $topicIds, $key) {
+                $saved = Post::where('user_id', $me)->find(Cache::get($key));
+
+                return $saved
+                    ? $this->created($saved, $me)
+                    : $this->createPost($request, $me, $files, $topicIds, $key);
+            });
+        } catch (LockTimeoutException) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Your post is still being saved. Please wait a moment.',
+            ], 429);
+        }
+    }
+
+    /** $sentKey: where to remember the new post, for when it's sent again. */
+    private function createPost(Request $request, int $me, array $files, array $topicIds, ?string $sentKey = null): JsonResponse
+    {
         $paths = [];
 
         try {
@@ -157,17 +189,26 @@ class PostController extends Controller
 
             $this->checkAchievements($me, ['posts_created', 'photos_posted', 'topics_used']);
 
-            return response()->json([
-                'status' => true,
-                'message' => 'Post created successfully',
-                'data'    => $this->fullPost($post, $me),
-            ], 201);
+            if ($sentKey) {
+                rescue(fn () => Cache::put($sentKey, $post->id, now()->addDay()));
+            }
+
+            return $this->created($post, $me);
         } catch (\Throwable $e) {
             // Don't leave orphaned files if the rows failed to save.
             $this->deleteFiles($paths);
 
             return $this->fail($request, 'POST_STORE', $e, [], 'Failed to create post');
         }
+    }
+
+    private function created(Post $post, int $me): JsonResponse
+    {
+        return response()->json([
+            'status'  => true,
+            'message' => 'Post created successfully',
+            'data'    => $this->fullPost($post, $me),
+        ], 201);
     }
 
     // ---------------- Update ----------------

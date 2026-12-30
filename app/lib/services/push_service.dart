@@ -88,18 +88,15 @@ class PushService {
         android: AndroidInitializationSettings(_icon),
       ),
       // Tapped a notification we showed while the app was open.
-      onDidReceiveNotificationResponse: (r) {
-        final data = r.payload == null
-            ? <String, dynamic>{}
-            : Map<String, dynamic>.from(jsonDecode(r.payload!));
-        _open(data);
-      },
+      onDidReceiveNotificationResponse: (r) => _open(_payload(r)),
     );
     await _local
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.createNotificationChannel(_channel);
+
+    await openedFromOwn();
 
     // Firebase rotated the token: send the new one (if push is on).
     _fm.onTokenRefresh.listen(_register);
@@ -142,6 +139,24 @@ class PushService {
       WidgetsBinding.instance.addPostFrameCallback((_) => _open(initial.data));
     }
   }
+
+  /// Tapped a notification we showed ourselves, but the app was closed since:
+  /// it starts the app and nobody else tells us which one it was.
+  @visibleForTesting
+  static Future<void> openedFromOwn() async {
+    try {
+      final launch = await _local.getNotificationAppLaunchDetails();
+      final response = launch?.notificationResponse;
+      if (launch?.didNotificationLaunchApp != true || response == null) return;
+      // Wait for the first screen to be on the navigator.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open(_payload(response)));
+    } catch (e) {
+      AppLogger.w('Launch notification not read: $e', _tag); // the rest goes on
+    }
+  }
+
+  static Map<String, dynamic> _payload(NotificationResponse r) =>
+      r.payload == null ? {} : Map<String, dynamic>.from(jsonDecode(r.payload!));
 
   static Future<void> _register(String token) async {
     _token = token;

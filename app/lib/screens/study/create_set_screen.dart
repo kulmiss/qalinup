@@ -627,6 +627,9 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
   }
 
+  /// The last save got no answer (slow internet): it may be on the server.
+  bool _maybeSaved = false;
+
   Future<void> _saveSet() async {
     if (_loadingCards) return;
     if (_uploading) {
@@ -685,7 +688,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               body,
               requireAuth: true,
             )
-          : await ApiService().post('study-sets', body, requireAuth: true);
+          : await _createSet(body);
 
       final saved = StudySet.fromJson(Map<String, dynamic>.from(res));
       AppLogger.i('Set ${saved.id} ${_isEdit ? "updated" : "created"}', _tag);
@@ -700,6 +703,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       Navigator.pop(context, saved); // go back with the saved set
     } on ApiException catch (e) {
+      _maybeSaved = e.statusCode == null;
       AppLogger.e('Save set failed: ${e.message}', tag: _tag);
       if (!mounted) return;
       Navigator.pop(context); // close loading
@@ -711,6 +715,19 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       Navigator.pop(context);
 
       AppToast.error(context, tr("Couldn't save the set"), description: AppErrors.friendly(e));
+    }
+  }
+
+  Future<dynamic> _createSet(Map<String, dynamic> body) async {
+    try {
+      return await ApiService().post('study-sets', body, requireAuth: true);
+    } on ApiException catch (e) {
+      // "You already have this set", after a save without an answer: that one
+      // did arrive, and this is it.
+      final data = e.body?['data'];
+      final id = data is Map ? data['existing_id'] : null;
+      if (!_maybeSaved || e.body?['duplicate'] != true || id == null) rethrow;
+      return ApiService().get('study-sets/$id', requireAuth: true, forceRefresh: true);
     }
   }
 
@@ -792,7 +809,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     _showWaiting();
 
     try {
-      await ApiService().delete('study-sets/$id', requireAuth: true);
+      await ApiService().deleteForGood('study-sets/$id');
       AppLogger.i('Set $id deleted', _tag);
       await _clearDraft();
       if (!mounted) return;

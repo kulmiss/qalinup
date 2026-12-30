@@ -314,6 +314,21 @@ class ApiService {
     }
   }
 
+  /// Deletes something for good. "Not found" is fine: an earlier try arrived
+  /// but its answer got lost, or it was deleted on another phone.
+  Future<void> deleteForGood(String endpoint) => orGone(delete(endpoint, requireAuth: true));
+
+  /// Waits for [request]; it's also done when the server says it's not there.
+  static Future<void> orGone(Future<dynamic> request) async {
+    try {
+      await request;
+    } on ApiException catch (e) {
+      // With a body: from our server, not a broken address on the way.
+      if (e.statusCode != 404 || e.body == null) rethrow;
+      AppLogger.i('Already gone', _tag);
+    }
+  }
+
   Future<dynamic> delete(
     String endpoint, {
     bool requireAuth = false,

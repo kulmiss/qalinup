@@ -14,6 +14,7 @@ import '../../models/post.dart';
 import '../../models/topic.dart';
 import '../../services/api_service.dart';
 import '../../services/config_service.dart';
+import '../../services/offline_queue.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
@@ -57,6 +58,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String get _draftKey =>
       _isEdit ? 'draft_post_${widget.post!.id}' : 'draft_new_post';
   Timer? _draftTimer;
+
+  /// The id this post was sent with, and what it looked like then. Sent again
+  /// unchanged (the answer got lost), it keeps its id, so the server knows it
+  /// already has it and doesn't make a second post.
+  String? _sentId;
+  String? _sentAs;
 
   /// True once posted or discarded: stop autosaving.
   bool _draftDone = false;
@@ -139,16 +146,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   /// The form as JSON, or null when nothing changed.
   String? _draftJson() {
     if (!_hasChanges) return null;
-    return jsonEncode({
-      'body': _textCtrl.text,
-      'visible_to': _visibility,
-      'topics': [
-        for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
-      ],
-      'keep_image_ids': [for (final i in _existing) i.id],
-      'new_images': [for (final f in _newImages) f.path],
-    });
+    return jsonEncode({..._formJson(), 'sent_id': ?_sentId, 'sent_as': ?_sentAs});
   }
+
+  Map<String, dynamic> _formJson() => {
+    'body': _textCtrl.text,
+    'visible_to': _visibility,
+    'topics': [
+      for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
+    ],
+    'keep_image_ids': [for (final i in _existing) i.id],
+    'new_images': [for (final f in _newImages) f.path],
+  };
 
   /// null clears the draft.
   Future<void> _writeDraft(String? json) async {
@@ -192,6 +201,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       ].take((_maxImages - kept.length).clamp(0, _maxImages)).toList();
 
       setState(() {
+        _sentId = d['sent_id'] as String?;
+        _sentAs = d['sent_as'] as String?;
         _textCtrl.text = '${d['body'] ?? ''}';
         _visibility = '${d['visible_to'] ?? _visibility}';
         _topics = [
@@ -317,6 +328,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _tag,
     );
 
+    final form = jsonEncode(_formJson());
+    if (_sentAs != form) {
+      _sentId = OfflineQueue.newId();
+      _sentAs = form;
+    }
+    _scheduleDraftSave(); // the draft remembers it too
+
     try {
       final res = await ApiService().postMultipart(
         _isEdit ? 'posts/${widget.post!.id}' : 'posts',
@@ -324,6 +342,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           // In edit mode always send body, so clearing the text works.
           if (_isEdit || text.isNotEmpty) 'body': text,
           'visible_to': _visibility,
+          if (!_isEdit) 'client_id': _sentId!,
           // Always sent, so removing every tag also works on edit.
           // Names, not ids: new topics are created by the server.
           'topics_sent': '1',

@@ -78,6 +78,10 @@ class _Pal {
   }
 }
 
+/// [item] back at its old place, also when the list was loaded again since.
+List<T> _putBack<T>(List<T> list, int index, T item, bool Function(T) same) =>
+    list.any(same) ? list : ([...list]..insert(index.clamp(0, list.length), item));
+
 /// "Today", "This week", "This month" or "Older" for a date.
 String _dateLabel(DateTime? date) {
   final d = date?.toLocal();
@@ -567,18 +571,18 @@ class _StudySetsTabState extends State<_StudySetsTab>
 
     // Optimistic: remove now, put it back if the server refuses.
     final index = _sets.indexWhere((s) => s.id == set.id);
-    setState(() => _sets = [..._sets]..removeAt(index));
+    setState(() => _sets = _sets.where((s) => s.id != set.id).toList());
     AppLogger.i('Deleting set ${set.id}', _tag);
 
     try {
-      await ApiService().delete('study-sets/${set.id}', requireAuth: true);
+      await ApiService().deleteForGood('study-sets/${set.id}');
       AppLogger.i('Set ${set.id} deleted', _tag);
       if (!mounted) return;
       AppToast.success(context, tr('Study set deleted'));
     } catch (e) {
       AppLogger.e('Delete set ${set.id} failed: $e', tag: _tag);
       if (!mounted) return;
-      setState(() => _sets = [..._sets]..insert(index, set));
+      setState(() => _sets = _putBack(_sets, index, set, (s) => s.id == set.id));
       AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
@@ -929,7 +933,7 @@ class _PostsTabState extends State<_PostsTab>
     // Show the new post straight away, no refetch needed.
     if (post != null && mounted) {
       AppLogger.i('Post ${post.id} created, added to top of list', _tag);
-      setState(() => _posts = [post, ..._posts]);
+      setState(() => _posts = [post, ..._posts.where((p) => p.id != post.id)]);
     } else {
       AppLogger.i('Post composer closed without posting', _tag);
     }
@@ -971,18 +975,18 @@ class _PostsTabState extends State<_PostsTab>
 
     // Optimistic: remove now, put it back if the server refuses.
     final index = _posts.indexWhere((p) => p.id == post.id);
-    setState(() => _posts = [..._posts]..removeAt(index));
+    setState(() => _posts = _posts.where((p) => p.id != post.id).toList());
     AppLogger.i('Deleting post ${post.id}', _tag);
 
     try {
-      await ApiService().delete('posts/${post.id}', requireAuth: true);
+      await ApiService().deleteForGood('posts/${post.id}');
       AppLogger.i('Post ${post.id} deleted', _tag);
       if (!mounted) return;
       AppToast.success(context, tr('Post deleted'));
     } catch (e) {
       AppLogger.e('Delete post ${post.id} failed: $e', tag: _tag);
       if (!mounted) return;
-      setState(() => _posts = [..._posts]..insert(index, post));
+      setState(() => _posts = _putBack(_posts, index, post, (p) => p.id == post.id));
       AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }

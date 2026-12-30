@@ -132,7 +132,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
     AppLogger.i('Deleting post ${post.id}', 'UserProfileScreen');
     try {
-      await ApiService().delete('posts/${post.id}', requireAuth: true);
+      await ApiService().deleteForGood('posts/${post.id}');
       if (!mounted) return;
       update(null);
       setState(() {

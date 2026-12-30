@@ -266,6 +266,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
   /// Reference of the payment in progress (shown in the WhatsApp message).
   String? _reference;
 
+  /// The try before this one. Its answer is not this one's answer.
+  String? _previous;
+
   /// Whether the paying dialog is on screen (so it's closed exactly once).
   bool _payDialogOpen = false;
 
@@ -296,6 +299,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (!mounted) return;
 
     setState(() => _busy = true);
+    _previous = _reference;
     _reference = null;
     _showPaying(plan, phone);
 
@@ -414,6 +418,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
     return _poll(reference, _maxWait);
   }
 
+  _PayOutcome _notStarted() => _PayOutcome.failed(
+    tr("We couldn't start the payment. Check your internet and try again."),
+  );
+
   /// Asks the server every 2 seconds until the payment is paid or failed,
   /// or [maxWait] runs out (then 'pending').
   Future<_PayOutcome> _poll(String reference, Duration maxWait) async {
@@ -436,6 +444,11 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
         // "latest" resolved to a real payment: follow that one from now on.
         final real = r['reference']?.toString() ?? '';
+        if (ref == 'latest' && real.isNotEmpty && real == _previous) {
+          // Still the last try: this one hasn't reached the server.
+          if (++misses >= 3) return _notStarted();
+          continue;
+        }
         if (real.isNotEmpty) {
           ref = real;
           _reference = real;
@@ -453,9 +466,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       } on ApiException catch (e) {
         // "latest" found nothing: the request never reached the server.
         if (e.statusCode == 404 && ref == 'latest' && ++misses >= 3) {
-          return _PayOutcome.failed(
-            tr("We couldn't start the payment. Check your internet and try again."),
-          );
+          return _notStarted();
         }
       } catch (_) {
         // A dropped check: just ask again.
