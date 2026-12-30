@@ -61,6 +61,16 @@ class StudyClassController extends Controller
             // Two taps at once: the second waits, then sees the right count.
             DB::table('users')->where('id', $user->id)->lockForUpdate()->first(['id']);
 
+            // Slow internet: the first try was saved, but its answer got lost
+            // and the teacher taps again. That's the same class.
+            $same = $user->ownedClasses()
+                ->where('name', $request->input('name'))
+                ->where('classes.created_at', '>=', now()->subMinutes(2))
+                ->first();
+            if ($same) {
+                return $same;
+            }
+
             return $user->ownedClasses()->count() >= self::MAX_OWNED
                 ? null
                 : StudyClass::create(['owner_id' => $user->id, 'name' => $request->input('name')]);

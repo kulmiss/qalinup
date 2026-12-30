@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../providers/user_provider.dart';
 import '../../services/ai_cards_service.dart';
 import '../../services/api_service.dart';
+import '../../services/offline_queue.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../Utils/app_theme.dart';
 
@@ -46,6 +47,9 @@ class _Suggestion {
 
 class _AiCardsScreenState extends State<AiCardsScreen> {
   static const _tag = 'AiCardsScreen';
+
+  /// This file's id for the server, the same for every try.
+  final _id = OfflineQueue.newId();
 
   bool _working = false;
   double _sent = 0;
@@ -87,6 +91,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
     try {
       final cards = await AiCardsService.makeCards(
         widget.file!,
+        id: _id,
         onProgress: (sent) {
           if (mounted) setState(() => _sent = sent);
         },

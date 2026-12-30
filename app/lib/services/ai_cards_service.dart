@@ -76,8 +76,11 @@ class AiCardsService {
 
   /// Sends [file] and returns the suggested cards.
   /// [onProgress]: how much of the file is uploaded, 0 to 1.
+  /// [id]: same file sent again (the answer got lost) = same id, so the
+  /// server gives the cards it made and doesn't count them twice.
   static Future<List<AiCard>> makeCards(
     File file, {
+    String? id,
     void Function(double sent)? onProgress,
   }) async {
     final isPdf = file.path.toLowerCase().endsWith('.pdf');
@@ -89,6 +92,7 @@ class AiCardsService {
     try {
       final data = await ApiService().postMultipart(
         'ai/cards',
+        fields: {'client_id': ?id},
         files: {'file': file},
         requireAuth: true,
         // Upload + the AI's reading time (the server stops after a minute).

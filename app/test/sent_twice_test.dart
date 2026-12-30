@@ -2,6 +2,7 @@
 // taps the button again: that must not make a second post, and a set must not
 // end in "You already have this set".
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/social/create_post_screen.dart';
+import 'package:ilays_flutter/screens/study/ai_cards_screen.dart';
 import 'package:ilays_flutter/screens/study/collection_screen.dart';
 import 'package:ilays_flutter/screens/study/create_set_screen.dart';
 
@@ -30,6 +32,9 @@ Widget _open(Widget screen) => ChangeNotifierProvider(
     ),
   ),
 );
+
+String? _clientId(http.Request req) =>
+    RegExp(r'name="client_id"\s+([0-9a-f-]{36})').firstMatch(req.body)?.group(1);
 
 Future<void> _wait(WidgetTester t) async {
   for (var i = 0; i < 15; i++) {
@@ -76,7 +81,7 @@ void main() {
       await t.pump(const Duration(seconds: 10)); // toasts
     }, () => MockClient((req) async {
       if (req.method != 'POST') return apiJson({'status': true, 'data': []});
-      ids.add(RegExp(r'name="client_id"\s+([0-9a-f-]{36})').firstMatch(req.body)?.group(1));
+      ids.add(_clientId(req));
       throw TimeoutException('slow');
     }));
 
@@ -84,6 +89,34 @@ void main() {
     expect(ids.first, isNotNull);
     expect(ids.take(3).toSet(), hasLength(1));
     expect(ids.last, isNot(ids.first));
+  });
+
+  testWidgets('cards from a photo or PDF: tried again with the same id', (t) async {
+    final dir = Directory.systemTemp.createTempSync('sent_twice');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final pdf = File('${dir.path}/notes.pdf')..writeAsStringSync('%PDF-1.4 test');
+    final ids = <String?>[];
+    Future<void> work() async {
+      for (var i = 0; i < 8; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await http.runWithClient(() async {
+      await t.pumpWidget(_open(AiCardsScreen(file: pdf)));
+      await t.tap(find.text('Open'));
+      await work();
+      await t.tap(find.text('Try again'));
+      await work();
+    }, () => MockClient((req) async {
+      ids.add(_clientId(req));
+      throw TimeoutException('slow');
+    }));
+
+    expect(ids, hasLength(2));
+    expect(ids.first, isNotNull);
+    expect(ids.last, ids.first);
   });
 
   Future<void> saveSet(WidgetTester t, {required int slowAnswers}) async {
