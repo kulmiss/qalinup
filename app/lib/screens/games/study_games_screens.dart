@@ -7,9 +7,11 @@ import '../../Utils/app_routes.dart';
 import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
+import '../../services/offline_queue.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/celebrate.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/keeps_round.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'test_options_screen.dart';
@@ -61,11 +63,15 @@ class TestScreen extends StatefulWidget {
   /// cardId -> answered right. Sent when you leave.
   final void Function(Map<int, bool> results, bool finished)? onResults;
 
+  /// What [onResults] would save, for a test that is still open.
+  final List<StudyItem> Function(Map<int, bool> results, bool finished)? roundItems;
+
   const TestScreen({
     super.key,
     required this.title,
     required this.cards,
     this.onResults,
+    this.roundItems,
   });
 
   @override
@@ -92,7 +98,12 @@ class _Question {
   });
 }
 
-class _TestScreenState extends State<TestScreen> {
+class _TestScreenState extends State<TestScreen> with KeepsRound {
+  @override
+  List<StudyItem> get openRound => _results.isEmpty
+      ? const []
+      : widget.roundItems?.call(_results, _completedOnce) ?? const [];
+
   TestSettings _settings = TestSettings.last;
   List<_Question> _qs = [];
   int _i = 0;

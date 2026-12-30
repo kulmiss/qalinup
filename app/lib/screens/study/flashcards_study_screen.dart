@@ -3,10 +3,13 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
+import '../../services/card_progress_service.dart';
+import '../../services/offline_queue.dart';
 import '../../services/study_log_service.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/flip_card.dart';
+import '../../widgets/keeps_round.dart';
 import '../../Utils/app_theme.dart';
 import '../../l10n/counts.dart';
 
@@ -33,6 +36,9 @@ class FlashcardsStudyScreen extends StatefulWidget {
   /// mixes cards from several sets).
   final bool logSession;
 
+  /// With [logSession] false: what the caller would save for these answers.
+  final List<StudyItem> Function(Map<int, bool> results)? roundItems;
+
   /// Text of the button that closes the summary. Null = "Back to set".
   final String? closeLabel;
 
@@ -43,6 +49,7 @@ class FlashcardsStudyScreen extends StatefulWidget {
     required this.cards,
     required this.onResults,
     this.logSession = true,
+    this.roundItems,
     this.closeLabel,
   });
 
@@ -50,7 +57,8 @@ class FlashcardsStudyScreen extends StatefulWidget {
   State<FlashcardsStudyScreen> createState() => _FlashcardsStudyScreenState();
 }
 
-class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
+class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
+    with KeepsRound {
   final _started = DateTime.now();
 
   late List<Flashcard> _deck = widget.cards;
@@ -70,13 +78,30 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen> {
   /// mode as played; leaving early doesn't).
   bool _completedOnce = false;
 
+  /// Counts once a few cards were answered (or all of a small set).
+  bool get _countsAsSession =>
+      widget.logSession && _answered >= (widget.cards.length < 3 ? widget.cards.length : 3);
+
+  @override
+  List<StudyItem> get openRound {
+    if (_results.isEmpty) return const [];
+    return widget.roundItems?.call(_results) ?? [
+      CardProgressService.item(_results),
+      if (_countsAsSession)
+        StudyLogService.item(
+          setId: widget.setId,
+          cardsStudied: _answered,
+          duration: DateTime.now().difference(_started),
+          mode: _completedOnce ? 'flashcards' : null,
+        ),
+    ];
+  }
+
   @override
   void dispose() {
     widget.onResults(Map.of(_results), _completedOnce);
 
-    // Counts once a few cards were answered (or all of a small set).
-    final minCards = widget.cards.length < 3 ? widget.cards.length : 3;
-    if (widget.logSession && _answered >= minCards) {
+    if (_countsAsSession) {
       StudyLogService.log(
         setId: widget.setId,
         cardsStudied: _answered,

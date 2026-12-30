@@ -60,6 +60,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
         cards: [for (final c in data.cards) c.card],
         logSession: false,
         closeLabel: tr('Done'),
+        roundItems: (results) => ReviewService.roundItems(
+          results,
+          data.cards,
+          DateTime.now().difference(_started),
+        ),
         onResults: (results, _) => ReviewService.saveRound(
           results,
           data.cards,

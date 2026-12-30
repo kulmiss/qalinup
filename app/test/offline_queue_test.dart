@@ -11,11 +11,15 @@ import 'package:http/http.dart' as http;
 
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
+import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
+import 'package:ilays_flutter/screens/study/flashcards_study_screen.dart';
 import 'package:ilays_flutter/services/api_service.dart';
 import 'package:ilays_flutter/services/card_progress_service.dart';
 import 'package:ilays_flutter/services/offline_queue.dart';
+import 'package:ilays_flutter/services/review_service.dart';
 import 'package:ilays_flutter/services/study_log_service.dart';
+import 'package:ilays_flutter/widgets/flip_card.dart';
 import 'package:ilays_flutter/widgets/today_card.dart';
 
 import 'helpers/fake_api.dart';
@@ -42,6 +46,7 @@ void main() {
     await setUpFakeApp();
     await SharedPrefsManager.saveString(SharedPrefsKeys.userId, '7');
     await SharedPrefsManager.remove(SharedPrefsKeys.offlineQueue);
+    await SharedPrefsManager.remove(SharedPrefsKeys.openRound);
     OfflineQueue.restartForTest();
     ApiService.clockSkew = null;
   });
@@ -293,5 +298,86 @@ void main() {
     OfflineQueue.pending.value = 3;
     await tester.pump();
     expect(find.text("3 study results will be saved when you're online"), findsOneWidget);
+  });
+
+  group('the phone closes the app in the middle of a round', () {
+    final cards = [
+      Flashcard(id: 1, position: 0, term: 'a', definition: 'b'),
+      Flashcard(id: 2, position: 1, term: 'c', definition: 'd'),
+      Flashcard(id: 3, position: 2, term: 'e', definition: 'f'),
+      Flashcard(id: 4, position: 3, term: 'g', definition: 'h'),
+    ];
+
+    Future<void> study(WidgetTester tester, FakeApi api, Future<void> Function() then) =>
+        api.run(() async {
+          await tester.pumpWidget(MaterialApp(
+            home: FlashcardsStudyScreen(
+              setId: 3,
+              title: 'Set',
+              cards: cards,
+              onResults: (r, _) => CardProgressService.save(r),
+            ),
+          ));
+          for (var i = 0; i < 3; i++) {
+            await tester.fling(find.byType(FlipCard).last, const Offset(400, 0), 2000);
+            for (var t = 0; t < 10; t++) {
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+          }
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+          await tester.pump();
+          await then();
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 30));
+        });
+
+    void comeBack() => [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]
+        .forEach(TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged);
+
+    test('a review round: the same as closing the screen sends', () async {
+      final review = [
+        for (final (i, c) in cards.indexed) ReviewCard(card: c, setId: i < 3 ? 5 : 6),
+      ];
+      const answers = {1: true, 2: false, 4: true};
+      const time = Duration(seconds: 90);
+      final api = FakeApi((_) => null);
+      await api.run(() => ReviewService.saveRound(answers, review, time));
+      expect(
+        [for (final (_, body) in ReviewService.roundItems(answers, review, time)) body],
+        [for (final c in api.calls) {...c.body}..remove('client_id')],
+      );
+    });
+
+    testWidgets('its answers are sent at the next start', (tester) async {
+      final api = FakeApi((_) => null);
+      await study(tester, api, () async {
+        expect(api.calls, isEmpty, reason: 'the round is still open');
+        OfflineQueue.restartForTest(); // closed and opened again
+        await OfflineQueue.flush();
+        await tester.pump();
+        comeBack();
+        expect(api.to('flashcards/progress').single.body['results'], hasLength(3));
+        final session = api.to('study-sessions').single.body;
+        expect(session['study_set_id'], 3);
+        expect(session['cards_count'], 3);
+        expect(_onPhone(), isEmpty);
+      });
+    });
+
+    testWidgets('coming back and closing it normally saves it once', (tester) async {
+      final api = FakeApi((_) => null);
+      await study(tester, api, () async {
+        comeBack();
+      });
+      expect(api.to('flashcards/progress'), hasLength(1));
+      expect(api.to('study-sessions'), hasLength(1));
+      await api.run(() async {
+        OfflineQueue.restartForTest();
+        await OfflineQueue.flush();
+      });
+      expect(api.to('study-sessions'), hasLength(1));
+    });
   });
 }

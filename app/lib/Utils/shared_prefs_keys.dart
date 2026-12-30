@@ -22,6 +22,9 @@ class SharedPrefsKeys {
   // ===================================================================
   static const String authToken = 'auth_token';
 
+  /// A study round that is still open (see OfflineQueue.keepRound).
+  static const String openRound = 'open_study_round';
+
   // ===================================================================
   // Premium & purchases
   // ===================================================================
