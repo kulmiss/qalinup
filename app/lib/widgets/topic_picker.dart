@@ -86,7 +86,7 @@ class _TopicPickerState extends State<_TopicPicker> {
   String? _validNewName(String q) {
     final clean = q.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (clean.length < 2 || clean.length > TopicService.maxLength) return null;
-    if (!RegExp(r'^[\p{L}\p{N} ]+$', unicode: true).hasMatch(clean)) {
+    if (!RegExp(r'^(?:[\p{L}\p{N} ]\p{M}{0,3})+$', unicode: true).hasMatch(clean)) {
       return null;
     }
     return clean;

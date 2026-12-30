@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Topic;
-use Illuminate\Support\Str;
 
 /**
  * Topic rules shared by posts and study sets.
@@ -18,7 +17,7 @@ trait ResolvesTopics
 
     protected function topicLength(): int
     {
-        return max(2, $this->configInt('topic_max_length', 30));
+        return min(Topic::NAME_MAX, max(2, $this->configInt('topic_max_length', 30)));
     }
 
     /** [rules, messages] for a `topics[]` array of names. */
@@ -30,7 +29,7 @@ trait ResolvesTopics
         return [
             [
                 'topics'   => "nullable|array|max:{$max}",
-                'topics.*' => ['string', 'min:2', "max:{$len}", 'regex:/^[\pL\pN ]+$/u'],
+                'topics.*' => ['string', 'min:2', "max:{$len}", 'regex:/^(?:[\pL\pN ]\pM{0,3})+$/u'],
             ],
             [
                 'topics.max'     => __('You can add up to :count topics.', ['count' => $max]),
@@ -52,7 +51,7 @@ trait ResolvesTopics
         foreach ($names ?? [] as $raw) {
             $name = preg_replace('/\s+/u', ' ', trim((string) $raw));
             // A Somali starter name ("Bayoloji") joins the English topic.
-            $slug = Topic::slugForTranslatedName($name) ?? Str::slug($name);
+            $slug = Topic::slugForTranslatedName($name) ?? Topic::slugOf($name);
             if ($slug === '') {
                 continue;
             }

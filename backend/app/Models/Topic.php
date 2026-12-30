@@ -8,6 +8,10 @@ use Illuminate\Support\Str;
 
 class Topic extends Model
 {
+    /** Sizes of the columns. */
+    public const NAME_MAX = 40;
+    private const SLUG_MAX = 50;
+
     protected $fillable = ['name', 'slug', 'is_featured', 'is_active', 'created_by'];
 
     protected $casts = [
@@ -45,16 +49,33 @@ class Topic extends Model
     }
 
     /**
+     * "Exam tips" → "exam-tips". Alphabets that can't be written in our
+     * letters (Amharic, Chinese) keep their own: without it the topic would
+     * be lost, or "Grade 9 ታሪክ" would join "Grade 9". Never longer than the
+     * column.
+     */
+    public static function slugOf(string $name): string
+    {
+        $words = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $ours  = collect($words)->every(fn ($word) => Str::slug($word) !== '');
+        $slug  = Str::slug($name, '-', $ours ? 'en' : null);
+
+        return mb_strlen($slug) <= self::SLUG_MAX
+            ? $slug
+            : rtrim(mb_substr($slug, 0, self::SLUG_MAX - 9), '-').'-'.substr(md5($slug), 0, 8);
+    }
+
+    /**
      * Slug of the English topic for a translated name ("Bayoloji" → "biology"),
      * so a picked Somali chip joins the same topic. Null if it's not one.
      */
     public static function slugForTranslatedName(string $name): ?string
     {
-        $slug = Str::slug($name);
+        $slug = self::slugOf($name);
 
         foreach (['so'] as $locale) {
             foreach (self::translations($locale) as $original => $translated) {
-                if (Str::slug($translated) === $slug) {
+                if (self::slugOf($translated) === $slug) {
                     return $original;
                 }
             }

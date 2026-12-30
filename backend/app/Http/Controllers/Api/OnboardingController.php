@@ -36,8 +36,8 @@ class OnboardingController extends Controller
         $rows = rescue(fn () => Config::getJson('countries'), [], false);
 
         $list = collect($rows)
-            ->filter(fn ($row) => is_array($row) && ! empty($row['code']))
-            ->mapWithKeys(fn ($row) => [(string) $row['code'] => (string) ($row['name'] ?? $row['code'])])
+            ->filter(fn ($row) => is_array($row) && is_scalar($row['code'] ?? null) && $row['code'])
+            ->mapWithKeys(fn ($row) => [(string) $row['code'] => (string) (is_scalar($row['name'] ?? null) ? $row['name'] : $row['code'])])
             ->all();
 
         return $list ?: self::DEFAULT_COUNTRIES;
