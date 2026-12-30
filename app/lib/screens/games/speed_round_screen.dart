@@ -94,6 +94,9 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   static const _durations = [30, 60, 90, 120];
   static const _penaltySeconds = 2;
 
+  /// The question and its 4 answers need this much room.
+  static const _minPlayHeight = 460.0;
+
   /// Best score per set and round length ("12-60"), for this app session.
   static final Map<String, int> _best = {};
 
@@ -428,7 +431,16 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             padding: const EdgeInsets.all(20),
             child: switch (_phase) {
               _Phase.ready => _options(context),
-              _Phase.playing => _playing(context),
+              // A low window (two apps on one screen): it scrolls.
+              _Phase.playing => LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  physics: box.maxHeight < _minPlayHeight ? null : const NeverScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: max(box.maxHeight, _minPlayHeight),
+                    child: _playing(context),
+                  ),
+                ),
+              ),
               _Phase.done => CelebrateOnShow(
                 enabled: _score > 0,
                 child: _summary(context),

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilays_flutter/screens/social/create_post_screen.dart';
 import 'package:ilays_flutter/screens/study/create_set_screen.dart';
 
+import 'package:ilays_flutter/models/study_set.dart';
+import 'package:ilays_flutter/widgets/study_set_widgets.dart';
 import 'package:ilays_flutter/widgets/topic_picker.dart';
 
 import 'helpers/demo_screens.dart';
@@ -172,6 +174,56 @@ void main() {
         await tester.tapAt(at);
         await waitForDemo(tester, 500);
         expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  testWidgets('a card with a picture, seen big', (tester) async {
+    await FakeApi((_) => null).run(() async {
+      tester.view
+        ..physicalSize = const Size(360, 600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showCardPreview(
+              c,
+              Flashcard.fromJson(const {
+                'id': 1,
+                'term': 'Cell',
+                'definition': 'The smallest part of life',
+                'image_path': 'flashcards/1/a.jpg',
+              }),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Open'));
+      await waitForDemo(tester, 500);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Close'));
+      await waitForDemo(tester, 500);
+      expect(find.byType(Dialog), findsNothing);
+    });
+  });
+
+  // Two apps on one screen: the window is only half as high.
+  testWidgets('Speed Round in a low window', (tester) async {
+    await openDemo(
+      tester,
+      demoScreens['speed']!,
+      size: const Size(360, 380),
+      textScale: 1,
+      answer: demoAnswer,
+      then: () async {
+        await tap(tester, find.textContaining('Start'));
+        final options = find.byWidgetPredicate((w) => '${w.runtimeType}' == '_OptionButton');
+        expect(options, findsNWidgets(4));
+        await tester.ensureVisible(options.last);
+        await tester.pump();
+        expect(options.last.hitTestable(), findsOneWidget);
       },
     );
   });
