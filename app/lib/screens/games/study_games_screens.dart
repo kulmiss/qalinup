@@ -782,7 +782,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
           ),
         ),
         _BottomButtons(
-          mainLabel: 'New test',
+          mainLabel: tr('New test'),
           onMain: _start,
           onDone: () => Navigator.pop(context),
         ),

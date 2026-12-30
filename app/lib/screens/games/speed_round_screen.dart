@@ -962,7 +962,7 @@ class _DurationChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        height: 64,
+        height: 44 + MediaQuery.textScalerOf(context).scale(20),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? null : card,

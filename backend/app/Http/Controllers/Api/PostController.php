@@ -11,6 +11,7 @@ use App\Services\AchievementService;
 use App\Services\PushService;
 use App\Support\UserLocale;
 use App\Support\ApiLogging;
+use App\Support\MaxLetters;
 use App\Support\PhotoPrivacy;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
@@ -97,7 +98,7 @@ class PostController extends Controller
         [$topicRules, $topicMessages] = $this->topicRules();
 
         $validator = Validator::make($request->all(), [
-            'body'       => 'nullable|string|max:1000',
+            'body'       => ['nullable', 'string', new MaxLetters(1000)],
             'images'     => "nullable|array|max:{$maxImages}",
             'images.*'   => self::IMAGE_RULE,
             'visible_to' => 'nullable|in:' . self::VISIBILITY,
@@ -227,7 +228,7 @@ class PostController extends Controller
         [$topicRules, $topicMessages] = $this->topicRules();
 
         $validator = Validator::make($request->all(), [
-            'body'             => 'nullable|string|max:1000',
+            'body'             => ['nullable', 'string', new MaxLetters(1000)],
             'images'           => "nullable|array|max:{$maxImages}",
             'images.*'         => self::IMAGE_RULE,
             'keep_image_ids'   => 'nullable|array',

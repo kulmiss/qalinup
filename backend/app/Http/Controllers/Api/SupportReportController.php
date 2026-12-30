@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SupportReport;
+use App\Support\MaxLetters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -19,7 +20,7 @@ class SupportReportController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'note'   => ['required', 'string', 'min:5', 'max:1000'],
+            'note'   => ['required', 'string', 'min:5', new MaxLetters(1000)],
             'report' => ['nullable', 'array'],
             // Read below as text: anything else is refused, not crashed on.
             'report.logs'                => ['nullable', 'string'],
