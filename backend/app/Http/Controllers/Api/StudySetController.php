@@ -252,7 +252,7 @@ class StudySetController extends Controller
             // Private sets are invisible to anyone but the owner; link-only
             // sets need the link (or to have been opened with it before).
             $set = $byLink
-                ? $query->sharedByKey((string) $id)->notBlockedFor($me)->first()
+                ? $query->openableByCode((string) $id, $me)->first()
                 : $query->openableBy($me)->find($id);
 
             if ($set && $byLink) {

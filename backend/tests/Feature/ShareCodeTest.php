@@ -71,6 +71,19 @@ class ShareCodeTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_your_own_link_still_opens_for_you_after_you_made_it_private(): void
+    {
+        $me = User::factory()->create();
+        $set = $this->set($me, 'just_me');
+        $post = Post::create(['user_id' => $me->id, 'body' => 'Mine', 'visible_to' => 'just_me']);
+
+        foreach (["study-sets/{$set->share_code}", "posts/{$post->share_code}"] as $link) {
+            $this->asAppUser($me)->getJson("/api/v1/{$link}")->assertOk();
+            $this->asAppUser(User::factory()->create())->getJson("/api/v1/{$link}")->assertNotFound();
+        }
+        $this->assertDatabaseCount('link_accesses', 0);
+    }
+
     public function test_link_only_post_needs_its_code(): void
     {
         $post = Post::create(['user_id' => User::factory()->create()->id, 'body' => 'Secret', 'visible_to' => 'people_with_link']);
