@@ -43,6 +43,7 @@ import '../screens/classes/class_add_sets_screen.dart';
 import '../screens/classes/class_screen.dart';
 import '../screens/classes/classes_screen.dart';
 import '../services/class_service.dart';
+import '../services/offline_queue.dart';
 import '../screens/study/set_cards_screen.dart';
 import '../screens/study/study_set_detail_screen.dart';
 import '../widgets/achievements_section.dart';
@@ -56,6 +57,10 @@ import 'nav.dart';
 /// [finished]: the game was played to the end (not left early).
 typedef CardResults =
     void Function(Map<int, bool> results, bool finished);
+
+/// What these answers would save, for a round that is still open.
+typedef RoundItems =
+    List<StudyItem> Function(Map<int, bool> results, bool finished);
 
 /// All navigation in the app goes through here: route names, the
 /// route table, typed `open…` helpers and the `go…` helpers that
@@ -279,10 +284,16 @@ class AppRoutes {
                   String title,
                   List<Flashcard> cards,
                   CardResults? onResults,
+                  RoundItems? roundItems,
                 });
         return _page(
           settings,
-          TestScreen(title: a.title, cards: a.cards, onResults: a.onResults),
+          TestScreen(
+            title: a.title,
+            cards: a.cards,
+            onResults: a.onResults,
+            roundItems: a.roundItems,
+          ),
           fullscreen: true,
         );
 
@@ -640,10 +651,11 @@ class AppRoutes {
     required String title,
     required List<Flashcard> cards,
     CardResults? onResults,
+    RoundItems? roundItems,
   }) => _push<T>(
     context,
     test,
-    arguments: (title: title, cards: cards, onResults: onResults),
+    arguments: (title: title, cards: cards, onResults: onResults, roundItems: roundItems),
   );
 
   /// Test options; returns the new settings, or null if closed.

@@ -109,12 +109,7 @@ class ReviewService {
     Duration duration,
   ) async {
     if (results.isEmpty) return;
-    final perSet = <int, int>{};
-    for (final c in cards) {
-      if (results.containsKey(c.card.id)) {
-        perSet[c.setId] = (perSet[c.setId] ?? 0) + 1;
-      }
-    }
+    final perSet = _perSet(results, cards);
     final total = perSet.values.fold(0, (a, b) => a + b);
     // All at once: everything is on the phone before anything is sent.
     final saves = [CardProgressService.save(results)];
@@ -130,5 +125,31 @@ class ReviewService {
       first = false;
     }
     await Future.wait(saves);
+  }
+
+  /// The same as [saveRound] sends, for a round that is still open.
+  static List<StudyItem> roundItems(
+    Map<int, bool> results,
+    List<ReviewCard> cards,
+    Duration duration,
+  ) => [
+    if (results.isNotEmpty) CardProgressService.item(results),
+    for (final e in _perSet(results, cards).entries)
+      StudyLogService.item(
+        setId: e.key,
+        cardsStudied: e.value,
+        duration: duration * (e.value / results.length),
+      ),
+  ];
+
+  /// How many cards of each set were answered.
+  static Map<int, int> _perSet(Map<int, bool> results, List<ReviewCard> cards) {
+    final perSet = <int, int>{};
+    for (final c in cards) {
+      if (results.containsKey(c.card.id)) {
+        perSet[c.setId] = (perSet[c.setId] ?? 0) + 1;
+      }
+    }
+    return perSet;
   }
 }

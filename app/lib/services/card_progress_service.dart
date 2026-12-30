@@ -10,16 +10,19 @@ class CardProgressService {
   static const mastered = 'mastered';
   static const learning = 'learning';
 
+  static StudyItem item(Map<int, bool> results) => (OfflineQueue.progress, {
+    'results': [
+      for (final e in results.entries) {'id': e.key, 'known': e.value},
+    ],
+  });
+
   /// Save the answers of a flashcards round: {cardId: knewIt}.
   /// Without internet they are kept and sent later (see [OfflineQueue]).
   static Future<void> save(Map<int, bool> results) async {
     if (results.isEmpty) return;
     try {
-      final sent = await OfflineQueue.add(OfflineQueue.progress, {
-        'results': [
-          for (final e in results.entries) {'id': e.key, 'known': e.value},
-        ],
-      });
+      final (type, body) = item(results);
+      final sent = await OfflineQueue.add(type, body);
       AppLogger.i(
         'Progress for ${results.length} cards: ${sent ? 'saved' : 'not sent yet'}',
         _tag,

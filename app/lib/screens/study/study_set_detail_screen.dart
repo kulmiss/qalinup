@@ -326,6 +326,15 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
       title: _set.title,
       cards: _cards,
       onResults: (r, finished) => _gameResults(r, 'test', finished),
+      roundItems: (r, finished) => [
+        CardProgressService.item(r),
+        StudyLogService.item(
+          setId: _set.id,
+          cardsStudied: r.length,
+          duration: DateTime.now().difference(_gameStarted),
+          mode: finished ? 'test' : null,
+        ),
+      ],
     );
   }
 
