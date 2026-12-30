@@ -381,6 +381,28 @@ class AiCardsTest extends TestCase
         $this->send($user, $this->photo())->assertOk(); // released after each one
     }
 
+    /** The answer got lost on slow internet, and the app sends the file again. */
+    public function test_the_same_file_sent_again_gives_the_same_cards_and_counts_once(): void
+    {
+        $this->aiSays();
+        $user = User::factory()->create();
+        $this->used($user, 2); // this is the last one of the month
+        $id = ['client_id' => '0b8f3c1e-5a57-4c55-9a39-2f6d1f0c7e11'];
+
+        $first = $this->send($user, $this->photo(), $id)->assertOk();
+        $again = $this->send($user, $this->photo(), $id)->assertOk();
+
+        $this->assertSame($first->json('data'), $again->json('data'));
+        $this->assertSame(0, $again->json('data.remaining_this_month'));
+        Http::assertSentCount(1);
+
+        // Another file, or somebody else with the same id, is a new one.
+        $this->send($user, $this->photo())->assertStatus(429);
+        $this->send(User::factory()->create(), $this->photo(), $id)->assertOk();
+        Http::assertSentCount(2);
+        $this->send($user, $this->photo(), ['client_id' => ['x']])->assertStatus(422);
+    }
+
     public function test_ten_tries_a_minute(): void
     {
         $user = User::factory()->create();

@@ -87,4 +87,21 @@ class SentTwiceTest extends TestCase
         $send('Other Name')->assertJsonPath('status', false);
         $this->assertSame('New Name', $me->fresh()->name);
     }
+
+    public function test_a_class_made_twice_in_a_row_is_one_class(): void
+    {
+        $this->asAppUser($me = User::factory()->create());
+        $make = fn (string $name) => $this->postJson('/api/v1/classes', ['name' => $name])->assertCreated()->json('data.id');
+
+        $first = $make('Biology');
+        $this->assertSame($first, $make('Biology'));
+        $this->assertNotSame($first, $make('Chemistry'));
+        $this->assertSame(2, $me->ownedClasses()->count());
+
+        // Deleted, or made much later: a new one.
+        $this->deleteJson("/api/v1/classes/{$first}")->assertOk();
+        $this->assertNotSame($first, $second = $make('Biology'));
+        $this->travel(5)->minutes();
+        $this->assertNotSame($second, $make('Biology'));
+    }
 }
