@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/study/create_set_screen.dart';
 
@@ -42,6 +43,72 @@ void main() {
 
     expect(find.text('Please enter a title'), findsOneWidget);
     expect(find.text('Required'), findsWidgets);
+  });
+
+  // Only the cards near the screen exist in the list. An empty one further
+  // away went to the server, which said "flashcards.11.term is required".
+  for (final (name, blank) in [('at the end', 11), ('in the middle', 5), ('at the start', 0)]) {
+    testWidgets('an empty card $name is shown when you save', (tester) async {
+      await setUpFakeApp();
+      final set = {
+        'id': 5,
+        'user_id': 1,
+        'title': 'Cells',
+        'visible_to': 'everyone',
+        'editable_by': 'just_me',
+        'is_mine': true,
+        'can_edit': true,
+        'flashcards': [
+          for (var i = 0; i < 12; i++)
+            {'id': i + 1, 'term': i == blank ? '' : 'term $i', 'definition': 'definition $i', 'position': i},
+        ],
+      };
+      final api = FakeApi((c) => c.path == 'study-sets/5' ? set : null);
+      await api.run(() async {
+        await tester.pumpWidget(
+          ChangeNotifierProvider(
+            create: (_) => UserProvider(),
+            child: MaterialApp(
+              home: CreateSetScreen(
+                set: StudySet.fromJson(set),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        // From the other end of the list.
+        await tester.drag(find.byType(CustomScrollView), Offset(0, blank < 6 ? -9000 : 9000));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Save Set'));
+        await tester.pumpAndSettle();
+        // The server would refuse it.
+        expect(api.calls.where((c) => c.method == 'PUT'), isEmpty);
+        expect(find.text('Required').hitTestable(), findsOneWidget);
+        expect(find.text('Card ${blank + 1}').hitTestable(), findsOneWidget);
+      });
+    });
+  }
+
+  testWidgets('a missing title is shown when you save further down', (tester) async {
+    await setUpFakeApp();
+    final api = FakeApi((_) => null);
+    await api.run(() async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => UserProvider(),
+          child: const MaterialApp(home: CreateSetScreen()),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(find.byTooltip('Add Card'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byTooltip('Save Set'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter a title').hitTestable(), findsOneWidget);
+    });
   });
 
   testWidgets('the back button while it saves does not close the screens behind it', (tester) async {
