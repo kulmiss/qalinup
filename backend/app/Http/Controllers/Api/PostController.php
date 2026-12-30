@@ -103,7 +103,7 @@ class PostController extends Controller
             'visible_to' => 'nullable|in:' . self::VISIBILITY,
             'client_id'  => 'bail|nullable|string|uuid',
         ] + $topicRules, [
-            'images.max' => "You can add up to {$maxImages} photos.",
+            'images.max' => __('You can add up to :count photos.', ['count' => $maxImages]),
         ] + $topicMessages);
 
         if ($validator->fails()) {
