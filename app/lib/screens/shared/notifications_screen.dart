@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_notification.dart';
 import '../../services/block_service.dart';
@@ -14,6 +15,7 @@ import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/load_more_failed.dart';
 import '../../widgets/scroll_when_small.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -32,6 +34,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _more = false;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _moreFailed = false; // waits for a tap on "retry"
   String? _error;
 
   // Sort / filter (top-right button).
@@ -85,8 +88,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   /// Clears every unread dot here and the badge on the bell.
-  void _markAllRead() {
+  Future<void> _markAllRead() async {
     AppLogger.i('Mark all as read tapped', _tag);
+    final before = _items, more = _more, id = _requestId;
     setState(() {
       // "Unread only": everything just became read, so the list empties.
       _items = _unreadOnly
@@ -94,14 +98,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           : [for (final n in _items) n.read ? n : n.copyWith(read: true)];
       _more = _unreadOnly ? false : _more;
     });
-    NotificationService.markAllRead();
+    if (await NotificationService.markAllRead() || !mounted) return;
+
+    // Not saved: the dots come back, unless the list was loaded again.
+    if (id == _requestId) {
+      setState(() {
+        _items = before;
+        _more = more;
+      });
+    }
+    AppToast.error(context, tr("Couldn't save. Try again."));
   }
 
   Future<void> _load() async {
     final id = ++_requestId;
     setState(() {
       _loading = true;
-      _loadingMore = false;
+      _loadingMore = _moreFailed = false;
       _error = null;
     });
     try {
@@ -127,8 +140,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  void _retryMore() {
+    setState(() => _moreFailed = false);
+    _loadMore();
+  }
+
   Future<void> _loadMore() async {
-    if (_loadingMore || _loading || !_more) return;
+    if (_loadingMore || _loading || _moreFailed || !_more) return;
     final id = _requestId;
     setState(() => _loadingMore = true);
     try {
@@ -150,6 +168,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
     } catch (e) {
       AppLogger.w('Notifications load-more failed: $e', _tag);
+      if (mounted && id == _requestId) setState(() => _moreFailed = true);
     } finally {
       if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
@@ -347,9 +366,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: ListView.builder(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: _items.length + (_loadingMore ? 1 : 0),
+          itemCount: _items.length + (_loadingMore || _moreFailed ? 1 : 0),
           itemBuilder: (_, i) {
             if (i == _items.length) {
+              if (_moreFailed) return LoadMoreFailed(onRetry: _retryMore);
               return const Padding(
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),

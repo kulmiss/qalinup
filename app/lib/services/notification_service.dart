@@ -52,13 +52,16 @@ class NotificationService {
     return (items: items, more: data['has_more'] == true);
   }
 
-  static Future<void> markAllRead() async {
+  /// False when it couldn't be saved.
+  static Future<bool> markAllRead() async {
     try {
       await ApiService().post('notifications/read', {}, requireAuth: true);
       unread.value = 0;
       AppLogger.i('All notifications marked read', _tag);
+      return true;
     } catch (e) {
       AppLogger.w('Mark read failed: $e', _tag);
+      return false;
     }
   }
 }

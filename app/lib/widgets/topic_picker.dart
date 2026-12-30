@@ -345,12 +345,16 @@ class TopicChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  t == null ? tr('All') : '${t.hashtag}$count',
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w700,
-                    fontSize: compact ? 12.5 : 14,
+                Flexible(
+                  child: Text(
+                    t == null ? tr('All') : '${t.hashtag}$count',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: compact ? 12.5 : 14,
+                    ),
                   ),
                 ),
                 if (removable) ...[

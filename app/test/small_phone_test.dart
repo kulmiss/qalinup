@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ilays_flutter/screens/social/create_post_screen.dart';
 import 'package:ilays_flutter/screens/study/create_set_screen.dart';
 
+import 'package:ilays_flutter/widgets/topic_picker.dart';
+
 import 'helpers/demo_screens.dart';
 import 'helpers/fake_api.dart';
 
@@ -110,6 +112,16 @@ void main() {
       await tap(tester, find.text('Done').last);
       expect(find.text('Done'), findsNothing);
     });
+  });
+
+  testWidgets('a very long topic', (tester) async {
+    await small(tester, 'create_post', () async {
+      await tap(tester, find.text('Add topics'));
+      await tester.enterText(find.byType(TextField).last, 'm' * 30);
+      await waitForDemo(tester, 700);
+      await tap(tester, find.textContaining('Create #'));
+      expect(find.byType(TopicChip), findsWidgets);
+    }, text: 1.6);
   });
 
   // Every screen with very big letters: with an answer, with a failing

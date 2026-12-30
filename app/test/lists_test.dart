@@ -2,6 +2,7 @@
 // and likes when a search shows other posts. Plus names and post texts that
 // start or end with an emoji.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
 
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/models/post.dart';
@@ -105,6 +107,49 @@ void main() {
         await t.drag(find.byType(ListView).first, const Offset(0, -3000));
         await _settle(t);
         expect(_rows(t), 25);
+      });
+    });
+
+    testWidgets('no internet at the end of the list: asked once, then a retry button', (t) async {
+      var asked = 0;
+      var online = false;
+      await _slowApi((path) async {
+        if (path.contains('page=2')) {
+          asked++;
+          if (!online) throw const SocketException('offline');
+          return {'items': [_note(5)], 'has_more': false};
+        }
+        return {'items': [for (var id = 25; id > 5; id--) _note(id)], 'has_more': true};
+      }, () async {
+        await t.pumpWidget(_app(const NotificationsScreen()));
+        await _settle(t);
+        for (final by in [-3000.0, 60.0, -60.0, 60.0, -200.0]) {
+          await t.drag(find.byType(ListView).first, Offset(0, by));
+          await _settle(t);
+        }
+        expect(asked, 1);
+        online = true;
+        await t.tap(find.text("Couldn't load more. Tap to retry"));
+        await _settle(t);
+        expect(_rows(t), 21);
+      });
+    });
+
+    testWidgets('"mark all as read" without internet: the dots come back', (t) async {
+      await _slowApi((path) async {
+        if (path == 'notifications/read') throw const SocketException('offline');
+        return {'items': [for (var id = 5; id > 0; id--) _note(id)], 'has_more': false};
+      }, () async {
+        await t.pumpWidget(ToastificationWrapper(child: _app(const NotificationsScreen())));
+        await _settle(t);
+        await _showUnreadOnly(t);
+        await _settle(t);
+        expect(_rows(t), 5);
+        await t.tap(find.byTooltip('Mark all as read'));
+        await _settle(t);
+        expect(_rows(t), 5);
+        await t.pump(const Duration(seconds: 10));
+        await _settle(t);
       });
     });
 
@@ -261,6 +306,33 @@ void main() {
         expect(find.text('Post number 7', findRichText: true), findsNothing);
         expect(find.text('Post number 1', findRichText: true), findsOneWidget);
       });
+    });
+  });
+
+  testWidgets('posts without internet at the end: asked once, then a retry button', (t) async {
+    var asked = 0;
+    await _slowApi((path) async {
+      if (path.startsWith('topics')) return [];
+      if (path.contains('before=')) {
+        asked++;
+        throw const SocketException('offline');
+      }
+      return {
+        'items': [for (var id = 20; id > 0; id--) {'type': 'post', 'post': _post(id)}],
+        'next_before': '2026-01-01T00:00:00Z|1|0',
+      };
+    }, () async {
+      await t.pumpWidget(_app(const PostsFeedScreen()));
+      await _settle(t);
+      final list = find.byType(ListView).last;
+      for (final by in [-9000.0, 60.0, -60.0, 60.0, -400.0]) {
+        await t.drag(list, Offset(0, by));
+        await _settle(t);
+      }
+      expect(asked, 1);
+      await t.tap(find.text("Couldn't load more. Tap to retry"));
+      await _settle(t);
+      expect(asked, 2);
     });
   });
 

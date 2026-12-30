@@ -18,6 +18,7 @@ import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../Utils/app_theme.dart';
+import '../../widgets/load_more_failed.dart';
 import '../../widgets/scroll_when_small.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
@@ -44,6 +45,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
   String? _nextBefore;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _moreFailed = false; // waits for a tap on "retry"
   bool _showToTop = false;
   String? _error;
 
@@ -121,7 +123,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
 
   Future<void> _load({bool refresh = false}) async {
     final id = ++_requestId;
-    _loadingMore = false; // its answer is ignored now
+    _loadingMore = _moreFailed = false; // its answer is ignored now
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -159,8 +161,13 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     }
   }
 
+  void _retryMore() {
+    setState(() => _moreFailed = false);
+    _loadMore();
+  }
+
   Future<void> _loadMore() async {
-    if (_loadingMore || _loading || _nextBefore == null) return;
+    if (_loadingMore || _loading || _moreFailed || _nextBefore == null) return;
     final id = _requestId;
     setState(() => _loadingMore = true);
 
@@ -176,6 +183,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       });
     } catch (e) {
       AppLogger.e('Posts feed load-more failed: $e', tag: _tag);
+      if (mounted && id == _requestId) setState(() => _moreFailed = true);
     } finally {
       if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
@@ -351,6 +359,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   ),
                 );
               }
+              if (_moreFailed) return LoadMoreFailed(onRetry: _retryMore);
               if (_nextBefore == null) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
