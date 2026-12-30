@@ -10,6 +10,7 @@ use App\Services\PaymentService;
 use App\Services\PushService;
 use App\Services\WaafiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SubscriptionTest extends TestCase
@@ -127,6 +128,35 @@ class SubscriptionTest extends TestCase
         $user->refresh();
         $this->assertNull($user->phone);
         $this->assertTrue($user->is_premium);
+    }
+
+    public function test_two_accounts_paying_from_one_number_at_the_same_moment_both_get_plus(): void
+    {
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $payment = $this->pendingPayment($second, '611111111');
+
+        // The other payment links the number just after this one checked it.
+        User::updating(function (User $user) use ($first, $second) {
+            if ($user->id === $second->id && $user->isDirty('phone')) {
+                DB::table('users')->where('id', $first->id)->update(['phone' => '611111111']);
+            }
+        });
+
+        $this->assertTrue(app(PaymentService::class)->markPaid($payment, 'TX-1', 'Approved'));
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertTrue($second->fresh()->is_premium);
+        $this->assertNull($second->fresh()->phone);
+    }
+
+    public function test_payment_confirmed_while_the_account_is_deleted_is_no_error(): void
+    {
+        $user = User::factory()->create();
+        $payment = $this->pendingPayment($user, '615000005');
+        $user->delete();
+
+        $this->assertFalse(app(PaymentService::class)->markPaid($payment, 'TX-1', 'Approved'));
     }
 
     public function test_failed_never_undoes_paid(): void
