@@ -251,8 +251,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     // Server: revoke token + remove this phone's push token.
     // Never block logout on it.
+    String? fcm;
     try {
-      final fcm = await FirebaseMessaging.instance.getToken();
+      fcm = await FirebaseMessaging.instance.getToken();
+    } catch (_) {} // no Google services: still log out on the server
+    try {
       await ApiService().post('logout', {'fcm_token': ?fcm}, requireAuth: true);
     } catch (_) {}
 

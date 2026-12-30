@@ -98,16 +98,22 @@ class UserController extends Controller
     {
         $user = $request->user();
 
+        // Trim and collapse double spaces (anything that isn't text = empty).
+        $raw  = $request->input('name');
+        $name = is_string($raw) ? trim(preg_replace('/\s+/', ' ', $raw)) : '';
+
         if (! $user->canChangeName()) {
+            // The change was saved, but its answer got lost and the app sent
+            // it again: that's done, not refused.
+            if ($name !== '' && $name === $user->name) {
+                return $this->nameSaved($user);
+            }
+
             return response()->json([
                 'status' => false,
                 'message' => "You've already changed your name once. It can't be changed again.",
             ]);
         }
-
-        // Trim and collapse double spaces (anything that isn't text = empty).
-        $raw  = $request->input('name');
-        $name = is_string($raw) ? trim(preg_replace('/\s+/', ' ', $raw)) : '';
 
         $validator = validator(['name' => $name], [
             'name' => ['required', 'string', 'min:2', 'max:40', "regex:/^[\pL\s'.-]+$/u"],
@@ -137,6 +143,11 @@ class UserController extends Controller
             'name_changed_at' => now(),
         ])->save();
 
+        return $this->nameSaved($user);
+    }
+
+    private function nameSaved(User $user)
+    {
         return response()->json([
             'status' => true,
             'message' => 'Name updated',
