@@ -706,6 +706,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Future<void> _load({bool refresh = false}) async {
     final gen = ++_gen;
     _loadMoreFailed = false;
+    refresh = refresh && !_loading; // the first load still shows its skeleton
     if (refresh) {
       HapticFeedback.selectionClick();
       _seed = DateTime.now().millisecondsSinceEpoch;
