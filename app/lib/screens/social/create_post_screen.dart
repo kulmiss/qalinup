@@ -221,6 +221,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          // Goes away by itself. With a button, Flutter keeps it for good.
+          persist: false,
           content: Text(
             _isEdit ? tr('Unsaved changes restored') : tr('Unsaved post restored'),
           ),
@@ -234,9 +236,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   /// Back to an empty post (new) or the saved version (edit).
   void _discardDraft() {
-    if (!mounted) return;
     AppLogger.i('Draft discarded', _tag);
     _writeDraft(null);
+    if (!mounted) return; // tapped just after leaving the screen
     setState(() {
       _textCtrl.text = widget.post?.body ?? '';
       _existing = [...?widget.post?.images];
