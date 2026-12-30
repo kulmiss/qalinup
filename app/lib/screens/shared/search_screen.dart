@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
@@ -297,6 +298,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                 ),
                               ),
                               textInputAction: TextInputAction.search,
+                              // The server takes at most 100 letters.
+                              inputFormatters: [LengthLimitingTextInputFormatter(100)],
                               // Enter searches right away, no debounce wait.
                               onSubmitted: (_) => _search(),
                             ),

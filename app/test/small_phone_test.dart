@@ -56,6 +56,43 @@ void main() {
     });
   });
 
+  testWidgets('waiting for the payment, with very big letters', (tester) async {
+    await small(
+      tester,
+      'premium',
+      () async {
+        await tap(tester, find.textContaining('Plus').last);
+        await tester.enterText(find.byType(TextField), '615123456');
+        await tap(tester, find.textContaining('Pay \$'));
+        expect(find.text('Amount'), findsOneWidget);
+      },
+      text: 1.6,
+      answer: (call) => switch (call.path) {
+        'subscription/subscribe' => {'reference': 'REF1', 'state': 'pending'},
+        'subscription/payments/REF1' => {'state': 'pending'},
+        _ => demoAnswer(call),
+      },
+    );
+  });
+
+  testWidgets('search takes at most 100 letters, like the server', (tester) async {
+    final asked = <String>[];
+    await small(
+      tester,
+      'search',
+      () async {
+        await tester.enterText(find.byType(TextField), 'a' * 150);
+        await waitForDemo(tester, 1500);
+        expect(asked, isNotEmpty);
+        expect(asked.last, contains('q=${'a' * 100}&'));
+      },
+      answer: (call) {
+        if (call.path.startsWith('search?')) asked.add(call.path);
+        return demoAnswer(call);
+      },
+    );
+  });
+
   testWidgets('who can see this post: all choices', (tester) async {
     await small(tester, 'create_post', () async {
       await tap(tester, find.text('Public'));

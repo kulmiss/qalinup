@@ -1380,7 +1380,7 @@ class _InfoRow extends StatelessWidget {
     final text = Theme.of(context).colorScheme.onSurface;
     final sub = _sub(context);
 
-    return Row(
+    return LayoutBuilder(builder: (_, box) => Row(
       children: [
         Expanded(
           child: Text(
@@ -1393,18 +1393,25 @@ class _InfoRow extends StatelessWidget {
           Icon(icon, size: 16, color: AppTheme.accentText(context)),
           const SizedBox(width: 6),
         ],
-        Text(
-          value,
-          style: TextStyle(
-            color: text,
-            fontSize: 15.5,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.4,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        // Big letters: the value gets smaller instead of being cut off.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: text,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
