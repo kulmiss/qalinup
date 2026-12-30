@@ -26,6 +26,9 @@ class StudySessionController extends Controller
     /** Phone clocks run a little ahead: this much "future" counts as now. */
     private const CLOCK_SLACK_MINUTES = 5;
 
+    /** Longest time saved for one session: a day. */
+    private const MAX_SECONDS = 86400;
+
     /**
      * A finished study session (any study mode).
      * POST /api/v1/study-sessions
@@ -41,7 +44,7 @@ class StudySessionController extends Controller
         $validator = Validator::make($request->all(), [
             'study_set_id'     => 'required|integer',
             'cards_count'      => 'required|integer|min:1|max:1000',
-            'duration_seconds' => 'nullable|integer|min:0|max:86400',
+            'duration_seconds' => 'nullable|integer',
             'local_date'       => 'required|date_format:Y-m-d',
             'local_hour'       => 'required|integer|min:0|max:23',
             'mode'             => 'nullable|string|in:' . implode(',', self::MODES),
@@ -108,7 +111,9 @@ class StudySessionController extends Controller
                 'set_owner_id'     => $set->user_id,
                 'mode'             => $mode,
                 'cards_count'      => min((int) $request->cards_count, 1000),
-                'duration_seconds' => (int) $request->input('duration_seconds', 0),
+                // Left open overnight, or the phone's clock was corrected: the
+                // session itself is real.
+                'duration_seconds' => max(0, min((int) $request->input('duration_seconds', 0), self::MAX_SECONDS)),
                 'local_date'       => $localDate->toDateString(),
                 'local_hour'       => (int) $request->local_hour,
                 'weekday'          => $localDate->dayOfWeekIso,

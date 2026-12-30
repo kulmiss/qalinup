@@ -21,7 +21,8 @@ class StudyLogService {
     return (OfflineQueue.session, {
       'study_set_id': setId,
       'cards_count': cardsStudied,
-      'duration_seconds': duration.inSeconds,
+      // Left open for days, or the phone's clock was corrected meanwhile.
+      'duration_seconds': duration.inSeconds.clamp(0, 86400),
       'local_date': localDay(now),
       'local_hour': now.hour,
       'mode': ?mode,

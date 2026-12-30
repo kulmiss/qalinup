@@ -210,10 +210,10 @@ class AppRoutes {
         return _page(settings, CreateSetScreen(set: args as StudySet?));
 
       case studySetDetail:
-        final a = args as ({StudySet set, bool canReport});
+        final a = args as ({StudySet set, bool canReport, String? play});
         return _page(
           settings,
-          StudySetDetailScreen(set: a.set, canReport: a.canReport),
+          StudySetDetailScreen(set: a.set, canReport: a.canReport, play: a.play),
         );
 
       case setCards:
@@ -573,14 +573,16 @@ class AppRoutes {
   // ---------------- Sets ----------------
 
   /// [canReport] false on your own sets (no report / save buttons).
+  /// [play]: starts this game ('match' or 'speed_round') on top of the page.
   static Future<T?> openStudySet<T>(
     BuildContext context,
     StudySet set, {
     bool canReport = true,
+    String? play,
   }) => _push<T>(
     context,
     studySetDetail,
-    arguments: (set: set, canReport: canReport),
+    arguments: (set: set, canReport: canReport, play: play),
   ).whenComplete(CollectionScreen.refresh); // progress / saved may change
 
   /// New set (no [set]) or edit one. Returns what the editor returns.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Config;
+use App\Models\Topic;
 use App\Models\User;
 use App\Support\Race;
 use Illuminate\Http\Request;
@@ -50,8 +51,9 @@ class OnboardingController extends Controller
             'goal'        => ['required', Rule::in(self::GOALS)],
             // Old app versions don't send it.
             'country'     => ['nullable', Rule::in(array_keys(self::countries()))],
-            'topic_ids'   => ['nullable', 'array', 'max:30'],
-            'topic_ids.*' => ['bail', 'integer', 'exists:topics,id'],
+            // The app offers 40. One that is gone since then is left out below.
+            'topic_ids'   => ['nullable', 'array', 'max:100'],
+            'topic_ids.*' => ['integer'],
         ]);
 
         $user = $request->user();
@@ -67,7 +69,7 @@ class OnboardingController extends Controller
                 'onboarded_at' => $user->onboarded_at ?? now(),
             ])->save();
 
-            $user->interests()->sync($data['topic_ids'] ?? []);
+            $user->interests()->sync(Topic::whereIn('id', $data['topic_ids'] ?? [])->pluck('id'));
         });
 
         return response()->json([

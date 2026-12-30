@@ -220,43 +220,24 @@ class DeepLinkService {
       final ctx = rootNavigatorKey.currentContext;
       if (ctx == null || !ctx.mounted) return;
 
-      // Set page first, so "back" from the game lands on the set.
-      AppRoutes.openStudySet(ctx, set);
-
-      final mode = switch (play) {
+      var mode = switch (play) {
         'match' => 'match',
         'speed' || 'speed_round' => 'speed_round',
         _ => null,
       };
-      if (mode == null || set.flashcards.length < 2) return;
+      if (set.flashcards.length < 2) mode = null;
 
       // Free users who already played it here: it's locked, so the set
       // page (with its 🔒 → Plus) is where they land instead.
       final played = (data['modes_played'] as List? ?? []).contains(mode);
-      final premium = ctx.read<UserProvider>().isPremium;
-      if (played && !premium) {
+      if (mode != null && played && !ctx.read<UserProvider>().isPremium) {
         AppLogger.i('$mode locked on set ${set.id} (already played)', _tag);
-        return;
+        mode = null;
       }
 
-      AppLogger.i('Starting $mode challenge on set ${set.id}', _tag);
-      if (mode == 'match') {
-        AppRoutes.openMatch(
-          ctx,
-          setId: set.id,
-          title: set.title,
-          cards: set.flashcards,
-          shareKey: set.shareKey,
-        );
-      } else {
-        AppRoutes.openSpeedRound(
-          ctx,
-          setId: set.id,
-          title: set.title,
-          cards: set.flashcards,
-          shareKey: set.shareKey,
-        );
-      }
+      // The set page starts the game itself, so "back" from the game lands
+      // on the set and the results are saved like always.
+      AppRoutes.openStudySet(ctx, set, play: mode);
     } catch (e) {
       AppLogger.e('Set $key from link failed: $e', tag: _tag);
       final ctx = rootNavigatorKey.currentContext;

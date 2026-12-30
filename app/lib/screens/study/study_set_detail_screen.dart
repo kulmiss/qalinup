@@ -36,10 +36,15 @@ class StudySetDetailScreen extends StatefulWidget {
   final StudySet set;
   final bool canReport;
 
+  /// A challenge: this game ('match' or 'speed_round') starts right away.
+  /// [set] must have its cards then.
+  final String? play;
+
   const StudySetDetailScreen({
     super.key,
     required this.set,
     this.canReport = true,
+    this.play,
   });
 
   @override
@@ -103,6 +108,12 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
     super.initState();
     _cardsTabController = TabController(length: 2, vsync: this);
     _scroll.addListener(_checkStudyButton);
+    if (widget.play != null) {
+      _cards = widget.set.flashcards;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.play == 'match' ? _match() : _speedRound();
+      });
+    }
     _load();
   }
 

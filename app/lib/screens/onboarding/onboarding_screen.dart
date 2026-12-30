@@ -238,7 +238,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: PageView(
                   controller: _pages,
                   physics: const NeverScrollableScrollPhysics(),
-                  onPageChanged: (i) => setState(() => _index = i),
+                  onPageChanged: (i) {
+                    setState(() => _index = i);
+                    if (i == 4 && _topics.isEmpty && !_topicsLoading) {
+                      setState(() => _topicsLoading = true);
+                      _loadTopics(); // there was no internet at the start
+                    }
+                  },
                   children: [
                     const _WelcomePage(),
                     _ChoicePage(
