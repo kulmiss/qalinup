@@ -24,6 +24,7 @@ import '../../services/block_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/config_service.dart';
 import '../../services/study_events.dart';
+import '../../widgets/load_more_failed.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/home_feed_set_card.dart';
@@ -1283,20 +1284,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       );
     }
     if (_loadMoreFailed) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Center(
-          child: TextButton.icon(
-            onPressed: _retryLoadMore,
-            style: TextButton.styleFrom(foregroundColor: AppTheme.accentText(context)),
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(
-              tr("Couldn't load more. Tap to retry"),
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
-      );
+      return LoadMoreFailed(onRetry: _retryLoadMore);
     }
     if (_loadingMore || _nextBefore != null) {
       return const Padding(
