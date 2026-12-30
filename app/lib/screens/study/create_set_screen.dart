@@ -628,6 +628,12 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       );
     } catch (e) {
       AppLogger.w('Image pick failed: $e', _tag);
+      if (!mounted) return;
+      AppToast.error(
+        context,
+        source == ImageSource.camera ? tr("Couldn't open the camera") : tr("Couldn't open the gallery"),
+        description: AppErrors.friendly(e),
+      );
       return;
     }
     if (picked == null || !mounted) return;

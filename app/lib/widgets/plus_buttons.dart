@@ -156,15 +156,6 @@ class PlusMembershipSheet extends StatelessWidget {
     if (choice == 'manage') AppRoutes.openSubscription(context);
   }
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  static String _date(DateTime d) => AppLang.isSomali
-      ? '${d.day}/${d.month}/${d.year}'
-      : '${d.day} ${_months[d.month - 1]} ${d.year}';
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -250,7 +241,7 @@ class PlusMembershipSheet extends StatelessWidget {
                 Expanded(
                   child: _Stat(
                     label: tr('Active until'),
-                    value: until == null ? '—' : _date(until),
+                    value: until == null ? '—' : dateText(until),
                   ),
                 ),
                 Container(

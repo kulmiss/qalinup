@@ -89,24 +89,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  static String _formatDate(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-
   // =====================================================================
   // Push notifications
   // =====================================================================
@@ -402,7 +384,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   iconColor: _gold,
                   title: trf('{0} Plus', [Constants.appNameStill]),
                   subtitle: user.isPremium && user.premiumUntil != null
-                      ? trf('Active until {0}', [_formatDate(user.premiumUntil!)])
+                      ? trf('Active until {0}', [dateText(user.premiumUntil!)])
                       : tr('Upgrade for unlimited learning'),
                   onTap: () => AppRoutes.openPremium(context),
                 ),

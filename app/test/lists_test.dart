@@ -463,4 +463,16 @@ void main() {
       expect(shared, contains('😀…'));
     });
   });
+
+  // Phone keyboards put a space after a word they complete.
+  testWidgets('a space after the search word in the Library', (t) async {
+    await setUpDemo();
+    await openDemo(t, demoScreens['library']!, then: () async {
+      const title = 'Cell biology';
+      expect(find.text(title), findsWidgets);
+      await t.enterText(find.byType(TextField).first, '$title ');
+      await t.pump();
+      expect(find.text(title), findsWidgets);
+    });
+  });
 }

@@ -382,7 +382,7 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       );
     }
 
-    final q = _query.toLowerCase();
+    final q = _query.trim().toLowerCase();
     final filtered = _items
         .where((r) => q.isEmpty || r.set.title.toLowerCase().contains(q))
         .toList();
@@ -610,7 +610,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
       );
     }
 
-    final q = _query.toLowerCase();
+    final q = _query.trim().toLowerCase();
     final filtered = _sets
         .where((s) => _filter == 'all' || s.visibleTo == _filter)
         .where((s) => q.isEmpty || s.title.toLowerCase().contains(q))
@@ -784,7 +784,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       );
     }
 
-    final q = _query.toLowerCase();
+    final q = _query.trim().toLowerCase();
     final filtered = _sets
         .where((s) => q.isEmpty || s.title.toLowerCase().contains(q))
         .toList();
@@ -1188,7 +1188,7 @@ class _FilterDropdown extends StatelessWidget {
           PopupMenuItem(
             value: e.key,
             child: Text(
-              e.value,
+              tr(e.value),
               style: TextStyle(
                 color: p.text,
                 fontWeight: e.key == value ? FontWeight.w800 : FontWeight.w500,
@@ -1204,7 +1204,7 @@ class _FilterDropdown extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _options[value]!,
+                tr(_options[value]!),
                 style: TextStyle(
                   color: p.text,
                   fontWeight: FontWeight.w700,

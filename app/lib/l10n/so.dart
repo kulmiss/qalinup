@@ -1196,4 +1196,10 @@ const Map<String, String> soStrings = {
   'Your name will be "{0}".': 'Magacaagu wuxuu noqon doonaa "{0}".',
   'You can only change it once.': 'Hal mar oo keliya ayaad beddeli kartaa.',
   'Confirm': 'Xaqiiji',
+
+  // Post times, short
+  'now': 'hadda',
+  '{0}m': '{0} daq',
+  '{0}h': '{0} saac',
+  '{0}d': '{0} maalin',
 };

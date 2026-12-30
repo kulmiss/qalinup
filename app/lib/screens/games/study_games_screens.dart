@@ -896,7 +896,7 @@ class _TermCard extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  type.label,
+                  tr(type.label),
                   style: TextStyle(
                     color: subtextOf(theme),
                     fontSize: 12,
