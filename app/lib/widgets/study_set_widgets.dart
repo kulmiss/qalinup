@@ -951,14 +951,17 @@ void showCardPreview(BuildContext context, Flashcard card) {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            // Taller when there's an image to show.
-            height: card.hasImage ? 440 : 340,
-            child: FlipCard(
-              front: card.term,
-              back: card.definition,
-              backImageUrl: card.imageUrl,
-              fontSize: 26,
+          // Lower on a small phone, so the close button stays on the screen.
+          Flexible(
+            child: SizedBox(
+              // Taller when there's an image to show.
+              height: card.hasImage ? 440 : 340,
+              child: FlipCard(
+                front: card.term,
+                back: card.definition,
+                backImageUrl: card.imageUrl,
+                fontSize: 26,
+              ),
             ),
           ),
           const SizedBox(height: 14),
