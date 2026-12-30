@@ -128,9 +128,10 @@ class _PostCardState extends State<PostCard> {
   @override
   void didUpdateWidget(PostCard old) {
     super.didUpdateWidget(old);
-    // A refreshed/edited post from the server wins over local state.
-    if (old.post.likesCount != post.likesCount ||
-        old.post.likedByMe != post.likedByMe) {
+    // A refreshed/edited post from the server wins over local state, also
+    // when it's back to what it was (liked here, unliked on its own page).
+    // While a tap is on its way, that answer is newer.
+    if (!identical(old.post, post) && !_busy) {
       _liked = post.likedByMe;
       _likes = post.likesCount;
     }
