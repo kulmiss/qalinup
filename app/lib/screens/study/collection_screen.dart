@@ -342,7 +342,7 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       AppLogger.e('Recent sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -509,7 +509,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
       AppLogger.e('Study sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _sets.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -745,7 +745,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       AppLogger.e('Saved sets load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _sets.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -900,7 +900,7 @@ class _PostsTabState extends State<_PostsTab>
       AppLogger.e('Posts load failed (refresh: $refresh): $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _posts.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }

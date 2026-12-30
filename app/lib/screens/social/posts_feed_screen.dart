@@ -150,7 +150,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       AppLogger.e('Posts feed load failed: $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }

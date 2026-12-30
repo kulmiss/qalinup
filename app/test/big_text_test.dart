@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:ilays_flutter/l10n/l10n.dart';
+import 'package:ilays_flutter/screens/games/memory_screen.dart';
 
 import 'helpers/demo_screens.dart';
 import 'helpers/fake_api.dart';
@@ -48,6 +49,28 @@ void main() {
       await openDemo(t, demoScreens[game]!, size: const Size(360, 740), textScale: 2, then: () async {});
     });
   }
+
+  testWidgets('the end of Memory with the biggest font size on a small phone', (t) async {
+    AppLang.code = 'so';
+    addTearDown(() => AppLang.code = 'en');
+    final three = demoCards.take(3).toList();
+    await openDemo(t, () => MemoryScreen(title: 'Demo', cards: three), size: const Size(320, 568), textScale: 2, then: () async {
+      Finder closed(int i) => find.byKey(ValueKey('closed-$i'));
+      for (var i = 0; i < 6; i++) {
+        for (var j = i + 1; j < 6; j++) {
+          if (closed(i).evaluate().isEmpty || closed(j).evaluate().isEmpty) continue;
+          await t.tap(closed(i));
+          await t.pump();
+          await t.tap(closed(j));
+          for (var k = 0; k < 14; k++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
+        }
+      }
+      expect(find.byType(GridView), findsNothing); // all pairs found
+      await t.pump(const Duration(seconds: 4));
+    });
+  });
 
   testWidgets('in Somali: the labels on the sets too', (t) async {
     AppLang.code = 'so';

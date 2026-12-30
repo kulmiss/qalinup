@@ -13,17 +13,21 @@ import 'package:provider/provider.dart';
 import 'package:toastification/toastification.dart';
 
 import 'package:ilays_flutter/Utils/app_routes.dart';
+import 'package:ilays_flutter/Utils/nav.dart';
 import 'package:ilays_flutter/models/post.dart';
 import 'package:ilays_flutter/models/user_summary.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/shared/search_screen.dart';
 import 'package:ilays_flutter/screens/shared/notifications_screen.dart';
+import 'package:ilays_flutter/screens/social/post_detail_screen.dart';
 import 'package:ilays_flutter/screens/social/posts_feed_screen.dart';
 import 'package:ilays_flutter/screens/study/collection_screen.dart';
 import 'package:ilays_flutter/services/api_service.dart';
 import 'package:ilays_flutter/services/block_service.dart';
+import 'package:ilays_flutter/services/deep_link_service.dart';
 import 'package:ilays_flutter/widgets/post_card.dart';
 
+import 'helpers/demo_screens.dart';
 import 'helpers/fake_api.dart';
 
 Widget _app(Widget screen) => ChangeNotifierProvider(
@@ -359,6 +363,54 @@ void main() {
       expect(find.text('Set 1'), findsNothing);
     });
   });
+
+  testWidgets('search: "#topic" is asked for once, also when the cursor moves', (t) async {
+    final asked = <String>[];
+    await _slowApi((path) async {
+      if (path.startsWith('search')) asked.add(path);
+      return path.startsWith('topics') ? [] : {'sets': [], 'users': [], 'posts': []};
+    }, () async {
+      await t.pumpWidget(_app(const SearchScreen()));
+      await _settle(t);
+      await t.enterText(find.byType(TextField), '#biology');
+      await _settle(t);
+      expect(asked, hasLength(1));
+      final field = t.widget<TextField>(find.byType(TextField)).controller!;
+      field.selection = const TextSelection.collapsed(offset: 3);
+      await _settle(t);
+      expect(asked, hasLength(1));
+    });
+  });
+
+  for (final (what, answer, text) in [
+    ('deleted', () => apiJson({'status': false, 'message': 'Post not found'}, 404), "This post isn't available"),
+    ('no internet', () => throw const SocketException('off'), "Couldn't load"),
+  ]) {
+    testWidgets('a post from a link, $what', (t) async {
+      await openDemo(t, () => const PostDetailScreen(postKey: '1'), answer: (c) => c.path == 'posts/1' ? answer() : demoAnswer(c), then: () async {
+        expect(find.text(text), findsOneWidget);
+        expect(find.text('Try again'), findsOneWidget);
+      });
+    });
+  }
+
+  for (final (what, answer, text) in [
+    ('deleted', () => apiJson({'status': false, 'message': 'Study set not found'}, 404), 'It may be private or deleted'),
+    ('no internet', () => throw const SocketException('off'), 'No internet and no cached data.'),
+  ]) {
+    testWidgets('a set from a link, $what', (t) async {
+      await _slowApi((path) async => path == 'study-sets/99' ? answer() : [], () async {
+        await t.pumpWidget(ToastificationWrapper(
+          child: MaterialApp(navigatorKey: rootNavigatorKey, home: const SizedBox()),
+        ));
+        DeepLinkService.openSet(99);
+        await _settle(t);
+        expect(find.text(text), findsOneWidget);
+        await t.pump(const Duration(seconds: 10));
+        await _settle(t);
+      });
+    });
+  }
 
   testWidgets('search: a like stays with its own post', (t) async {
     await _slowApi((path) async {
