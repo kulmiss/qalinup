@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_toast.dart';
 import '../../l10n/l10n.dart';
 import '../../services/api_service.dart';
@@ -75,7 +76,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       if (!mounted) return;
       setState(() => _sending = false);
       AppToast.info(context, tr("Couldn't send"),
-          description: tr('Check your connection and try again.'));
+          description: AppErrors.friendly(e));
     }
   }
 

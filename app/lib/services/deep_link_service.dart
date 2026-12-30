@@ -6,6 +6,7 @@ import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../Utils/app_errors.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
@@ -263,7 +264,10 @@ class DeepLinkService {
         AppToast.error(
           ctx,
           tr("Couldn't open set"),
-          description: tr('It may be private or deleted'),
+          // Only the server knows that; no internet says nothing about the set.
+          description: e is ApiException && e.statusCode == 404
+              ? tr('It may be private or deleted')
+              : AppErrors.friendly(e),
         );
       }
     }

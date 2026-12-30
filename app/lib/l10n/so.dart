@@ -550,6 +550,7 @@ const Map<String, String> soStrings = {
   'Libraries that power {0}': 'Maktabadaha uu {0} ku shaqeeyo',
   'Made with ❤️ by Kulmiss': 'Kulmiss ayaa ❤️ ku sameeyay',
   'Page not found': 'Bogga lama helin',
+  'User not found': 'Isticmaalaha lama helin',
   'Nothing to show': 'Wax la tuso ma jiro',
   'Unable to open this page': 'Boggan lama furi karo',
   'The page could not be loaded. Please check your connection and try again.': 'Boggu wuu soo bixi waayay. Fadlan hubi internet-kaaga oo mar kale isku day.',

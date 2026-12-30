@@ -35,6 +35,10 @@ class _PostDetailScreenState extends State<PostDetailScreen>
   bool _loading = true;
   String? _error;
 
+  /// The server says there is no such post. Anything else (no internet) says
+  /// nothing about the post.
+  bool _gone = false;
+
   @override
   void initState() {
     super.initState();
@@ -57,7 +61,11 @@ class _PostDetailScreenState extends State<PostDetailScreen>
       setState(() => _post = Post.fromJson(Map<String, dynamic>.from(res)));
     } catch (e) {
       AppLogger.w('Post ${widget.postKey} unavailable: $e', _tag);
-      if (mounted) setState(() => _error = AppErrors.friendly(e));
+      if (!mounted) return;
+      setState(() {
+        _error = AppErrors.friendly(e);
+        _gone = e is ApiException && e.statusCode == 404;
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -84,10 +92,10 @@ class _PostDetailScreenState extends State<PostDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.hide_source_rounded, size: 56, color: AppTheme.accentText(context)),
+              Icon(_gone ? Icons.hide_source_rounded : Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
               const SizedBox(height: 12),
               Text(
-                tr("This post isn't available"),
+                _gone ? tr("This post isn't available") : tr("Couldn't load"),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -96,7 +104,7 @@ class _PostDetailScreenState extends State<PostDetailScreen>
               ),
               const SizedBox(height: 6),
               Text(
-                tr('It may have been deleted or made private.'),
+                _gone ? tr('It may have been deleted or made private.') : _error ?? '',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: subtext),
               ),

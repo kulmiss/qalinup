@@ -367,13 +367,15 @@ class _MemoryScreenState extends State<MemoryScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _Stat(icon: Icons.timer_outlined, value: _time),
-            const SizedBox(width: 10),
-            _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown, // big letters on a small phone
+          child: Row(
+            children: [
+              _Stat(icon: Icons.timer_outlined, value: _time),
+              const SizedBox(width: 10),
+              _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Text(

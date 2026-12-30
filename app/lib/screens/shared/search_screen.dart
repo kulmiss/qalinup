@@ -123,9 +123,13 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_loading) _search(); // asked for before the block: ask again
   }
 
+  /// "#biology" searches the same as "biology".
+  String get _query =>
+      _searchController.text.trim().replaceFirst(RegExp(r'^#+'), '');
+
   void _onTextChanged() {
     setState(() {});
-    final q = _searchController.text.trim();
+    final q = _query;
     if (q == _lastQuery) return;
 
     _debounce?.cancel();
@@ -152,8 +156,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _search() async {
     _debounce?.cancel();
-    // "#biology" searches the same as "biology".
-    final q = _searchController.text.trim().replaceFirst(RegExp(r'^#+'), '');
+    final q = _query;
     if (q.isEmpty) return _clearResults();
 
     final id = ++_requestId;

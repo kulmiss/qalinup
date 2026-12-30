@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../Utils/app_errors.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
@@ -178,7 +179,7 @@ class _PostCardState extends State<PostCard> {
         _liked = wasLiked;
         _likes = wasCount;
       });
-      AppToast.error(context, tr("Couldn't update like"), description: tr('Check your connection and try again.'));
+      AppToast.error(context, tr("Couldn't update like"), description: AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
