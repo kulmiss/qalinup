@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -15,6 +16,7 @@ import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
 import 'package:ilays_flutter/screens/study/create_set_screen.dart';
 
+import 'helpers/demo_screens.dart';
 import 'helpers/fake_api.dart';
 
 void main() {
@@ -176,5 +178,26 @@ void main() {
       }
       return apiJson({'status': true, 'data': []});
     }));
+  });
+
+  // No camera, or no permission: nothing happened, without a word.
+  testWidgets('a card picture that cannot be picked says so', (t) async {
+    await setUpDemo();
+    const picker = MethodChannel('plugins.flutter.io/image_picker');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      picker,
+      (_) => throw PlatformException(code: 'camera_access_denied'),
+    );
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, null));
+    await openDemo(t, () => const CreateSetScreen(), then: () async {
+      final user = t.element(find.byType(CreateSetScreen)).read<UserProvider>();
+      await user.setSubscription({'premium_until': '2099-01-01T00:00:00Z'});
+      await t.pump();
+      await t.tap(find.byTooltip('Add image').first);
+      await waitForDemo(t, 600);
+      await t.tap(find.text('Take a photo'));
+      await waitForDemo(t);
+      expect(find.textContaining("Couldn't open the camera", findRichText: true), findsWidgets);
+    });
   });
 }

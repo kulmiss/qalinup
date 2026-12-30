@@ -47,3 +47,15 @@ String trf(String template, List<Object?> args) {
   }
   return out;
 }
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "12 Nov 2026", in Somali "12/11/2026".
+String dateText(DateTime d, {bool year = true}) => [
+  '${d.day}',
+  AppLang.isSomali ? '${d.month}' : _months[d.month - 1],
+  if (year) '${d.year}',
+].join(AppLang.isSomali ? '/' : ' ');

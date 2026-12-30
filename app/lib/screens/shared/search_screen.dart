@@ -425,7 +425,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   child: Text(
-                    e.value,
+                    tr(e.value),
                     style: TextStyle(
                       color: e.key == _type ? text : subtext,
                       fontWeight: FontWeight.w700,

@@ -89,12 +89,6 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
     super.dispose();
   }
 
-  /// "12 Nov 2026"
-  String _date(DateTime d) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-
   /// Fades and slides a part in, one after another.
   Widget _reveal(double start, Widget child) {
     final anim = CurvedAnimation(
@@ -193,7 +187,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                                     child: Text(
                                       trf('{0}Active until {1}', [
                                         widget.planName != null ? '${widget.planName} · ' : '',
-                                        _date(until),
+                                        dateText(until),
                                       ]),
                                       style: const TextStyle(
                                         color: _navy,

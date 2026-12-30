@@ -80,17 +80,7 @@ class _Period {
 // Helpers
 // =====================================================================
 
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-String _date(DateTime? d) {
-  if (d == null) return '—';
-  return AppLang.isSomali
-      ? '${d.day}/${d.month}/${d.year}'
-      : '${d.day} ${_months[d.month - 1]} ${d.year}';
-}
+String _date(DateTime? d) => d == null ? '—' : dateText(d);
 
 String _dateTime(DateTime? d) {
   if (d == null) return '—';

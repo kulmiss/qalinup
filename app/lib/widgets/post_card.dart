@@ -254,26 +254,11 @@ class _PostCardState extends State<PostCard> {
   static String _shortAgo(DateTime? d) {
     if (d == null) return '';
     final diff = DateTime.now().difference(d.toLocal());
-    if (diff.inMinutes < 1) return 'now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m';
-    if (diff.inDays < 1) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final l = d.toLocal();
-    return '${l.day} ${months[l.month - 1]}';
+    if (diff.inMinutes < 1) return tr('now');
+    if (diff.inHours < 1) return trf('{0}m', [diff.inMinutes]);
+    if (diff.inDays < 1) return trf('{0}h', [diff.inHours]);
+    if (diff.inDays < 7) return trf('{0}d', [diff.inDays]);
+    return dateText(d.toLocal(), year: false);
   }
 
   @override
