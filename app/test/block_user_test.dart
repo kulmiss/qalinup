@@ -279,4 +279,22 @@ void main() {
     }));
     expect(Hive.box<dynamic>(Constants.hiveApiCache).containsKey(key), isFalse);
   });
+
+  // Slow internet: Home stayed on its grey boxes for good.
+  testWidgets('someone is blocked while Home still loads', (t) async {
+    final server = _Server();
+    final slow = Completer<void>();
+    var feeds = 0;
+    await openDemo(t, demoScreens['home']!, answer: (c) {
+      if (!c.path.startsWith('feed') || ++feeds > 1) return server.call(c);
+      return slow.future.then((_) => server.call(c));
+    }, then: () async {
+      expect(find.text('Jump back in'), findsNothing);
+      unawaited(BlockService.block(2));
+      await waitForDemo(t);
+      slow.complete();
+      await waitForDemo(t);
+      expect(find.text('Jump back in'), findsOneWidget);
+    });
+  });
 }
