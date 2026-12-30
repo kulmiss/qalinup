@@ -13,6 +13,12 @@ class UserProvider extends ChangeNotifier {
   static const _secureStorage = FlutterSecureStorage();
 
   int _id = 0;
+
+  /// Goes up when the person changes something here or logs out, so an
+  /// older answer from the server can't undo it.
+  int get version => _version;
+  int _version = 0;
+
   String _name = '';
   String _email = '';
   String _uid = '';
@@ -203,6 +209,7 @@ class UserProvider extends ChangeNotifier {
 
   /// Save the phone once it's linked to the account (Settings or payment).
   Future<void> setPhone(String phone) async {
+    _version++;
     _phone = phone;
     await SharedPrefsManager.saveString(SharedPrefsKeys.userPhone, phone);
     notifyListeners();
@@ -210,6 +217,7 @@ class UserProvider extends ChangeNotifier {
 
   /// After picking a daily goal (null = no goal).
   Future<void> setDailyGoal(int? cards) async {
+    _version++;
     await _storeDailyGoal(cards);
     notifyListeners();
   }
@@ -224,6 +232,7 @@ class UserProvider extends ChangeNotifier {
 
   /// New profile picture (DiceBear avatar URL).
   Future<void> setPhoto(String photo) async {
+    _version++;
     _photo = photo;
     await SharedPrefsManager.saveString(SharedPrefsKeys.userPhoto, photo);
     notifyListeners();
@@ -231,6 +240,7 @@ class UserProvider extends ChangeNotifier {
 
   /// Save the new name after the one-time change; locks further changes.
   Future<void> setName(String name) async {
+    _version++;
     _name = name;
     _canChangeName = false;
     await SharedPrefsManager.saveString(SharedPrefsKeys.userName, name);
@@ -244,6 +254,7 @@ class UserProvider extends ChangeNotifier {
   /// [keepUnsentStudy]: the session ended by itself (not a logout). Results
   /// studied offline wait for the same person to log in again.
   Future<void> clearUserData({bool keepUnsentStudy = false}) async {
+    _version++;
     if (!keepUnsentStudy) await OfflineQueue.clear();
     AiCardsService.usage.value = null;
 
