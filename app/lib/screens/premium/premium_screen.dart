@@ -436,7 +436,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       try {
         final r = await ApiService().get(
           'subscription/payments/$ref',
-          forceRefresh: true,
+          useSaved: false, // an old answer says nothing about this payment
           requireAuth: true,
           timeout: const Duration(seconds: 10),
         );

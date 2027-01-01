@@ -169,9 +169,24 @@ class ApiService {
     /// Save the answer under this name instead of [endpoint]. For URLs that
     /// change every day (home?today=…), so the last one still opens offline.
     String? cacheAs,
+
+    /// False: only the server's own answer will do, like whether a payment
+    /// went through. Without internet this throws.
+    bool useSaved = true,
   }) async {
     final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
     final cacheKey = "${Constants.baseUrl}/api/v1/${cacheAs ?? endpoint}";
+
+    if (!useSaved) {
+      return _executeFetch(
+        url,
+        cacheKey,
+        endpoint,
+        requireAuth: requireAuth,
+        timeout: timeout ?? requestTimeout,
+        useSaved: false,
+      );
+    }
 
     // 1. DEDUPLICATION: Return the existing future if a request is already in-flight
     if (_inflightRequests.containsKey(cacheKey)) {
@@ -461,7 +476,9 @@ class ApiService {
     String endpoint, {
     bool requireAuth = false,
     Duration timeout = requestTimeout,
+    bool useSaved = true,
   }) async {
+    dynamic saved() => useSaved ? _cachedOrNull(cacheKey) : null;
     final forgotten = _forgotten;
     try {
       final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
@@ -487,12 +504,12 @@ class ApiService {
       return data;
     } on SocketException {
       // 3. Fallback to cache on network failure, decoding from String back to dynamic
-      final cached = _cachedOrNull(cacheKey);
+      final cached = saved();
       if (cached != null) return cached;
 
       throw ApiException("No internet and no cached data.");
     } on TimeoutException {
-      final cached = _cachedOrNull(cacheKey);
+      final cached = saved();
       if (cached != null) return cached;
 
       throw ApiException("Request timed out.");
@@ -507,7 +524,7 @@ class ApiService {
       if (_isConnectionDrop(e)) {
         AppLogger.w("Connection dropped on GET $endpoint: $e", _tag);
 
-        final cached = _cachedOrNull(cacheKey);
+        final cached = saved();
         if (cached != null) return cached;
 
         throw ApiException("Connection lost. Please try again.");

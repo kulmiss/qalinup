@@ -27,7 +27,7 @@ class AppInitializer extends StatefulWidget {
     try {
       final dynamic response = await ApiService().get(
         'user/me',
-        forceRefresh: true,
+        useSaved: false, // older than what's on this phone (Plus just bought)
         requireAuth: true,
       );
       if (response is! Map) return;

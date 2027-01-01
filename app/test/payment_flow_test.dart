@@ -1,9 +1,13 @@
 // Paying for Plus, with a pretend server: paid, refused, tried again, and
 // slow internet. Nobody may pay twice or see the answer of an older try.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:ilays_flutter/Utils/constants.dart';
 
 import 'helpers/demo_screens.dart';
 
@@ -79,6 +83,32 @@ void main() {
       then: () async {
         await waitForDemo(t, 4000);
         expect(find.textContaining('Not enough balance.'), findsOneWidget);
+      },
+      done: (tries) => expect(tries, 1),
+    );
+  });
+
+  // An answer saved on the phone weeks ago said "paid": a false welcome.
+  testWidgets('no internet after paying: an old saved answer is not this payment', (t) async {
+    await pay(
+      t,
+      server: (path, _) {
+        if (path.endsWith('subscribe')) {
+          Hive.box<dynamic>(Constants.hiveApiCache).put('https://api.test/api/v1/subscription/payments/latest', {
+            'data': jsonEncode({
+              'reference': 'OLD',
+              'state': 'paid',
+              'subscription': {'is_premium': true, 'premium_until': '2099-01-01T00:00:00Z'},
+            }),
+            'timestamp': DateTime.now().toIso8601String(),
+          });
+          throw TimeoutException('slow');
+        }
+        throw const SocketException('no internet');
+      },
+      then: () async {
+        await waitForDemo(t, 5000);
+        expect(find.textContaining('Welcome'), findsNothing);
       },
       done: (tries) => expect(tries, 1),
     );

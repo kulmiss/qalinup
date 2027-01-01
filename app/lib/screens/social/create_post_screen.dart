@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/picked_photo.dart';
 import '../../models/post.dart';
 import '../../models/topic.dart';
 import '../../services/api_service.dart';
@@ -120,7 +122,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           : 'Composer opened (max $_maxImages photos)',
       _tag,
     );
-    _restoreDraft();
+    _restoreDraft().then((_) => _restoreLostPhotos());
   }
 
   @override
@@ -234,6 +236,49 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
+  /// Set while the camera or gallery is open for this post.
+  String get _askedKey => '${_draftKey}_photo';
+
+  /// Opens the camera or gallery. Small phones close our app behind it, so
+  /// everything typed is saved first.
+  Future<T> _whilePicking<T>(Future<T> Function() pick) async {
+    _draftTimer?.cancel();
+    await _writeDraft(_draftJson());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_askedKey, true);
+    try {
+      return await pick();
+    } finally {
+      await prefs.remove(_askedKey);
+    }
+  }
+
+  /// The photos of a pick during which Android closed the app.
+  Future<void> _restoreLostPhotos() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_askedKey) != true) return;
+      await prefs.remove(_askedKey);
+      if (!mounted || defaultTargetPlatform != TargetPlatform.android) return;
+
+      final lost = (await _picker.retrieveLostData()).files ?? const [];
+      if (lost.isEmpty) return;
+      AppLogger.i('${lost.length} photo(s) back after a restart', _tag);
+      await _addPicked(lost);
+    } catch (e) {
+      AppLogger.w('Lost photos not restored: $e', _tag);
+    }
+  }
+
+  /// Returns how many fitted.
+  Future<int> _addPicked(List<XFile> picked) async {
+    final files = [for (final x in picked.take(_remaining)) await PickedPhoto.keep(x)];
+    if (!mounted) return 0;
+    setState(() => _newImages.addAll(files));
+    _scheduleDraftSave();
+    return files.length;
+  }
+
   /// Back to an empty post (new) or the saved version (edit).
   void _discardDraft() {
     AppLogger.i('Draft discarded', _tag);
@@ -262,16 +307,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       // pickMultiImage's `limit` must be >= 2, so one slot uses pickImage.
       final picked = _remaining == 1
           ? [
-              ?await _picker.pickImage(
-                    source: ImageSource.gallery,
-                    imageQuality: 80,
-                    maxWidth: 1600,
-                  ),
+              ?await _whilePicking(
+                () => _picker.pickImage(
+                  source: ImageSource.gallery,
+                  imageQuality: 80,
+                  maxWidth: 1600,
+                ),
+              ),
             ]
-          : await _picker.pickMultiImage(
-              imageQuality: 80,
-              maxWidth: 1600,
-              limit: _remaining,
+          : await _whilePicking(
+              () => _picker.pickMultiImage(
+                imageQuality: 80,
+                maxWidth: 1600,
+                limit: _remaining,
+              ),
             );
 
       if (picked.isEmpty) {
@@ -280,12 +329,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       }
       if (!mounted) return;
 
-      final allowed = picked.take(_remaining).toList();
-      setState(() => _newImages.addAll(allowed.map((x) => File(x.path))));
-      _scheduleDraftSave();
-      AppLogger.i('Added ${allowed.length} photo(s), now $_imageCount', _tag);
+      final added = await _addPicked(picked);
+      if (!mounted) return;
+      AppLogger.i('Added $added photo(s), now $_imageCount', _tag);
 
-      if (picked.length > allowed.length) _limitReached();
+      if (picked.length > added) _limitReached();
     } catch (e) {
       AppLogger.e('Gallery pick failed: $e', tag: _tag);
       if (!mounted) return;
@@ -298,14 +346,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     AppLogger.i('Opening camera', _tag);
 
     try {
-      final shot = await _picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 80,
-        maxWidth: 1600,
+      final shot = await _whilePicking(
+        () => _picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+          maxWidth: 1600,
+        ),
       );
       if (shot == null || !mounted) return;
-      setState(() => _newImages.add(File(shot.path)));
-      _scheduleDraftSave();
+      await _addPicked([shot]);
       AppLogger.i('Camera photo added, now $_imageCount', _tag);
     } catch (e) {
       AppLogger.e('Camera failed: $e', tag: _tag);

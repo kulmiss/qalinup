@@ -13,6 +13,7 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/picked_photo.dart';
 import '../../dialogs/set_options_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
@@ -638,7 +639,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
     if (picked == null || !mounted) return;
 
-    final file = File(picked.path);
+    final file = await PickedPhoto.keep(picked);
+    if (!mounted) return;
     setState(() {
       card.localImage = file; // preview while it uploads
       card.uploading = true;
