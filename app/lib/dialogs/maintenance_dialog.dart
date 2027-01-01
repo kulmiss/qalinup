@@ -94,9 +94,10 @@ class _MaintenanceDialogState extends State<MaintenanceDialog>
     if (_checking) return;
     _checking = true;
     try {
-      await ApiService().get('user/me', forceRefresh: true, requireAuth: true);
+      await ApiService().get('user/me', useSaved: false, requireAuth: true);
     } catch (e) {
-      final stillDown = e is! ApiException || e.statusCode == 503;
+      // No answer at all (no internet) says nothing either.
+      final stillDown = e is! ApiException || (e.statusCode ?? 500) >= 500;
       _checking = false;
       if (stillDown) return;
     }

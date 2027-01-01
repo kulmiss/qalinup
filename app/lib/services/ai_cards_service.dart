@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/picked_photo.dart';
 import '../l10n/l10n.dart';
 import 'api_service.dart';
 
@@ -146,7 +147,7 @@ class AiCardsService {
       maxWidth: 2400,
       maxHeight: 2400,
     );
-    return x == null ? null : File(x.path);
+    return x == null ? null : PickedPhoto.keep(x);
   }
 
   static Future<File?> _pdf() async {

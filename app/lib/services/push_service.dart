@@ -243,7 +243,7 @@ class PushService {
         await user.setSubscription({'premium_until': until.toIso8601String()});
       } else {
         // No date in the push: ask the server.
-        final res = await ApiService().get('subscription', forceRefresh: true, requireAuth: true);
+        final res = await ApiService().get('subscription', useSaved: false, requireAuth: true);
         if (res is Map) await user.setSubscription(Map<String, dynamic>.from(res));
       }
       AppLogger.i('Plus turned on from a push (until ${user.premiumUntil})', _tag);

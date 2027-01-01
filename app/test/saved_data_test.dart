@@ -11,12 +11,16 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ilays_flutter/Utils/app_initializer.dart';
 import 'package:ilays_flutter/Utils/app_routes.dart';
 import 'package:ilays_flutter/Utils/constants.dart';
+import 'package:ilays_flutter/Utils/nav.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_keys.dart';
 import 'package:ilays_flutter/Utils/shared_prefs_manager.dart';
+import 'package:ilays_flutter/dialogs/maintenance_dialog.dart';
 import 'package:ilays_flutter/models/study_set.dart';
 import 'package:ilays_flutter/providers/user_provider.dart';
+import 'package:ilays_flutter/screens/premium/subscription_screen.dart';
 import 'package:ilays_flutter/screens/study/create_set_screen.dart';
 import 'package:ilays_flutter/screens/study/study_set_detail_screen.dart';
 import 'package:ilays_flutter/services/api_service.dart';
@@ -59,6 +63,93 @@ void main() {
     await SharedPrefsManager.remove(SharedPrefsKeys.offlineQueue);
     OfflineQueue.restartForTest();
     ApiService.clockSkew = null;
+  });
+
+  group('answers that must come from the server itself', () {
+    // Plus bought (or a new name) after the last "user/me": opening the app
+    // without internet turned Plus off again.
+    test('opening without internet keeps Plus and the new name', () async {
+      var online = true;
+      final api = FakeApi((_) => online
+          ? {
+              'id': 7,
+              'uid': 'u7',
+              'name': 'Old Name',
+              'subscription': {'is_premium': false, 'premium_until': null},
+            }
+          : throw const SocketException('no internet'));
+      await api.run(() async {
+        final user = UserProvider();
+        await AppInitializer.refreshUserInBackground(user);
+        await user.setSubscription({'premium_until': '2099-01-01T00:00:00Z'});
+        await user.setName('New Name');
+
+        online = false;
+        await AppInitializer.refreshUserInBackground(user);
+        expect(user.isPremium, isTrue);
+        expect(user.name, 'New Name');
+      });
+    });
+
+    testWidgets('My subscription without internet keeps Plus', (t) async {
+      var online = true;
+      final api = FakeApi((_) => online
+          ? {
+              'subscription': {'is_premium': false, 'premium_until': null},
+              'days_left': 0,
+              'payments': [
+                {'id': 1, 'reference': 'REF77', 'amount': '2.00', 'currency': 'USD', 'state': 'failed', 'created_at': '2026-12-01T10:00:00Z'},
+              ],
+              'periods': <Object>[],
+            }
+          : throw const SocketException('no internet'));
+      await api.run(() async {
+        await t.runAsync(() => ApiService().get('subscription/history', requireAuth: true));
+        online = false;
+        final user = UserProvider();
+        await t.runAsync(() => user.setSubscription({'premium_until': '2099-01-01T00:00:00Z'}));
+        await t.pumpWidget(ChangeNotifierProvider.value(
+          value: user,
+          child: const MaterialApp(home: SubscriptionScreen()),
+        ));
+        for (var i = 0; i < 10; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        expect(user.isPremium, isTrue);
+        expect(find.textContaining('2.00'), findsWidgets); // the saved list still shows
+      });
+    });
+
+    testWidgets('maintenance is not over because the internet is gone', (t) async {
+      var online = true;
+      final api = FakeApi((_) => online ? {'id': 7} : throw const SocketException('no internet'));
+      await api.run(() async {
+        await t.runAsync(() => ApiService().get('user/me', requireAuth: true));
+        online = false;
+        await t.pumpWidget(MaterialApp(
+          navigatorKey: rootNavigatorKey,
+          initialRoute: 'wall',
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute<void>(
+              builder: (_) => const MaintenanceDialog(title: 'Maintenance', message: 'Back soon'),
+            ),
+          ],
+          onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const Text('app started')),
+        ));
+        for (var i = 0; i < 32; i++) {
+          await t.pump(const Duration(seconds: 1));
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+        }
+        expect(find.text('app started'), findsNothing);
+        online = true;
+        for (var i = 0; i < 32; i++) {
+          await t.pump(const Duration(seconds: 1));
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2)));
+        }
+        expect(find.text('app started'), findsOneWidget);
+      });
+    });
   });
 
   group('offline results', () {

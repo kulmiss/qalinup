@@ -156,16 +156,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       _error = null;
     });
     try {
-      final res = await ApiService().get(
-        'subscription/history',
-        requireAuth: true,
-        forceRefresh: true,
-      );
+      const path = 'subscription/history';
+      var saved = false;
+      Object? res;
+      try {
+        res = await ApiService().get(path, requireAuth: true, useSaved: false);
+      } on ApiException catch (e) {
+        if (e.statusCode != null) rethrow;
+        saved = true; // no internet: the list from last time
+        res = await ApiService().get(path, requireAuth: true);
+      }
       final data = Map<String, dynamic>.from(res as Map);
 
-      // Keep the rest of the app in step (Plus badge, ads, locks).
+      // Keep the rest of the app in step (Plus badge, ads, locks). Not with
+      // the saved list: Plus can be newer than that.
       final sub = data['subscription'];
-      if (sub is Map && mounted) {
+      if (sub is Map && !saved && mounted) {
         await context.read<UserProvider>().setSubscription(Map<String, dynamic>.from(sub));
       }
 
