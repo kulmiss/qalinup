@@ -45,4 +45,19 @@ class ScheduleConfigTest extends TestCase
         $this->assertSame($cron, $reminder->expression);
         $this->assertTrue((new \Cron\CronExpression($reminder->expression))->getNextRunDate() instanceof \DateTime);
     }
+
+    /**
+     * A job the server kills halfway leaves its "I'm running" mark behind.
+     * It lasted a day: no payment was closed until then, and the next day's
+     * reminders (sent at the same minute) were skipped.
+     */
+    public function test_a_killed_job_runs_again_soon(): void
+    {
+        $jobs = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->filter(fn ($e) => $e->withoutOverlapping);
+        $this->assertGreaterThan(3, $jobs->count());
+        foreach ($jobs as $job) {
+            $this->assertLessThanOrEqual(60, $job->expiresAt, (string) ($job->command ?? $job->description));
+        }
+    }
 }
