@@ -220,7 +220,7 @@ class _WallButtonState extends State<WallButton> {
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
         decoration: BoxDecoration(
           color: WallColors.indigo,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
               color: WallColors.indigoDark,

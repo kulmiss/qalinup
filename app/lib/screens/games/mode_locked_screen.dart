@@ -147,7 +147,7 @@ class ModeLockedScreen extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: _yellow,
                           foregroundColor: _navy,
-                          shape: const StadiumBorder(),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           elevation: 0,
                         ),
                         child: AutoText(
@@ -199,7 +199,7 @@ class _PlusBadge extends StatelessWidget {
           height: 52,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Icon(Icons.auto_stories_rounded, color: _navy, size: 30),
         ),

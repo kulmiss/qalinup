@@ -283,7 +283,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -454,7 +454,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                     style: FilledButton.styleFrom(
                       backgroundColor: c.accent,
                       elevation: 0,
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     child: AutoText(
                       tr('Start game'),
@@ -493,7 +493,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       decoration: BoxDecoration(
         // Same as the quiz options: card colour, outlined.
         color: tone?.withValues(alpha: 0.12) ?? c.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: tone ?? c.border,
           width: tone == null ? 1.5 : 2,
@@ -578,7 +578,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: c.border),
           ),
           child: Row(
@@ -650,7 +650,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
             style: FilledButton.styleFrom(
               backgroundColor: c.accent,
               elevation: 0,
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             child: AutoText(
               tr('Play again'),

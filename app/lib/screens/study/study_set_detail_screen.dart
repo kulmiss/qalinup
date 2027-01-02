@@ -436,7 +436,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
               child: InteractiveViewer(
                 maxScale: 4,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                   child: CachedNetworkImage(
                     imageUrl: url,
                     fit: BoxFit.contain,

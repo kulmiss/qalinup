@@ -257,7 +257,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             onSelected: (v) {
               if (v == 'copy') _copyLink();

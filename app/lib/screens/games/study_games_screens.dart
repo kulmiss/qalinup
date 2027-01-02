@@ -482,7 +482,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: theme.colorScheme.primary.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: theme.colorScheme.primary.withValues(alpha: 0.25),
             width: 1.5,
@@ -562,15 +562,15 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
               : cardColorOf(theme),
           contentPadding: const EdgeInsets.all(16),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: borderOf(theme), width: 2),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: color, width: 2),
           ),
           disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: color, width: 2),
           ),
         ),
@@ -588,7 +588,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
               onPressed: _written.text.trim().isEmpty ? null : _checkWritten,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(120, 48),
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               child: AutoText(
                 tr('Check'),
@@ -722,7 +722,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
                       color: cardColorOf(theme),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: border),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -804,7 +804,7 @@ class _AnswerReveal extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: masteredGreen.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: masteredGreen, width: 2),
       ),
       child: Column(
@@ -855,7 +855,7 @@ class _TermCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderOf(theme), width: 1.5),
         boxShadow: [
           BoxShadow(
@@ -877,7 +877,7 @@ class _TermCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   tr('TERM'),
@@ -1000,7 +1000,7 @@ class _FeedbackBar extends StatelessWidget {
               onPressed: onNext,
               style: FilledButton.styleFrom(
                 backgroundColor: color,
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               child: AutoText(
                 last ? tr('See results') : tr('Continue'),
@@ -1056,9 +1056,9 @@ class _OptionTile extends StatelessWidget {
         scale: state == _OptState.right ? 1.02 : 1,
         child: Material(
           color: marked ? color.withValues(alpha: 0.1) : cardColorOf(theme),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: DashedBorder(
               enabled: revealed,
@@ -1067,7 +1067,7 @@ class _OptionTile extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: revealed ? Colors.transparent : color,
                   width: 2,
@@ -1139,7 +1139,7 @@ class _BottomButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shape = StadiumBorder();
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Row(
@@ -1195,7 +1195,7 @@ class _Pill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: FittedBox(
       fit: BoxFit.scaleDown,
@@ -1239,7 +1239,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [

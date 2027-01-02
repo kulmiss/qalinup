@@ -99,7 +99,7 @@ class AppTheme {
         color: const Color(0xFFFFFFFF), // light cards
         shadowColor: Colors.black.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: Colors.black.withValues(alpha: 0.04),
             width: 1,
@@ -123,7 +123,7 @@ class AppTheme {
 
       // --- LIST TILES ---
       listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         iconColor: colorScheme.onSurfaceVariant,
         textColor: colorScheme.onSurface,
@@ -134,7 +134,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -148,7 +148,7 @@ class AppTheme {
           elevation: 2,
           shadowColor: appAccent.withValues(alpha: 0.3),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -160,7 +160,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           side: BorderSide(color: colorScheme.outlineVariant),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
@@ -179,18 +179,18 @@ class AppTheme {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: Colors.black.withValues(alpha: 0.05),
             width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: appAccent, width: 1.5),
         ),
       ),
@@ -207,7 +207,7 @@ class AppTheme {
         backgroundColor: const Color(0xFF282E3E),
         elevation: 0,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentTextStyle: const TextStyle(
           fontFamily: 'Hurme',
           color: Colors.white,
@@ -326,7 +326,7 @@ class AppTheme {
         color: Constants.cardDarkColor,
         shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: Color(0xFF2E3856), width: 1),
         ),
       ),
@@ -353,7 +353,7 @@ class AppTheme {
 
       // --- LIST TILES ---
       listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         iconColor: colorScheme.onSurfaceVariant,
         textColor: colorScheme.onSurface,
@@ -364,7 +364,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -378,7 +378,7 @@ class AppTheme {
           elevation: 2,
           shadowColor: Colors.black.withValues(alpha: 0.4),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -396,7 +396,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: accentText,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
@@ -415,18 +415,18 @@ class AppTheme {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(
             color: Colors.white.withValues(alpha: 0.12),
             width: 1,
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: appAccent, width: 1.5),
         ),
       ),
@@ -443,7 +443,7 @@ class AppTheme {
         backgroundColor: const Color(0xFF2E3856),
         elevation: 0,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentTextStyle: const TextStyle(
           fontFamily: 'Hurme',
           color: Colors.white,

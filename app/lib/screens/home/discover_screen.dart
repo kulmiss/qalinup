@@ -1322,7 +1322,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 foregroundColor: AppTheme.accentText(context),
                 side: const BorderSide(color: _accent, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               icon: const Icon(Icons.dynamic_feed_rounded),
               label: Text(
@@ -1489,7 +1489,7 @@ class _StartHereCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: c.card,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: c.border, width: 1.5),
         ),
         padding: const EdgeInsets.all(16),
@@ -1554,7 +1554,7 @@ class _StartHereCard extends StatelessWidget {
                         backgroundColor: _accent,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       icon: const Icon(Icons.add_rounded, size: 22),
                       label: AutoText(
@@ -1577,7 +1577,7 @@ class _StartHereCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.accentText(context),
                           side: BorderSide(color: c.border, width: 1.5),
-                          shape: const StadiumBorder(),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         icon: const Icon(Icons.explore_rounded, size: 20),
                         label: AutoText(
@@ -1629,14 +1629,14 @@ class _JumpBackTile extends StatelessWidget {
       width: width,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: c.border, width: 1.5),
           color: c.card,
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -1694,7 +1694,7 @@ class _JumpBackTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: _masteredGreen.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           '$pct%',
@@ -1742,7 +1742,7 @@ class _JumpBackTile extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: _accent,
                         elevation: 0,
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
                       label: AutoText(
@@ -1826,7 +1826,7 @@ class _StatusChip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1964,7 +1964,7 @@ class _QuizletSetTile extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: pillBg,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -2038,7 +2038,7 @@ class _QuizletSetTile extends StatelessWidget {
                       size: 20,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     onSelected: (v) {
                       if (v == 'open') onTap();

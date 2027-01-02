@@ -818,7 +818,7 @@ class _PlanCard extends StatelessWidget {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: card,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: Color.lerp(border, Colors.transparent, t)!,
                       width: 2,
@@ -844,7 +844,7 @@ class _PlanCard extends StatelessWidget {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -980,7 +980,7 @@ class _PlanCard extends StatelessWidget {
                               Color(0xFFFFB300),
                             ],
                           ),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
                               color: _yellow.withValues(alpha: 0.4),
@@ -1192,10 +1192,10 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                     tr("This number will be linked to your account and can't be changed later."),
                 helperMaxLines: 2,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: _indigo, width: 2),
                 ),
               ),
@@ -1281,7 +1281,7 @@ class _PayingDialogState extends State<_PayingDialog>
     return PopScope(
       canPop: false, // stays until the payment has an answer
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
           child: SingleChildScrollView(
@@ -1330,7 +1330,7 @@ class _PayingDialogState extends State<_PayingDialog>
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: border, width: 1.5),
                   ),
                   child: Column(
@@ -1508,7 +1508,7 @@ class _PaymentResultDialog extends StatelessWidget {
     final (title, icon, color) = _style;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
         child: SingleChildScrollView(
@@ -1785,7 +1785,7 @@ class _CompareTableState extends State<_CompareTable> {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1906,7 +1906,7 @@ class _LipButtonState extends State<_LipButton> {
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
         decoration: BoxDecoration(
           color: _indigo,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(color: _indigoDark, offset: Offset(0, _down ? 1 : 4)),
           ],

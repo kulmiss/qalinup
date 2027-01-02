@@ -785,7 +785,7 @@ class _ChallengeDialog extends StatelessWidget {
 
     return Dialog(
       backgroundColor: cardColorOf(theme),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 18),
@@ -815,7 +815,7 @@ class _ChallengeDialog extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: scheme.primary,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -867,7 +867,7 @@ class _ChallengeDialog extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onChallenge,
                   style: FilledButton.styleFrom(
-                    shape: const StadiumBorder(),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   icon: const Icon(Icons.bolt_rounded),
                   label: AutoText(
@@ -1005,7 +1005,7 @@ class _MatchTile extends StatelessWidget {
       color: activeColor != null
           ? activeColor.withValues(alpha: 0.12)
           : baseCardColor,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       border: Border.all(
         color: activeColor ?? borderOf(theme),
         width: selected || matched || wrong ? 2.2 : 1.2,
@@ -1029,9 +1029,9 @@ class _MatchTile extends StatelessWidget {
 
     final body = Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         onTap: cleared ? null : onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -1133,7 +1133,7 @@ class _BottomButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const shape = StadiumBorder();
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Row(
@@ -1185,7 +1185,7 @@ class _Pill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: FittedBox(
       fit: BoxFit.scaleDown,
@@ -1228,7 +1228,7 @@ class _StatBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [

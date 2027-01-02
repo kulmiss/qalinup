@@ -135,7 +135,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
               decoration: InputDecoration(
                 hintText: tr('For example: the app froze when I opened a set...'),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
@@ -148,7 +148,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                 color: isDark
                     ? Colors.white.withValues(alpha: 0.03)
                     : Colors.black.withValues(alpha: 0.02),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.08)
@@ -226,7 +226,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: _accent,
                   foregroundColor: Colors.white,
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 icon: _sending
                     ? const SizedBox(

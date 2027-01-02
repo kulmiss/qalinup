@@ -74,7 +74,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
       backgroundColor: theme.cardColor,
       elevation: 4,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       // Ensures the dialog expands nicely across the screen width with good margins
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -256,7 +256,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                       backgroundColor: isDarkMode ? Colors.white24 : brandColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       elevation: 0,
                     ),
                     child: AutoText(

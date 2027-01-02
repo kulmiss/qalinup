@@ -501,7 +501,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   foregroundColor: Colors.redAccent,
                   disabledForegroundColor:
                       Colors.redAccent.withValues(alpha: 0.5),
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 icon: _loggingOut
                     ? const SizedBox(
@@ -576,7 +576,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: isDarkMode
             ? Colors.white.withValues(alpha: 0.04)
             : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDarkMode
               ? Colors.white.withValues(alpha: 0.08)
@@ -625,7 +625,7 @@ Future<bool> _confirm(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Text(title),
       content: Text(message),
       actions: [
@@ -679,7 +679,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     return AlertDialog(
       scrollable: true, // keyboard + longer Somali text on small phones
       // Scrolls instead of overflowing when the keyboard opens.
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       icon: const Icon(
         Icons.warning_amber_rounded,
         color: Colors.redAccent,
@@ -789,7 +789,7 @@ class _OnceSheetLayout extends StatelessWidget {
               child: FilledButton(
                 onPressed: saving ? null : onSave,
                 style: FilledButton.styleFrom(
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: saving
                     ? const SizedBox(
@@ -921,7 +921,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
         decoration: InputDecoration(
           labelText: tr('Name'),
           errorText: _error,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     );

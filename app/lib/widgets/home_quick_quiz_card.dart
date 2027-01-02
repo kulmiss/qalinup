@@ -185,7 +185,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.section,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -311,7 +311,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
           decoration: BoxDecoration(
             color: c.panel,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             children: [
@@ -373,7 +373,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                         style: FilledButton.styleFrom(
                           backgroundColor: c.accent,
                           elevation: 0,
-                          shape: const StadiumBorder(),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         child: AutoText(
                           last ? tr('See result') : tr('Next question'),
@@ -428,7 +428,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: c.border),
           ),
           child: Row(
@@ -492,7 +492,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
             style: FilledButton.styleFrom(
               backgroundColor: c.accent,
               elevation: 0,
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             child: AutoText(
               tr('Try again'),
@@ -601,7 +601,7 @@ class _OptionTileState extends State<_OptionTile> {
         duration: const Duration(milliseconds: 220),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: widget.revealed ? Colors.transparent : border,
             width: widget.state == _OptionState.idle ? 1.5 : 2,
@@ -610,7 +610,7 @@ class _OptionTileState extends State<_OptionTile> {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             onTap: _idle ? widget.onTap : null,
             onTapDown: (_) => _setPressed(true),
             onTapUp: (_) => _setPressed(false),

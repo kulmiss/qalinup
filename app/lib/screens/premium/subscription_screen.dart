@@ -286,7 +286,7 @@ class _StatusCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _gold.withValues(alpha: dark ? 0.10 : 0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: fg.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -332,7 +332,7 @@ class _StatusCard extends StatelessWidget {
             child: FilledButton(
               onPressed: onGetPlus,
               style: FilledButton.styleFrom(
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               child: Text(
                 active
@@ -614,7 +614,7 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
                     : const Icon(Icons.ios_share_rounded),
                 label: Text(tr('Share receipt')),
                 style: FilledButton.styleFrom(
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
               ),
             ),

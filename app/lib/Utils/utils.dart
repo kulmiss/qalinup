@@ -118,7 +118,7 @@ class Utils {
       child: Dialog(
         // Use theme's surface color instead of hardcoded background
         backgroundColor: colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: SingleChildScrollView(
@@ -166,7 +166,7 @@ class Utils {
                         Navigator.of(context, rootNavigator: true).pop(),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     child: Text(tr("Understand & Log In")),
                   ),

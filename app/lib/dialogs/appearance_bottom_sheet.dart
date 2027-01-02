@@ -156,10 +156,10 @@ class _ThemeOption extends StatelessWidget {
       color: selected
           ? theme.colorScheme.primary.withValues(alpha: 0.12)
           : theme.colorScheme.onSurface.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(

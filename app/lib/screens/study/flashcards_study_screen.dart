@@ -283,7 +283,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
                           back: next.definition,
                           backImageUrl: next.imageUrl,
                           fontSize: 18,
-                          radius: 36,
+                          radius: 16,
                         ),
                       ),
                     ),
@@ -363,7 +363,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: card,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: border),
             ),
             child: Row(
@@ -598,7 +598,7 @@ class _SwipeCardState extends State<_SwipeCard>
                   back: widget.card.definition,
                   backImageUrl: widget.card.imageUrl,
                   fontSize: 18,
-                  radius: 36,
+                  radius: 16,
                 ),
               ),
 
@@ -608,7 +608,7 @@ class _SwipeCardState extends State<_SwipeCard>
                   child: IgnorePointer(
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(36),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: tint.withValues(alpha: strength),
                           width: 1.5,
@@ -675,7 +675,7 @@ class _CountBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color, width: 1.5),
         color: color.withValues(alpha: 0.08),
       ),

@@ -153,7 +153,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         icon: Icon(icon),
         label: Text(label),

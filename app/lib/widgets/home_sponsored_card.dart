@@ -68,12 +68,12 @@ class _SponsoredCardState extends State<SponsoredCard> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: border),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _open,
@@ -177,7 +177,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                           backgroundColor: _accent.withValues(alpha: 0.12),
                           foregroundColor: AppTheme.accentText(context),
                           elevation: 0,
-                          shape: const StadiumBorder(),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,

@@ -30,7 +30,7 @@ class FlipCard extends StatefulWidget {
     required this.front,
     required this.back,
     this.fontSize = 18,
-    this.radius = 20,
+    this.radius = 12,
     this.backImageUrl,
     this.showImageHint = true,
   });
@@ -193,7 +193,7 @@ class _CardImage extends StatelessWidget {
       height: 90,
       decoration: BoxDecoration(
         color: soft,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
       child: child,
@@ -205,7 +205,7 @@ class _CardImage extends StatelessWidget {
       // Only as tall as the picture (no empty band above/below it).
       heightFactor: 1,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: CachedNetworkImage(
           imageUrl: url,
           fit: BoxFit.contain,

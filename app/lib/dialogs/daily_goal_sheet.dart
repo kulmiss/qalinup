@@ -116,10 +116,10 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
       color: selected
           ? scheme.primary.withValues(alpha: 0.12)
           : scheme.onSurface.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () => _pick(cards),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(

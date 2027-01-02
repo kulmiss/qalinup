@@ -308,7 +308,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         disabledBackgroundColor: _accent,
                         foregroundColor: Colors.white,
                         disabledForegroundColor: Colors.white,
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       child: _saving
                           ? const SizedBox(
@@ -537,7 +537,7 @@ class _MiniCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.15),
@@ -598,7 +598,7 @@ class _FeatureRow extends StatelessWidget {
               color: isDark
                   ? Colors.white.withValues(alpha: 0.06)
                   : _accent.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Text(emoji, style: const TextStyle(fontSize: 18)),
           ),
@@ -738,7 +738,7 @@ class _OptionCard extends StatelessWidget {
                 : (isDark
                       ? Colors.white.withValues(alpha: 0.04)
                       : Colors.black.withValues(alpha: 0.025)),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
                   ? _accent
@@ -761,7 +761,7 @@ class _OptionCard extends StatelessWidget {
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.06)
                         : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     option.emoji,

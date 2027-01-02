@@ -184,7 +184,7 @@ class PlusMembershipSheet extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   color: _gold.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(Icons.workspace_premium_rounded, color: fg, size: 28),
               ),
@@ -233,7 +233,7 @@ class PlusMembershipSheet extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: scheme.onSurface.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: scheme.onSurface.withValues(alpha: 0.08)),
             ),
             child: Row(
@@ -272,7 +272,7 @@ class PlusMembershipSheet extends StatelessWidget {
             child: FilledButton(
               onPressed: () => Navigator.pop(context, 'extend'),
               style: FilledButton.styleFrom(
-                shape: const StadiumBorder(),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               child: AutoText(
                 tr('Extend membership'),

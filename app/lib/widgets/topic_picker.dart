@@ -240,7 +240,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                   side: BorderSide(color: scheme.primary),
-                                  shape: const StadiumBorder(),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 ),
                               for (final t in results)
                                 if (!_picked.contains(t))

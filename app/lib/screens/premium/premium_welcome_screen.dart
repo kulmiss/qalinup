@@ -225,7 +225,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                           Container(
                             decoration: BoxDecoration(
                               color: cardColor,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: border),
                             ),
                             child: Column(
@@ -420,7 +420,7 @@ class _LipButtonState extends State<_LipButton> {
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
         decoration: BoxDecoration(
           color: _indigo,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(color: _indigoDark, offset: Offset(0, _down ? 1 : 4)),
           ],

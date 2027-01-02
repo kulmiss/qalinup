@@ -300,7 +300,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                 child: FilledButton(
                   onPressed: _types.isEmpty ? null : _startTest,
                   style: FilledButton.styleFrom(
-                    shape: const StadiumBorder(),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   child: AutoText(
                     trf('Start test · {0}', [questionsText(_count)]),
@@ -350,7 +350,7 @@ class _Panel extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderOf(theme)),
       ),
       clipBehavior: Clip.antiAlias,

@@ -272,7 +272,7 @@ class _PostCardState extends State<PostCard> {
     return Container(
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.border, width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
@@ -539,7 +539,7 @@ class _PostGalleryState extends State<_PostGallery> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   '${_page + 1}/${widget.urls.length}',
@@ -1063,7 +1063,7 @@ class PostCardSkeleton extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.border, width: 1.5),
       ),
       child: Column(
@@ -1229,7 +1229,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.black45,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '${_index + 1} / ${widget.imageUrls.length}',

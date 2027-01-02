@@ -350,7 +350,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
           ),
           // Appearance
@@ -448,7 +448,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Colors.white.withValues(alpha: 0.15)
                             : Colors.grey.shade300,
                       ),
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     child: isLoading
                         ? const SizedBox(
@@ -499,7 +499,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Colors.white.withValues(alpha: 0.15)
                             : Colors.grey.shade300,
                       ),
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,

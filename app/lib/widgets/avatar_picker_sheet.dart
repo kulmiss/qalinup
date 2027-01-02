@@ -219,7 +219,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
               child: FilledButton(
                 onPressed: _picked == null || _saving ? null : _save,
                 style: FilledButton.styleFrom(
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: _saving
                     ? const SizedBox(
@@ -260,7 +260,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         side: BorderSide(
           color: on ? scheme.primary : scheme.onSurface.withValues(alpha: 0.12),
         ),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }

@@ -209,7 +209,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
               color: tone?.withValues(alpha: 0.12) ?? card,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: tone ?? border, width: 2),
             ),
             child: LayoutBuilder(
@@ -382,7 +382,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
             onPressed: () => setState(_build),
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             child: AutoText(
               tr('Play again'),
@@ -424,7 +424,7 @@ class _AnswerButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: color,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         icon: Icon(icon, size: 24),
         label: AutoText(

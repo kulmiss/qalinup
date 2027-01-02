@@ -294,7 +294,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: tone?.withValues(alpha: 0.12) ?? card,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: tone ?? _indigo, width: 2),
                     ),
                     child: FitWords(
@@ -319,7 +319,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.question_mark_rounded,
@@ -390,7 +390,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
             onPressed: () => setState(_deal),
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             child: AutoText(
               tr('Play again'),
@@ -423,7 +423,7 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: _indigo.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

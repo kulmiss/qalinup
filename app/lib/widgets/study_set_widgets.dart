@@ -204,7 +204,7 @@ class StudyMode {
   });
 }
 
-/// Study modes as one grouped card with rows, like Quizlet's list.
+/// Study modes, one small card each.
 class ModeGroup extends StatelessWidget {
   final List<StudyMode> modes;
   final bool enabled;
@@ -277,26 +277,17 @@ class ModeGroup extends StatelessWidget {
             ),
 
           // ---- Mode rows ----
-          Container(
-            decoration: BoxDecoration(
-              color: cardColorOf(theme),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border),
+          for (final mode in modes)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: cardColorOf(theme),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _ModeRow(mode: mode, enabled: enabled, subtext: subtext),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < modes.length; i++) ...[
-                  if (i > 0) Divider(height: 1, indent: 70, color: border),
-                  _ModeRow(
-                    mode: modes[i],
-                    enabled: enabled,
-                    subtext: subtext,
-                  ),
-                ],
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -337,23 +328,23 @@ class _ModeRow extends StatelessWidget {
       child: InkWell(
         onTap: enabled ? mode.onTap : null,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
           child: Row(
             children: [
               // Icon tile, with a ✓ badge once played
               SizedBox(
-                width: 44,
-                height: 44,
+                width: 36,
+                height: 36,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
-                      width: 44,
-                      height: 44,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
                         mode.icon,
@@ -455,15 +446,15 @@ class _ModeRow extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      locked
-                          ? tr('Played · Unlock unlimited plays with Plus')
-                          : mode.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: subtext, fontSize: 12),
-                    ),
+                    if (locked) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        tr('Played · Unlock unlimited plays with Plus'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: subtext, fontSize: 12),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -514,9 +505,9 @@ class TermTile extends StatelessWidget {
 
     return Material(
       color: color ?? cardColorOf(theme),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         onLongPress: () {
           Clipboard.setData(
@@ -529,7 +520,7 @@ class TermTile extends StatelessWidget {
           // Less space above and right: the star brings its own (tap area).
           padding: const EdgeInsets.fromLTRB(18, 8, 8, 16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderOf(theme)),
           ),
           child: Column(
@@ -666,7 +657,7 @@ class StatusTag extends StatelessWidget {
         color: color.withValues(
           alpha: group == CardGroup.notStudied ? 0.08 : 0.14,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -731,7 +722,7 @@ class ProgressCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderOf(theme)),
       ),
       child: Column(
@@ -851,7 +842,7 @@ class ProgressRow extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
         child: Row(
