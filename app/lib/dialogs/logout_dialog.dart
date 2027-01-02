@@ -181,9 +181,7 @@ class LogoutDialog extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: _red,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          shape: const StadiumBorder(),
                         ),
                         child: AutoText(
                           tr('Log out'),
@@ -204,9 +202,7 @@ class LogoutDialog extends StatelessWidget {
                         onPressed: () => Navigator.pop(context, false),
                         style: TextButton.styleFrom(
                           foregroundColor: text.withValues(alpha: 0.75),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          shape: const StadiumBorder(),
                         ),
                         child: AutoText(
                           tr('Stay signed in'),

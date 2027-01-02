@@ -225,7 +225,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                           Container(
                             decoration: BoxDecoration(
                               color: cardColor,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: border),
                             ),
                             child: Column(

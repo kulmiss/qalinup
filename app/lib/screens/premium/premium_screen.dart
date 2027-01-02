@@ -818,7 +818,7 @@ class _PlanCard extends StatelessWidget {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: card,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: Color.lerp(border, Colors.transparent, t)!,
                       width: 2,
@@ -980,7 +980,7 @@ class _PlanCard extends StatelessWidget {
                               Color(0xFFFFB300),
                             ],
                           ),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
                               color: _yellow.withValues(alpha: 0.4),
@@ -1281,7 +1281,7 @@ class _PayingDialogState extends State<_PayingDialog>
     return PopScope(
       canPop: false, // stays until the payment has an answer
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
           child: SingleChildScrollView(
@@ -1508,7 +1508,7 @@ class _PaymentResultDialog extends StatelessWidget {
     final (title, icon, color) = _style;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
         child: SingleChildScrollView(

@@ -91,11 +91,11 @@ class HomeBottomNavBar extends StatelessWidget {
     final selected = dark ? Colors.white : _accent;
     final idle = dark ? const Color(0xFF8A8FB0) : const Color(0xFF9CA3AF);
 
-    Widget item(int index, IconData icon, String tooltip) {
+    Widget item(int index, IconData icon, String label) {
       final isSel = index == currentIndex && index != 1; // Create never "sticks"
 
       final cell = Tooltip(
-        message: tooltip,
+        message: label,
         child: InkResponse(
           onTap: () => index == 1
               ? showCreateSheet(context)
@@ -103,10 +103,24 @@ class HomeBottomNavBar extends StatelessWidget {
           radius: 34,
           highlightColor: Colors.transparent,
           child: SizedBox.expand(
-            child: Icon(
-              icon,
-              size: 26,
-              color: isSel ? selected : idle,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 24, color: isSel ? selected : idle),
+                const SizedBox(height: 3),
+                Flexible(
+                  child: FittedBox(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: isSel ? selected : idle,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

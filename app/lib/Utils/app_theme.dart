@@ -73,22 +73,23 @@ class AppTheme {
 
       // --- APP BAR ---
       appBarTheme: AppBarTheme(
-        backgroundColor: appAccent.withValues(alpha: 0.95),
-        foregroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF9F9FB),
+        foregroundColor: const Color(0xFF282E3E),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Color(0xFF282E3E)),
+        actionsIconTheme: const IconThemeData(color: Color(0xFF282E3E)),
         titleTextStyle: const TextStyle(
           fontFamily: 'Hurme',
-          color: Colors.white,
+          color: Color(0xFF282E3E),
           fontSize: 16,
           fontWeight: FontWeight.bold,
         ),
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: appAccent,
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
         ),
       ),
 
@@ -98,7 +99,7 @@ class AppTheme {
         color: const Color(0xFFFFFFFF), // light cards
         shadowColor: Colors.black.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
             color: Colors.black.withValues(alpha: 0.04),
             width: 1,
@@ -133,9 +134,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -149,9 +148,7 @@ class AppTheme {
           elevation: 2,
           shadowColor: appAccent.withValues(alpha: 0.3),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -163,9 +160,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
           side: BorderSide(color: colorScheme.outlineVariant),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
@@ -331,7 +326,7 @@ class AppTheme {
         color: Constants.cardDarkColor,
         shadowColor: Colors.black.withValues(alpha: 0.4),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: Color(0xFF2E3856), width: 1),
         ),
       ),
@@ -369,9 +364,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -385,9 +378,7 @@ class AppTheme {
           elevation: 2,
           shadowColor: Colors.black.withValues(alpha: 0.4),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
@@ -405,9 +396,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: accentText,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: const StadiumBorder(),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',

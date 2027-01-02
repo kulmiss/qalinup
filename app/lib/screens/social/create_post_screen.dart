@@ -607,9 +607,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   vertical: 8,
                 ),
                 minimumSize: const Size(0, 38),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: _posting
                   ? const SizedBox(

@@ -560,9 +560,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             onPressed: _start,
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: AutoText(
               trf('Start · {0}', [_label(_seconds)]),
@@ -644,7 +642,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
           child: Container(
             decoration: BoxDecoration(
               color: card,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border, width: 2),
             ),
             child: LayoutBuilder(
@@ -756,7 +754,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
                       color: text.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
                       trf('Your best for {0}: {1}', [_label(_seconds), _bestScore]),
@@ -771,7 +769,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
                 decoration: BoxDecoration(
                   color: cardColorOf(theme),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: borderOf(theme), width: 1.5),
                 ),
                 child: _leaderboard(context),
@@ -822,9 +820,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                       backgroundColor: _indigo,
                       disabledBackgroundColor: _indigo,
                       disabledForegroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                   ),
                 ),
@@ -1110,7 +1106,7 @@ class _Pill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -1201,7 +1197,7 @@ class _ScoreHero extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bg ?? Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
         text,
@@ -1321,7 +1317,7 @@ class _SecondaryButton extends StatelessWidget {
           disabledForegroundColor: color,
           side: BorderSide(color: color.withValues(alpha: 0.5), width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: const StadiumBorder(),
         ),
       ),
     );

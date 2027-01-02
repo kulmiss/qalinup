@@ -229,7 +229,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const StadiumBorder(),
       ),
       child: Text(text, textAlign: TextAlign.center),
     ),
@@ -354,7 +354,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
       decoration: BoxDecoration(
         color: theme.cardColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
           width: 1.5,

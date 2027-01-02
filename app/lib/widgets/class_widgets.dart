@@ -28,7 +28,7 @@ class ClassCard extends StatelessWidget {
       color: theme.cardColor,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: (dark ? Colors.white : Colors.black).withValues(
             alpha: dark ? 0.1 : 0.08,
@@ -281,9 +281,7 @@ class _ClassTextSheetState<T> extends State<ClassTextSheet<T>> {
             onPressed: _busy || _text.text.trim().isEmpty ? null : _submit,
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: _busy
                 ? const SizedBox(

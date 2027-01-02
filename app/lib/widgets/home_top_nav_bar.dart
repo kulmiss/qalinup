@@ -8,6 +8,7 @@ import 'package:ilays_flutter/widgets/premium_avatar_frame.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
+import 'auto_text.dart';
 
 class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onSearchTap;
@@ -76,20 +77,8 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
 
     return CustomAppBar(
       customHeight: 56.0,
-      // 1. SEARCH BUTTON ON THE ABSOLUTE FAR LEFT
-      leading: Center(
-        child: AppBarCircularButton(
-          dim: 0.1,
-          icon: Icons.search_rounded,
-          iconSize: 22,
-          size: 40,
-          onPressed: onSearchTap ?? () {},
-          tooltip: tr('Search'),
-        ),
-      ),
-
-      // No title needed
-      title: null,
+      // 1. SEARCH BOX: TAKES THE FREE SPACE ON THE LEFT
+      leading: Expanded(child: _SearchBox(onTap: onSearchTap ?? () {})),
 
       // 2. GET PLUS / PLUS BADGE & PROFILE PICTURE ON THE FAR RIGHT
       trailing: [
@@ -134,4 +123,50 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(56.0 + 8.0);
+}
+
+/// Looks like a search field; a tap opens the search screen.
+class _SearchBox extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SearchBox({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.textTheme.bodyMedium?.color ?? theme.colorScheme.onSurface;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 40,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.search_rounded, size: 20, color: color),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: AutoText(
+                        tr('Search'),
+                        style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

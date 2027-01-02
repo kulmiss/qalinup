@@ -143,15 +143,8 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: _accent.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -294,7 +287,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                         back: next.definition,
                         backImageUrl: next.imageUrl,
                         fontSize: 20,
-                        radius: 28,
+                        radius: 16,
                       ),
                     ),
                   ),
@@ -358,7 +351,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: c.border),
           ),
           child: Row(
@@ -422,9 +415,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
               onPressed: () => _restart(onlyLearning: true),
               style: FilledButton.styleFrom(
                 backgroundColor: _accent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: AutoText(
                 trf('Keep reviewing {0}', [termsText(learning)]),
@@ -441,9 +432,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.accentText(context),
               side: BorderSide(color: c.border, width: 1.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: AutoText(
               tr('Restart flashcards'),
@@ -595,7 +584,7 @@ class _MiniSwipeCardState extends State<_MiniSwipeCard>
                   back: widget.card.definition,
                   backImageUrl: widget.card.imageUrl,
                   fontSize: 20,
-                  radius: 28,
+                  radius: 16,
                 ),
               ),
               if (strength > 0.05)
@@ -656,7 +645,7 @@ class _CountBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color, width: 1.5),
         color: color.withValues(alpha: 0.08),
       ),

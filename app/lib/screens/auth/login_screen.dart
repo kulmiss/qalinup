@@ -448,9 +448,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Colors.white.withValues(alpha: 0.15)
                             : Colors.grey.shade300,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: isLoading
                         ? const SizedBox(
@@ -501,9 +499,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Colors.white.withValues(alpha: 0.15)
                             : Colors.grey.shade300,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,

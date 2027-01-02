@@ -308,9 +308,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         disabledBackgroundColor: _accent,
                         foregroundColor: Colors.white,
                         disabledForegroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       child: _saving
                           ? const SizedBox(
@@ -539,7 +537,7 @@ class _MiniCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.15),

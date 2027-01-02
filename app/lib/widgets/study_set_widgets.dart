@@ -280,7 +280,7 @@ class ModeGroup extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: cardColorOf(theme),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border),
             ),
             clipBehavior: Clip.antiAlias,
@@ -666,7 +666,7 @@ class StatusTag extends StatelessWidget {
         color: color.withValues(
           alpha: group == CardGroup.notStudied ? 0.08 : 0.14,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -731,7 +731,7 @@ class ProgressCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderOf(theme)),
       ),
       child: Column(

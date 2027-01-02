@@ -588,9 +588,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
               onPressed: _written.text.trim().isEmpty ? null : _checkWritten,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(120, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: AutoText(
                 tr('Check'),
@@ -857,7 +855,7 @@ class _TermCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: cardColorOf(theme),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderOf(theme), width: 1.5),
         boxShadow: [
           BoxShadow(
@@ -879,7 +877,7 @@ class _TermCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   tr('TERM'),
@@ -1002,9 +1000,7 @@ class _FeedbackBar extends StatelessWidget {
               onPressed: onNext,
               style: FilledButton.styleFrom(
                 backgroundColor: color,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: AutoText(
                 last ? tr('See results') : tr('Continue'),
@@ -1143,9 +1139,7 @@ class _BottomButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-    );
+    const shape = StadiumBorder();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Row(
@@ -1201,7 +1195,7 @@ class _Pill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: FittedBox(
       fit: BoxFit.scaleDown,

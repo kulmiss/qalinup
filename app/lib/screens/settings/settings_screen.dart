@@ -501,9 +501,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   foregroundColor: Colors.redAccent,
                   disabledForegroundColor:
                       Colors.redAccent.withValues(alpha: 0.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: _loggingOut
                     ? const SizedBox(
@@ -578,21 +576,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: isDarkMode
             ? Colors.white.withValues(alpha: 0.04)
             : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDarkMode
               ? Colors.white.withValues(alpha: 0.08)
               : Colors.black.withValues(alpha: 0.05),
         ),
-        boxShadow: isDarkMode
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
@@ -636,7 +625,7 @@ Future<bool> _confirm(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(title),
       content: Text(message),
       actions: [
@@ -690,7 +679,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     return AlertDialog(
       scrollable: true, // keyboard + longer Somali text on small phones
       // Scrolls instead of overflowing when the keyboard opens.
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       icon: const Icon(
         Icons.warning_amber_rounded,
         color: Colors.redAccent,
@@ -800,9 +789,7 @@ class _OnceSheetLayout extends StatelessWidget {
               child: FilledButton(
                 onPressed: saving ? null : onSave,
                 style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 child: saving
                     ? const SizedBox(

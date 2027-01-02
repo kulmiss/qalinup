@@ -363,7 +363,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: card,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border),
             ),
             child: Row(
@@ -675,7 +675,7 @@ class _CountBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color, width: 1.5),
         color: color.withValues(alpha: 0.08),
       ),

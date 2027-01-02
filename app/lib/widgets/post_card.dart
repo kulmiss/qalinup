@@ -539,7 +539,7 @@ class _PostGalleryState extends State<_PostGallery> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   '${_page + 1}/${widget.urls.length}',
@@ -1229,7 +1229,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.black45,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
                         '${_index + 1} / ${widget.imageUrls.length}',

@@ -226,9 +226,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: _accent,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: _sending
                     ? const SizedBox(

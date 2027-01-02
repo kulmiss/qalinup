@@ -214,19 +214,19 @@ class _ToastCard extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               onTap: () {
                 onTap?.call();
                 toastification.dismissById(item.id);
               },
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                   child: Container(
                     decoration: BoxDecoration(
                       color: surface.withValues(alpha: isDark ? 0.86 : 0.92),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: accent.withValues(alpha: 0.28),
                         width: 1,
@@ -428,7 +428,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
               // Gold gradient border
               padding: const EdgeInsets.all(1.5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 gradient: const LinearGradient(colors: _gold),
                 boxShadow: [
                   BoxShadow(
@@ -512,7 +512,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFFB300)
                                     .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
                                   color: const Color(0xFFFFB300)
                                       .withValues(alpha: 0.5),

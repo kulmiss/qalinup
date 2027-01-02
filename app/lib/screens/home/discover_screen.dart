@@ -1322,9 +1322,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 foregroundColor: AppTheme.accentText(context),
                 side: const BorderSide(color: _accent, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.dynamic_feed_rounded),
               label: Text(
@@ -1491,15 +1489,8 @@ class _StartHereCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: c.card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: c.border, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: _accent.withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1563,9 +1554,7 @@ class _StartHereCard extends StatelessWidget {
                         backgroundColor: _accent,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       icon: const Icon(Icons.add_rounded, size: 22),
                       label: AutoText(
@@ -1588,9 +1577,7 @@ class _StartHereCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.accentText(context),
                           side: BorderSide(color: c.border, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          shape: const StadiumBorder(),
                         ),
                         icon: const Icon(Icons.explore_rounded, size: 20),
                         label: AutoText(
@@ -1642,21 +1629,14 @@ class _JumpBackTile extends StatelessWidget {
       width: width,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: c.border, width: 1.5),
           color: c.card,
-          boxShadow: [
-            BoxShadow(
-              color: _accent.withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -1714,7 +1694,7 @@ class _JumpBackTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: _masteredGreen.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
                           '$pct%',
@@ -1762,9 +1742,7 @@ class _JumpBackTile extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: _accent,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 26),
                       label: AutoText(
@@ -1848,7 +1826,7 @@ class _StatusChip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1904,15 +1882,6 @@ class _TileShell extends StatelessWidget {
           border: dark
               ? Border.all(color: const Color(0xFF2E3856), width: 1.2)
               : null,
-          boxShadow: dark
-              ? null
-              : [
-                  BoxShadow(
-                    color: const Color(0xFF282E3E).withValues(alpha: 0.07),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
         ),
         child: Material(
           color: Colors.transparent,
@@ -1995,7 +1964,7 @@ class _QuizletSetTile extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: pillBg,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

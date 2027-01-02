@@ -306,7 +306,7 @@ class _ProfileActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           side: BorderSide(color: borderColor, width: 1.5),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
           ),
           foregroundColor: foregroundColor,
         ),
@@ -332,7 +332,7 @@ class _ProfileActionButton extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF4D67),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   badge > 99 ? '99+' : '$badge',

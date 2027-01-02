@@ -145,7 +145,6 @@ class _CollectionScreenState extends State<CollectionScreen>
   @override
   Widget build(BuildContext context) {
     final p = _Pal.of(context);
-    final anim = _tabs.animation!;
 
     return ColoredBox(
       color: p.bg,
@@ -180,7 +179,7 @@ class _CollectionScreenState extends State<CollectionScreen>
             Expanded(child: Center(child: Text(tr('Nothing here yet'))))
           else ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
               child: SizedBox(
                 height: 42,
                 child: TabBar(
@@ -188,10 +187,12 @@ class _CollectionScreenState extends State<CollectionScreen>
                   // 4 tabs don't fit a phone width: scroll sideways.
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
-                  // No sliding indicator — each tab draws its own border.
-                  indicator: const BoxDecoration(),
-                  labelPadding: EdgeInsets.zero,
-                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  indicator: UnderlineTabIndicator(
+                    borderSide: BorderSide(color: p.tabBorder, width: 3),
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  dividerColor: p.track,
                   overlayColor: WidgetStateProperty.all(Colors.transparent),
                   labelColor: p.text,
                   unselectedLabelColor: p.subtext,
@@ -204,31 +205,7 @@ class _CollectionScreenState extends State<CollectionScreen>
                     fontSize: 14,
                   ),
                   tabs: [
-                    for (var i = 0; i < _tabLabels.length; i++)
-                      AnimatedBuilder(
-                        animation: anim,
-                        builder: (context, child) {
-                          // Switches instantly — no fading, no sliding.
-                          final selected = anim.value.round() == i;
-                          return Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: selected ? Colors.transparent : p.track,
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(
-                                color: selected
-                                    ? p.tabBorder
-                                    : Colors.transparent,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: child,
-                          );
-                        },
-                        child: Text(_tabLabels[i]),
-                      ),
+                    for (final label in _tabLabels) Tab(text: label),
                   ],
                 ),
               ),

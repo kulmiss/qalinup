@@ -64,7 +64,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                       if (showBackButton)
                         AppBarCircularButton(
                           icon: Icons.arrow_back_ios_new_rounded,
-                          iconSize: 18,
+                          iconSize: 20,
                           onPressed:
                               onBackPressed ??
                               () => Navigator.of(context).pop(),
@@ -91,7 +91,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                             ),
                           ),
                         )
-                      else
+                      // A leading that fills the row needs no empty space.
+                      else if (leading is! Expanded)
                         const Spacer(),
                       if (trailing != null)
                         Row(
@@ -149,8 +150,8 @@ class AppBarCircularButton extends StatelessWidget {
     this.tooltip,
     this.color,
     this.size = 40.0,
-    this.iconSize = 18.0,
-    this.dim = 0.05,
+    this.iconSize = 20.0,
+    this.dim = 0,
     this.margin,
   });
 

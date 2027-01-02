@@ -272,9 +272,7 @@ class PlusMembershipSheet extends StatelessWidget {
             child: FilledButton(
               onPressed: () => Navigator.pop(context, 'extend'),
               style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
               ),
               child: AutoText(
                 tr('Extend membership'),

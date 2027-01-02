@@ -390,9 +390,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
             onPressed: () => setState(_deal),
             style: FilledButton.styleFrom(
               backgroundColor: _indigo,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: AutoText(
               tr('Play again'),
@@ -425,7 +423,7 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: _indigo.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

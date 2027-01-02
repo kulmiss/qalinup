@@ -185,15 +185,8 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.section,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: c.accent.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -380,9 +373,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                         style: FilledButton.styleFrom(
                           backgroundColor: c.accent,
                           elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          shape: const StadiumBorder(),
                         ),
                         child: AutoText(
                           last ? tr('See result') : tr('Next question'),
@@ -437,7 +428,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: c.border),
           ),
           child: Row(
@@ -501,9 +492,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
             style: FilledButton.styleFrom(
               backgroundColor: c.accent,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: AutoText(
               tr('Try again'),

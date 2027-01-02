@@ -300,9 +300,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                 child: FilledButton(
                   onPressed: _types.isEmpty ? null : _startTest,
                   style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: AutoText(
                     trf('Start test · {0}', [questionsText(_count)]),

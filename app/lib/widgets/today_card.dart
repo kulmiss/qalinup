@@ -51,15 +51,8 @@ class TodayCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: theme.cardTheme.color ?? scheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: border, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: _accent.withValues(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -103,7 +96,7 @@ class TodayCard extends StatelessWidget {
       foregroundColor: AppTheme.readable(theme, _accent),
       backgroundColor: _accent.withValues(alpha: 0.08),
       minimumSize: const Size.fromHeight(44),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: const StadiumBorder(),
     ),
     icon: const Icon(Icons.flag_rounded, size: 20),
     label: AutoText(
@@ -230,7 +223,7 @@ class TodayCard extends StatelessWidget {
       elevation: 0,
       minimumSize: const Size(0, 42),
       padding: const EdgeInsets.symmetric(horizontal: 18),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: const StadiumBorder(),
     ),
     child: Text(
       tr('Review'),

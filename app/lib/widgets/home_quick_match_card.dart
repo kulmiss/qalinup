@@ -283,15 +283,8 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: c.accent.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -461,9 +454,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                     style: FilledButton.styleFrom(
                       backgroundColor: c.accent,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: AutoText(
                       tr('Start game'),
@@ -587,7 +578,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: c.border),
           ),
           child: Row(
@@ -659,9 +650,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
             style: FilledButton.styleFrom(
               backgroundColor: c.accent,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: const StadiumBorder(),
             ),
             child: AutoText(
               tr('Play again'),
