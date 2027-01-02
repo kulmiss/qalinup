@@ -83,7 +83,7 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
               tr('Daily goal'),
               style: TextStyle(
                 color: scheme.onSurface,
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -92,7 +92,7 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
               tr('How many cards do you want to study a day?'),
               style: TextStyle(
                 color: scheme.onSurface.withValues(alpha: 0.6),
-                fontSize: 14,
+                fontSize: 13,
               ),
             ),
             if (_error != null) ...[
@@ -138,7 +138,7 @@ class _DailyGoalSheetState extends State<DailyGoalSheet> {
                   DailyGoalSheet.label(cards),
                   style: TextStyle(
                     color: selected ? AppTheme.accentText(context) : scheme.onSurface,
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

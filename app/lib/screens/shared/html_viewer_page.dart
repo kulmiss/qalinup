@@ -955,7 +955,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
               isNotFound ? tr('Page not found') : tr('Nothing to show'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: colorScheme.onSurface,
               ),
@@ -967,7 +967,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14,
                 height: 1.5,
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -1018,7 +1018,7 @@ class _HtmlViewerPageState extends State<HtmlViewerPage> {
             tr('Unable to open this page'),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
               color: colorScheme.onSurface,
             ),

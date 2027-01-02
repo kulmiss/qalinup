@@ -115,7 +115,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 color: text,
-                                fontSize: 14,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w800),
                           ),
                           Text(
@@ -162,7 +162,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: text,
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           height: 1.25),
                     ),
@@ -172,7 +172,7 @@ class _SponsoredCardState extends State<SponsoredCard> {
                         ad.body!,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: sub, fontSize: 14),
+                        style: TextStyle(color: sub, fontSize: 13),
                       ),
                     ],
                     const SizedBox(height: 12),

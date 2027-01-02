@@ -105,7 +105,7 @@ class SessionExpiredDialog extends StatelessWidget {
                         tr('Session expired'),
                         style: TextStyle(
                           color: text,
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -115,7 +115,7 @@ class SessionExpiredDialog extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: text.withValues(alpha: 0.6),
-                          fontSize: 14,
+                          fontSize: 13,
                           height: 1.45,
                         ),
                       ),
@@ -124,14 +124,14 @@ class SessionExpiredDialog extends StatelessWidget {
 
                       SizedBox(
                         width: double.infinity,
-                        height: 54,
+                        height: 48,
                         child: FilledButton.icon(
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.login_rounded, size: 20),
                           label: AutoText(
                             tr('Log in again'),
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                             ),
                           ),

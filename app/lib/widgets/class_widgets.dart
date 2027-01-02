@@ -97,7 +97,7 @@ class ClassMessage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 19,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -117,13 +117,13 @@ class ClassMessage extends StatelessWidget {
 
 TextStyle classSubtext(BuildContext context) => TextStyle(
   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-  fontSize: 14,
+  fontSize: 13,
   height: 1.35,
 );
 
 TextStyle classTitle(BuildContext context) => TextStyle(
   color: Theme.of(context).colorScheme.onSurface,
-  fontSize: 16,
+  fontSize: 14,
   fontWeight: FontWeight.w700,
 );
 
@@ -246,7 +246,7 @@ class _ClassTextSheetState<T> extends State<ClassTextSheet<T>> {
             widget.title,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
           ),

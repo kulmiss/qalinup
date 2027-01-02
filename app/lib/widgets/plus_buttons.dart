@@ -26,8 +26,8 @@ class GetPlusButton extends StatelessWidget {
   const GetPlusButton({
     super.key,
     this.onTap,
-    this.height = 40.0,
-    this.fontSize = 15.0,
+    this.height = 36.0,
+    this.fontSize = 14.0,
     this.text,
   });
 
@@ -84,7 +84,7 @@ class GetPlusButton extends StatelessWidget {
 class PlusBadge extends StatelessWidget {
   final double height;
 
-  const PlusBadge({super.key, this.height = 40.0});
+  const PlusBadge({super.key, this.height = 36.0});
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +118,7 @@ class PlusBadge extends StatelessWidget {
                       style: TextStyle(
                         color: fg,
                         fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        fontSize: 14,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -197,7 +197,7 @@ class PlusMembershipSheet extends StatelessWidget {
                       trf('{0} Plus', [Constants.appNameStill]),
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -216,7 +216,7 @@ class PlusMembershipSheet extends StatelessWidget {
                         Flexible(
                           child: Text(
                             tr('Active membership'),
-                            style: TextStyle(color: subtext, fontSize: 14),
+                            style: TextStyle(color: subtext, fontSize: 13),
                           ),
                         ),
                       ],
@@ -268,7 +268,7 @@ class PlusMembershipSheet extends StatelessWidget {
 
           // ---- Actions ----
           SizedBox(
-            height: 52,
+            height: 48,
             child: FilledButton(
               onPressed: () => Navigator.pop(context, 'extend'),
               style: FilledButton.styleFrom(
@@ -278,7 +278,7 @@ class PlusMembershipSheet extends StatelessWidget {
               ),
               child: AutoText(
                 tr('Extend membership'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
             ),
           ),
@@ -286,7 +286,7 @@ class PlusMembershipSheet extends StatelessWidget {
           Text(
             tr('Extra time is added on top of your remaining days.'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: subtext, fontSize: 12.5),
+            style: TextStyle(color: subtext, fontSize: 12),
           ),
           const SizedBox(height: 8),
           TextButton.icon(
@@ -315,7 +315,7 @@ class _Stat extends StatelessWidget {
           value,
           style: TextStyle(
             color: scheme.onSurface,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -324,7 +324,7 @@ class _Stat extends StatelessWidget {
           label,
           style: TextStyle(
             color: scheme.onSurface.withValues(alpha: 0.6),
-            fontSize: 13,
+            fontSize: 12,
           ),
         ),
       ],
@@ -352,7 +352,7 @@ class _Perk extends StatelessWidget {
               text,
               style: TextStyle(
                 color: scheme.onSurface,
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),

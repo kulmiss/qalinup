@@ -121,7 +121,7 @@ class _AiCardsButtonState extends State<AiCardsButton> {
                           tr('Make cards from photo or PDF'),
                           style: TextStyle(
                             color: scheme.onSurface,
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -130,7 +130,7 @@ class _AiCardsButtonState extends State<AiCardsButton> {
                           usage.label,
                           style: TextStyle(
                             color: scheme.onSurface.withValues(alpha: 0.65),
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                         ),
                       ],

@@ -111,7 +111,7 @@ class LogoutDialog extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text,
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -121,7 +121,7 @@ class LogoutDialog extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text.withValues(alpha: 0.6),
-                        fontSize: 14,
+                        fontSize: 13,
                         height: 1.4,
                       ),
                     ),
@@ -149,7 +149,7 @@ class LogoutDialog extends StatelessWidget {
                                   user.name.isEmpty ? tr('Your account') : user.name,
                                   style: TextStyle(
                                     color: text,
-                                    fontSize: 14,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -175,7 +175,7 @@ class LogoutDialog extends StatelessWidget {
                     // Log out
                     SizedBox(
                       width: double.infinity,
-                      height: 54,
+                      height: 48,
                       child: FilledButton(
                         onPressed: () => Navigator.pop(context, true),
                         style: FilledButton.styleFrom(
@@ -188,7 +188,7 @@ class LogoutDialog extends StatelessWidget {
                         child: AutoText(
                           tr('Log out'),
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -199,7 +199,7 @@ class LogoutDialog extends StatelessWidget {
                     // Cancel
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
+                      height: 48,
                       child: TextButton(
                         onPressed: () => Navigator.pop(context, false),
                         style: TextButton.styleFrom(
@@ -211,7 +211,7 @@ class LogoutDialog extends StatelessWidget {
                         child: AutoText(
                           tr('Stay signed in'),
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

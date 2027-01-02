@@ -885,7 +885,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   tr("Couldn't load home"),
                   style: TextStyle(
                     color: c.text,
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1035,7 +1035,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       children: [
         SizedBox(height: widget.topInset),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1043,7 +1043,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 first.isEmpty ? _greeting() : '${_greeting()}, $first',
                 style: TextStyle(
                   color: c.text,
-                  fontSize: 26,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1092,7 +1092,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         else if (_jumpBackIn.isNotEmpty) ...[
           _SectionTitle(tr('Jump back in'), c),
           _Carousel(
-            height: 172 + MediaQuery.textScalerOf(context).scale(80),
+            height: 146 + MediaQuery.textScalerOf(context).scale(68),
             children: [
               for (final j in _jumpBackIn)
                 _JumpBackTile(
@@ -1305,7 +1305,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             tr("You're all caught up"),
             style: TextStyle(
               color: c.text,
-              fontSize: 17,
+              fontSize: 15,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1405,7 +1405,7 @@ class _SectionTitle extends StatelessWidget {
               title,
               style: TextStyle(
                 color: c.text,
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1530,7 +1530,7 @@ class _StartHereCard extends StatelessWidget {
                         tr("Let's get you started"),
                         style: TextStyle(
                           color: c.text,
-                          fontSize: 17,
+                          fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1539,7 +1539,7 @@ class _StartHereCard extends StatelessWidget {
                         tr('Make your first set, or study one others love.'),
                         style: TextStyle(
                           color: c.subtext,
-                          fontSize: 13,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
                         ),
@@ -1571,7 +1571,7 @@ class _StartHereCard extends StatelessWidget {
                       label: AutoText(
                         tr('Create a set'),
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1596,7 +1596,7 @@ class _StartHereCard extends StatelessWidget {
                         label: AutoText(
                           tr('Explore'),
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -1690,7 +1690,7 @@ class _JumpBackTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: c.text,
-                                fontSize: 17,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -1699,7 +1699,7 @@ class _JumpBackTile extends StatelessWidget {
                               termsText(total),
                               style: TextStyle(
                                 color: c.subtext,
-                                fontSize: 13,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -1720,7 +1720,7 @@ class _JumpBackTile extends StatelessWidget {
                           '$pct%',
                           style: TextStyle(
                             color: AppTheme.readable(Theme.of(context), _masteredGreen),
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -1756,7 +1756,7 @@ class _JumpBackTile extends StatelessWidget {
                   // ---- Big Continue ----
                   SizedBox(
                     width: double.infinity,
-                    height: 50,
+                    height: 48,
                     child: FilledButton.icon(
                       onPressed: onTap,
                       style: FilledButton.styleFrom(
@@ -1770,7 +1770,7 @@ class _JumpBackTile extends StatelessWidget {
                       label: AutoText(
                         tr('Continue'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -2007,7 +2007,7 @@ class _QuizletSetTile extends StatelessWidget {
                               pill,
                               style: TextStyle(
                                 color: pillText,
-                                fontSize: 12.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -2030,7 +2030,7 @@ class _QuizletSetTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: c.text,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                   height: 1.25,
                 ),
@@ -2052,7 +2052,7 @@ class _QuizletSetTile extends StatelessWidget {
                       isPremium: author != null && (set.user?.isPremium ?? false),
                       style: TextStyle(
                         color: c.subtext,
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -2159,7 +2159,7 @@ class _CreatorTile extends StatelessWidget {
               isPremium: creator.user.isPremium,
               style: TextStyle(
                 color: c.text,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -82,7 +82,7 @@ class FeedSetCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: text,
-                            fontSize: 17.5,
+                            fontSize: 15,
                             fontWeight: FontWeight.w800,
                             height: 1.25,
                           ),
@@ -93,7 +93,7 @@ class FeedSetCard extends StatelessWidget {
                           trf('Flashcard set · {0}', [terms]),
                           style: TextStyle(
                             color: meta,
-                            fontSize: 13.5,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -109,7 +109,7 @@ class FeedSetCard extends StatelessWidget {
                   set.description!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: subtext, fontSize: 15.5, height: 1.4),
+                  style: TextStyle(color: subtext, fontSize: 14, height: 1.4),
                 ),
               ],
               if (set.topics.isNotEmpty) ...[
@@ -143,7 +143,7 @@ class FeedSetCard extends StatelessWidget {
                           isPremium: set.user?.isPremium ?? false,
                           style: TextStyle(
                             color: text,
-                            fontSize: 14.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -152,7 +152,7 @@ class FeedSetCard extends StatelessWidget {
                         PostCard.ago(set.createdAt),
                         style: TextStyle(
                           color: subtext,
-                          fontSize: 13.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

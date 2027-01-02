@@ -29,7 +29,7 @@ class FlipCard extends StatefulWidget {
     super.key,
     required this.front,
     required this.back,
-    this.fontSize = 22,
+    this.fontSize = 18,
     this.radius = 20,
     this.backImageUrl,
     this.showImageHint = true,

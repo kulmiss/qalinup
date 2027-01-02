@@ -300,7 +300,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   duration: const Duration(milliseconds: 200),
                   child: SizedBox(
                     width: double.infinity,
-                    height: 58,
+                    height: 48,
                     child: FilledButton(
                       onPressed: _canContinue && !_saving ? _next : null,
                       style: FilledButton.styleFrom(
@@ -324,7 +324,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           : Text(
                               _ctaLabel,
                               style: const TextStyle(
-                                fontSize: 17,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -422,7 +422,7 @@ class _WelcomePage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: text,
-              fontSize: 28,
+              fontSize: 22,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.5,
             ),
@@ -433,7 +433,7 @@ class _WelcomePage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: text.withValues(alpha: 0.6),
-              fontSize: 16,
+              fontSize: 14,
               height: 1.4,
             ),
           ),
@@ -553,14 +553,14 @@ class _MiniCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // The card has a fixed size, so the letters can't grow much.
-              Text(emoji, style: const TextStyle(fontSize: 38), textScaler: TextScaler.noScaling),
+              Text(emoji, style: const TextStyle(fontSize: 32), textScaler: TextScaler.noScaling),
               Text(
                 label,
                 textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
                 style: TextStyle(
                   color: light ? Colors.white : const Color(0xFF1A1D28),
                   fontWeight: FontWeight.w800,
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
             ],
@@ -602,7 +602,7 @@ class _FeatureRow extends StatelessWidget {
                   : _accent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Text(emoji, style: const TextStyle(fontSize: 22)),
+            child: Text(emoji, style: const TextStyle(fontSize: 18)),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -614,14 +614,14 @@ class _FeatureRow extends StatelessWidget {
                   style: TextStyle(
                     color: text,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                    fontSize: 14,
                   ),
                 ),
                 Text(
                   subtitle,
                   style: TextStyle(
                     color: text.withValues(alpha: 0.55),
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -690,7 +690,7 @@ class _PageHeader extends StatelessWidget {
           title,
           style: TextStyle(
             color: text,
-            fontSize: 26,
+            fontSize: 21,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.4,
           ),
@@ -700,7 +700,7 @@ class _PageHeader extends StatelessWidget {
           subtitle,
           style: TextStyle(
             color: text.withValues(alpha: 0.6),
-            fontSize: 15,
+            fontSize: 14,
             height: 1.4,
           ),
         ),
@@ -767,7 +767,7 @@ class _OptionCard extends StatelessWidget {
                   ),
                   child: Text(
                     option.emoji,
-                    style: const TextStyle(fontSize: 26),
+                    style: const TextStyle(fontSize: 21),
                   ),
                 ),
               ),
@@ -780,7 +780,7 @@ class _OptionCard extends StatelessWidget {
                       tr(option.title),
                       style: TextStyle(
                         color: text,
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -789,7 +789,7 @@ class _OptionCard extends StatelessWidget {
                       tr(option.subtitle),
                       style: TextStyle(
                         color: text.withValues(alpha: 0.55),
-                        fontSize: 13,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -920,7 +920,7 @@ class _TopicsPage extends StatelessWidget {
                                   ? Colors.white
                                   : text,
                               fontWeight: FontWeight.w700,
-                              fontSize: 14,
+                              fontSize: 13,
                             ),
                           ),
                         ],
@@ -996,7 +996,7 @@ class _DonePage extends StatelessWidget {
             tr("You're all set! 🎉"),
             style: TextStyle(
               color: text,
-              fontSize: 28,
+              fontSize: 22,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.5,
             ),
@@ -1007,7 +1007,7 @@ class _DonePage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: text.withValues(alpha: 0.6),
-              fontSize: 16,
+              fontSize: 14,
               height: 1.4,
             ),
           ),

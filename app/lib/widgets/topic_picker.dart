@@ -146,7 +146,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                                 tr('Topics'),
                                 style: TextStyle(
                                   color: scheme.onSurface,
-                                  fontSize: 20,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -208,7 +208,7 @@ class _TopicPickerState extends State<_TopicPicker> {
                           style: TextStyle(
                             color: subtext,
                             fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -353,7 +353,7 @@ class TopicChip extends StatelessWidget {
                     style: TextStyle(
                       color: fg,
                       fontWeight: FontWeight.w700,
-                      fontSize: compact ? 12.5 : 14,
+                      fontSize: compact ? 12 : 13,
                     ),
                   ),
                 ),

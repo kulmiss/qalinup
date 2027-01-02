@@ -493,7 +493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // --- LOGOUT ---
             SizedBox(
               width: double.infinity,
-              height: 56.0,
+              height: 48,
               child: TextButton.icon(
                 onPressed: _loggingOut ? null : _logout,
                 style: TextButton.styleFrom(
@@ -517,7 +517,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : const Icon(Icons.logout_rounded, size: 20),
                 label: AutoText(
                   tr('Log Out'),
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ),
             ),
@@ -531,7 +531,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextButton.styleFrom(foregroundColor: muted),
                 child: Text(
                   tr('Delete account'),
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                 ),
               ),
             ),
@@ -783,20 +783,20 @@ class _OnceSheetLayout extends StatelessWidget {
               title,
               style: TextStyle(
                 color: text,
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               description,
-              style: TextStyle(color: sub, fontSize: 14, height: 1.4),
+              style: TextStyle(color: sub, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 18),
             field,
             const SizedBox(height: 12),
             SizedBox(
-              height: 54,
+              height: 48,
               child: FilledButton(
                 onPressed: saving ? null : onSave,
                 style: FilledButton.styleFrom(
@@ -816,7 +816,7 @@ class _OnceSheetLayout extends StatelessWidget {
                     : Text(
                         buttonLabel,
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -928,7 +928,7 @@ class _EditNameSheetState extends State<_EditNameSheet> {
         },
         style: TextStyle(
           color: text,
-          fontSize: 18,
+          fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
         decoration: InputDecoration(
@@ -1003,7 +1003,7 @@ class _SettingsTile extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontSize: 14,
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
@@ -1091,7 +1091,7 @@ class _SettingsSwitchTile extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 15,
+                    fontSize: 14,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),

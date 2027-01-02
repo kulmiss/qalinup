@@ -30,9 +30,9 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
     final String photoUrl = user.photo;
     final bool isPremium = user.isPremium;
 
-    // Premium: smaller photo so photo + gold ring stays ~50px.
-    final double size = isPremium ? 40 : 50;
-    final double iconSize = isPremium ? 24 : 30;
+    // Premium: smaller photo so photo + gold ring stays ~40px.
+    final double size = isPremium ? 32 : 40;
+    final double iconSize = isPremium ? 20 : 24;
 
     final avatar = Container(
       width: size,
@@ -75,14 +75,14 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
     );
 
     return CustomAppBar(
-      customHeight: 70.0,
+      customHeight: 56.0,
       // 1. SEARCH BUTTON ON THE ABSOLUTE FAR LEFT
       leading: Center(
         child: AppBarCircularButton(
           dim: 0.1,
           icon: Icons.search_rounded,
-          iconSize: 30,
-          size: 50,
+          iconSize: 22,
+          size: 40,
           onPressed: onSearchTap ?? () {},
           tooltip: tr('Search'),
         ),
@@ -111,7 +111,7 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
                 valueListenable: NotificationService.unread,
                 builder: (_, unread, child) => Badge(
                   isLabelVisible: unread > 0,
-                  smallSize: 12,
+                  smallSize: 10,
                   backgroundColor: const Color(0xFFFF4D67),
                   offset: const Offset(-2, 2),
                   child: child,
@@ -133,5 +133,5 @@ class HomeTopNavBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(70.0 + 16.0);
+  Size get preferredSize => const Size.fromHeight(56.0 + 8.0);
 }

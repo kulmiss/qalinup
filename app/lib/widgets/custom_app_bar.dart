@@ -23,7 +23,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.trailing,
     this.backgroundColor,
     this.horizontalPadding = 16.0,
-    this.verticalPadding = 8.0,
+    this.verticalPadding = 4.0,
     this.trailingSpacing = 4.0,
     this.showBackButton = false,
     this.onBackPressed,

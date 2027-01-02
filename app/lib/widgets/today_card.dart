@@ -79,7 +79,7 @@ class TodayCard extends StatelessWidget {
                   _freezeText(info),
                   style: TextStyle(
                     color: theme.textTheme.bodyMedium?.color,
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -134,7 +134,7 @@ class TodayCard extends StatelessWidget {
                       : trf('{0} / {1} cards today', [done, goal]),
                   style: TextStyle(
                     color: text,
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -201,7 +201,7 @@ class TodayCard extends StatelessWidget {
                     : trf('{0} cards to review', [reviewDue]),
                 style: TextStyle(
                   color: theme.colorScheme.onSurface,
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -210,7 +210,7 @@ class TodayCard extends StatelessWidget {
                 tr('Before you forget them'),
                 style: TextStyle(
                   color: theme.textTheme.bodyMedium?.color,
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -266,7 +266,7 @@ class UnsentStudyHint extends StatelessWidget {
                             ),
                       style: TextStyle(
                         color: color,
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

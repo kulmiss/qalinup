@@ -235,7 +235,7 @@ class ModeGroup extends StatelessWidget {
                     tr('Study modes'),
                     style: TextStyle(
                       color: scheme.onSurface,
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -249,7 +249,7 @@ class ModeGroup extends StatelessWidget {
                       key: ValueKey(done),
                       style: TextStyle(
                         color: AppTheme.readable(theme, masteredGreen),
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -404,7 +404,7 @@ class _ModeRow extends StatelessWidget {
                             mode.title,
                             style: TextStyle(
                               color: scheme.onSurface,
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -462,7 +462,7 @@ class _ModeRow extends StatelessWidget {
                           : mode.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: subtext, fontSize: 13),
+                      style: TextStyle(color: subtext, fontSize: 12),
                     ),
                   ],
                 ),
@@ -549,7 +549,7 @@ class TermTile extends StatelessWidget {
                           child: Text(
                             card.term,
                             style: TextStyle(
-                              fontSize: 17,
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: scheme.onSurface,
                             ),
@@ -581,7 +581,7 @@ class TermTile extends StatelessWidget {
                     child: Text(
                       card.definition,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         color: subtext,
                         height: 1.4,
                       ),
@@ -765,7 +765,7 @@ class ProgressCard extends StatelessWidget {
                       '${(pct * 100).round()}%',
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -781,7 +781,7 @@ class ProgressCard extends StatelessWidget {
                       tr('Your progress'),
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -790,7 +790,7 @@ class ProgressCard extends StatelessWidget {
                       mastered == total
                           ? tr('You’ve mastered every card 🎉')
                           : trf('{0} of {1} cards mastered', [mastered, total]),
-                      style: TextStyle(color: subtext, fontSize: 13),
+                      style: TextStyle(color: subtext, fontSize: 12),
                     ),
                   ],
                 ),
@@ -885,7 +885,7 @@ class ProgressRow extends StatelessWidget {
                         '$count',
                         style: TextStyle(
                           color: AppTheme.readable(theme, color),
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -923,7 +923,7 @@ class ProgressRow extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     textStyle: const TextStyle(
                       fontFamily: 'Hurme',
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -960,7 +960,7 @@ void showCardPreview(BuildContext context, Flashcard card) {
                 front: card.term,
                 back: card.definition,
                 backImageUrl: card.imageUrl,
-                fontSize: 26,
+                fontSize: 21,
               ),
             ),
           ),
@@ -1025,7 +1025,7 @@ class StickyStudyButton extends StatelessWidget {
                   duration: dur,
                   curve: Curves.easeOutCubic,
                   child: SizedBox(
-                    height: 54,
+                    height: 48,
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: onPressed,
@@ -1033,7 +1033,7 @@ class StickyStudyButton extends StatelessWidget {
                       label: AutoText(
                         trf('Study {0}', [cardsText(count)]),
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1078,7 +1078,7 @@ class SetHeader extends StatelessWidget {
           Text(
             set.title,
             style: TextStyle(
-              fontSize: 26,
+              fontSize: 21,
               fontWeight: FontWeight.w800,
               color: text,
               height: 1.2,
@@ -1133,7 +1133,7 @@ class SetHeader extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               set.description!,
-              style: TextStyle(color: subtext, fontSize: 15, height: 1.45),
+              style: TextStyle(color: subtext, fontSize: 14, height: 1.45),
             ),
           ],
         ],

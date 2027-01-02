@@ -237,7 +237,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                   isPremium: _user?.isPremium ?? false,
                   style: TextStyle(
                     color: scheme.onSurface,
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -450,7 +450,7 @@ class _Header extends StatelessWidget {
                             maxLines: 2,
                             style: TextStyle(
                               color: scheme.onSurface,
-                              fontSize: 22,
+                              fontSize: 18,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.3,
                             ),
@@ -565,7 +565,7 @@ class _StatBox extends StatelessWidget {
             value?.toString() ?? '–',
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 22,
+              fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -573,7 +573,7 @@ class _StatBox extends StatelessWidget {
             label,
             style: TextStyle(
               color: subtext,
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -634,10 +634,10 @@ class _UnderlineTabs extends StatelessWidget {
       overlayColor: WidgetStateProperty.all(Colors.transparent),
       labelColor: scheme.onSurface,
       unselectedLabelColor: subtext,
-      labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
       unselectedLabelStyle: const TextStyle(
         fontWeight: FontWeight.w600,
-        fontSize: 15,
+        fontSize: 14,
       ),
       indicatorSize: TabBarIndicatorSize.label,
       indicator: UnderlineTabIndicator(
@@ -836,7 +836,7 @@ class _EmptyState extends StatelessWidget {
             title,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 18,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -844,7 +844,7 @@ class _EmptyState extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: TextStyle(color: subtext, fontSize: 14),
+            style: TextStyle(color: subtext, fontSize: 13),
           ),
           if (action != null) ...[const SizedBox(height: 18), action!],
         ],

@@ -152,7 +152,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
       FilledButton.tonalIcon(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(50),
+          minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         icon: Icon(icon),

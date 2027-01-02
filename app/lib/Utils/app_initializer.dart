@@ -181,7 +181,7 @@ class _AppInitializerState extends State<AppInitializer> {
             Text(
               tr('Loading...'),
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: Colors.grey.shade600,
               ),

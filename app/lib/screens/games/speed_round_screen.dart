@@ -492,7 +492,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                   tr('Speed Round'),
                   style: TextStyle(
                     color: text,
-                    fontSize: 26,
+                    fontSize: 21,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -500,7 +500,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                 Text(
                   trf('Pick the right term for each definition.\nGet 3 in a row for a combo. Wrong answers cost {0} seconds.', [_penaltySeconds]),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
+                  style: TextStyle(color: sub, fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 30),
 
@@ -511,7 +511,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                     tr('Round length'),
                     style: TextStyle(
                       color: text,
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -555,7 +555,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
-          height: 56,
+          height: 48,
           child: FilledButton(
             onPressed: _start,
             style: FilledButton.styleFrom(
@@ -566,7 +566,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             ),
             child: AutoText(
               trf('Start · {0}', [_label(_seconds)]),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
             ),
           ),
         ),
@@ -593,7 +593,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               '$_score',
               style: TextStyle(
                 color: text,
-                fontSize: 30,
+                fontSize: 24,
                 fontWeight: FontWeight.w900,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -618,7 +618,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               '${_timeLeft.ceil()}s',
               style: TextStyle(
                 color: lowTime ? _red : text,
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w900,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -658,7 +658,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text,
-                        fontSize: 19,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         height: 1.35,
                       ),
@@ -761,7 +761,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                     child: Text(
                       trf('Your best for {0}: {1}', [_label(_seconds), _bestScore]),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 13),
+                      style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 12),
                     ),
                   ),
                 ),
@@ -810,13 +810,13 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               children: [
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
+                  height: 48,
                   child: FilledButton.icon(
                     onPressed: _resultLocked ? null : _start,
                     icon: const Icon(Icons.replay_rounded),
                     label: AutoText(
                       tr('Play again'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                     ),
                     style: FilledButton.styleFrom(
                       backgroundColor: _indigo,
@@ -896,7 +896,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
                     tr('Leaderboard'),
                     style: TextStyle(
                       color: text,
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -1016,7 +1016,7 @@ class _DurationChip extends StatelessWidget {
                 minScale: 0.6,
                 style: TextStyle(
                   color: selected ? Colors.white : theme.colorScheme.onSurface,
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -1081,7 +1081,7 @@ class _OptionButton extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: fg,
-              fontSize: 16,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1162,7 +1162,7 @@ class _StatBox extends StatelessWidget {
               value,
               style: TextStyle(
                 color: color,
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -1172,7 +1172,7 @@ class _StatBox extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: sub, fontSize: 12.5, fontWeight: FontWeight.w600),
+            style: TextStyle(color: sub, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -1205,7 +1205,7 @@ class _ScoreHero extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w800),
+        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w800),
       ),
     );
 
@@ -1247,7 +1247,7 @@ class _ScoreHero extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1262,7 +1262,7 @@ class _ScoreHero extends StatelessWidget {
                 '${v.round()}',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 68,
+                  fontSize: 56,
                   fontWeight: FontWeight.w900,
                   height: 1.05,
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -1274,7 +1274,7 @@ class _ScoreHero extends StatelessWidget {
             tr('points'),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.8),
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1313,7 +1313,7 @@ class _SecondaryButton extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
           ),
         ),
         style: OutlinedButton.styleFrom(

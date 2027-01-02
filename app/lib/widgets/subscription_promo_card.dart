@@ -43,7 +43,7 @@ class SubscriptionPromoCard extends StatelessWidget {
             child: Text(
               trf('Level up {0}+', [appName]),
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
                 letterSpacing: -0.3,
@@ -57,7 +57,7 @@ class SubscriptionPromoCard extends StatelessWidget {
           GetPlusButton(
             text: tr('Get Plus'),
             height: 42.0,
-            fontSize: 15.5,
+            fontSize: 14,
           ),
         ],
       ),

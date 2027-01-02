@@ -585,7 +585,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     tr('Choose your plan'),
                     style: TextStyle(
                       color: text,
-                      fontSize: 20,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -604,7 +604,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     tr('Everything in Plus'),
                     style: TextStyle(
                       color: text,
-                      fontSize: 20,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -634,7 +634,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       Text(
                         tr('Pay with EVC Plus, ZAAD or SAHAL. Plus does not renew automatically. Renew anytime and the new time is added to what you have left.'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: sub, fontSize: 12.5, height: 1.4),
+                        style: TextStyle(color: sub, fontSize: 12, height: 1.4),
                       ),
                       const SizedBox(height: 10),
                       Wrap(
@@ -694,7 +694,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                             key: ValueKey(plan),
                             style: TextStyle(
                               color: sub,
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -858,7 +858,7 @@ class _PlanCard extends StatelessWidget {
                               plan.title.toUpperCase(),
                               style: TextStyle(
                                 color: sub,
-                                fontSize: 12.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.2,
                               ),
@@ -872,7 +872,7 @@ class _PlanCard extends StatelessWidget {
                                   TextSpan(
                                     text: whole,
                                     style: TextStyle(
-                                      fontSize: 34,
+                                      fontSize: 27,
                                       fontWeight: FontWeight.w900,
                                       height: 1,
                                       color: text,
@@ -881,7 +881,7 @@ class _PlanCard extends StatelessWidget {
                                   TextSpan(
                                     text: cents,
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                       color: text,
                                     ),
@@ -894,7 +894,7 @@ class _PlanCard extends StatelessWidget {
                               plan.period,
                               style: TextStyle(
                                 color: sub,
-                                fontSize: 13.5,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -923,7 +923,7 @@ class _PlanCard extends StatelessWidget {
                                     Colors.white,
                                     t,
                                   ),
-                                  fontSize: 12.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -1151,7 +1151,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
               tr('Pay with mobile money'),
               style: TextStyle(
                 color: text,
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1159,7 +1159,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
             Text(
               '${trf('{0} plan', [widget.plan.title])} · ${widget.plan.price}\n'
               '${tr("You'll get a prompt on your phone to enter your PIN.")}',
-              style: TextStyle(color: sub, fontSize: 14, height: 1.4),
+              style: TextStyle(color: sub, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 18),
             TextField(
@@ -1174,7 +1174,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
               },
               style: TextStyle(
                 color: text,
-                fontSize: 20,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.2,
               ),
@@ -1184,7 +1184,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 prefixText: '+252  ',
                 prefixStyle: TextStyle(
                   color: sub,
-                  fontSize: 20,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
                 errorText: _error,
@@ -1313,7 +1313,7 @@ class _PayingDialogState extends State<_PayingDialog>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: text,
-                    fontSize: 20,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1321,7 +1321,7 @@ class _PayingDialogState extends State<_PayingDialog>
                 Text(
                   body,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
+                  style: TextStyle(color: sub, fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 18),
 
@@ -1360,7 +1360,7 @@ class _PayingDialogState extends State<_PayingDialog>
                   widget.checking ? tr('Checking…') : tr('Waiting for your PIN…'),
                   style: TextStyle(
                     color: sub,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1396,7 +1396,7 @@ class _InfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: sub, fontSize: 13.5, fontWeight: FontWeight.w600),
+            style: TextStyle(color: sub, fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
         ),
         const SizedBox(width: 8),
@@ -1413,7 +1413,7 @@ class _InfoRow extends StatelessWidget {
               value,
               style: TextStyle(
                 color: text,
-                fontSize: 15.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.4,
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -1530,7 +1530,7 @@ class _PaymentResultDialog extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: text,
-                  fontSize: 20,
+                  fontSize: 17,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1538,7 +1538,7 @@ class _PaymentResultDialog extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: sub, fontSize: 14.5, height: 1.4),
+                style: TextStyle(color: sub, fontSize: 13, height: 1.4),
               ),
               const SizedBox(height: 24),
               _LipButton(
@@ -1615,7 +1615,7 @@ class _Hero extends StatelessWidget {
                               trf('{0} Plus', [Constants.appNameStill]),
                               style: const TextStyle(
                                 color: _navy,
-                                fontSize: 13,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -1625,7 +1625,7 @@ class _Hero extends StatelessWidget {
                             tr('Study smarter, ace your exams'),
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 28,
+                              fontSize: 22,
                               fontWeight: FontWeight.w900,
                               height: 1.15,
                             ),
@@ -1635,7 +1635,7 @@ class _Hero extends StatelessWidget {
                             tr('Unlock every study mode, study offline and learn without ads.'),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.75),
-                              fontSize: 15,
+                              fontSize: 14,
                               height: 1.35,
                             ),
                           ),
@@ -1682,7 +1682,7 @@ class _CardStack extends StatelessWidget {
               ),
               child: label == null
                   ? null
-                  : Text(label, style: const TextStyle(fontSize: 34)),
+                  : Text(label, style: const TextStyle(fontSize: 27)),
             ),
           ),
         );
@@ -1724,7 +1724,7 @@ class _FeatureRow extends StatelessWidget {
               tr(feature.title),
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 16,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1778,7 +1778,7 @@ class _CompareTableState extends State<_CompareTable> {
         style: TextStyle(
           color: plus ? AppTheme.accentText(context) : sub,
           fontWeight: FontWeight.w900,
-          fontSize: 13.5,
+          fontSize: 12.5,
         ),
       ),
     );
@@ -1803,7 +1803,7 @@ class _CompareTableState extends State<_CompareTable> {
                       tr('Compare Free vs Plus'),
                       style: TextStyle(
                         color: text,
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1853,7 +1853,7 @@ class _CompareTableState extends State<_CompareTable> {
                                   tr(r.$1),
                                   style: TextStyle(
                                     color: text,
-                                    fontSize: 14.5,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1900,7 +1900,7 @@ class _LipButtonState extends State<_LipButton> {
       onTapCancel: () => setState(() => _down = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
-        height: 56,
+        height: 48,
         width: double.infinity,
         alignment: Alignment.center,
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
@@ -1924,7 +1924,7 @@ class _LipButtonState extends State<_LipButton> {
                 widget.label,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1949,7 +1949,7 @@ class _LinkButton extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
       ),
     );
   }

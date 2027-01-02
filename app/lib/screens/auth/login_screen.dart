@@ -407,7 +407,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   tr('The best way to study.\nSign up for free.'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: 28,
+                    fontSize: 22,
                     fontWeight: FontWeight.w800,
                     height: 1.25,
                     color: colorScheme.onSurface,
@@ -422,7 +422,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     trf('Make flashcards, play study games and learn faster with {0}.', [Constants.appNameStill]),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 15,
+                      fontSize: 14,
                       height: 1.45,
                       color: colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
@@ -434,7 +434,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Google Button
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
+                  height: 48,
                   child: OutlinedButton(
                     onPressed: (isLoading || !_googleSignInReady)
                         ? null
@@ -473,7 +473,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? tr('Continue with Google')
                                 : tr('Preparing Google...'),
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: colorScheme.onSurface,
                             ),
@@ -489,7 +489,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Apple Button (Coming Soon)
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
+                  height: 48,
                   child: OutlinedButton(
                     onPressed: isLoading ? null : signInWithApple,
                     style: OutlinedButton.styleFrom(
@@ -518,7 +518,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: AutoText(
                             tr('Continue with Apple'),
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: colorScheme.onSurface,
                             ),
@@ -538,7 +538,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextSpan(
                       text: tr('By continuing, you agree to our '),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         color: colorScheme.onSurface.withValues(alpha: 0.55),
                       ),
                       children: [

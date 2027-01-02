@@ -55,7 +55,7 @@ class LiveCourseBanner extends StatelessWidget {
                         trf('Play {0} live or blast', [Constants.appNameStill]),
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -64,7 +64,7 @@ class LiveCourseBanner extends StatelessWidget {
                         tr('Join now and boost your learning journey!'),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 12.5,
+                          fontSize: 12,
                         ),
                       ),
                     ],

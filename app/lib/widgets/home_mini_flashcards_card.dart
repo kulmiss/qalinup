@@ -189,7 +189,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: c.text,
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -209,7 +209,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
               '${_index + 1} / ${_deck.length}',
               style: TextStyle(
                 color: c.subtext,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -293,7 +293,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                         front: next.term,
                         back: next.definition,
                         backImageUrl: next.imageUrl,
-                        fontSize: 24,
+                        fontSize: 20,
                         radius: 28,
                       ),
                     ),
@@ -340,7 +340,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
               : tr("You're doing brilliantly!"),
           style: TextStyle(
             color: c.text,
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
             height: 1.25,
           ),
@@ -350,7 +350,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           allKnown
               ? tr('Try another round to lock it in.')
               : tr('Keep focusing on the tough terms.'),
-          style: TextStyle(color: c.subtext, fontSize: 14),
+          style: TextStyle(color: c.subtext, fontSize: 13),
         ),
         const SizedBox(height: 16),
 
@@ -387,7 +387,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                       '${(pct * 100).round()}%',
                       style: TextStyle(
                         color: c.text,
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -417,7 +417,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
 
         if (!allKnown) ...[
           SizedBox(
-            height: 50,
+            height: 48,
             child: FilledButton(
               onPressed: () => _restart(onlyLearning: true),
               style: FilledButton.styleFrom(
@@ -435,7 +435,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           const SizedBox(height: 10),
         ],
         SizedBox(
-          height: 50,
+          height: 48,
           child: OutlinedButton(
             onPressed: () => _restart(),
             style: OutlinedButton.styleFrom(
@@ -594,7 +594,7 @@ class _MiniSwipeCardState extends State<_MiniSwipeCard>
                   front: widget.card.term,
                   back: widget.card.definition,
                   backImageUrl: widget.card.imageUrl,
-                  fontSize: 24,
+                  fontSize: 20,
                   radius: 28,
                 ),
               ),
@@ -618,7 +618,7 @@ class _MiniSwipeCardState extends State<_MiniSwipeCard>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: tint,
-                            fontSize: 30,
+                            fontSize: 24,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.5,
                           ),
@@ -674,7 +674,7 @@ class _CountBubble extends StatelessWidget {
       child: AutoText(
         label,
         textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
       ),
     );
 

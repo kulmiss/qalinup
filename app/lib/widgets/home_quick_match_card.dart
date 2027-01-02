@@ -342,7 +342,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: c.text,
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -362,7 +362,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
               playing ? '${_seconds.toStringAsFixed(1)}s' : trf('{0} pairs', [_pairs]),
               style: TextStyle(
                 color: c.subtext,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -441,7 +441,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                   trf('Match {0} pairs', [_pairs]),
                   style: TextStyle(
                     color: c.text,
-                    fontSize: 20,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -450,11 +450,11 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                   best == null
                       ? tr('As fast as you can')
                       : trf('Your best: {0}s', [best.toStringAsFixed(1)]),
-                  style: TextStyle(color: c.subtext, fontSize: 14),
+                  style: TextStyle(color: c.subtext, fontSize: 13),
                 ),
                 const SizedBox(height: 14),
                 SizedBox(
-                  height: 50,
+                  height: 48,
                   width: 160,
                   child: FilledButton(
                     onPressed: _start,
@@ -515,7 +515,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
         textAlign: TextAlign.center,
         style: TextStyle(
           color: tone ?? c.text,
-          fontSize: t.isTerm ? 16 : 14.5,
+          fontSize: t.isTerm ? 14 : 13,
           height: 1.25,
           fontWeight: t.isTerm ? FontWeight.w600 : FontWeight.w400,
         ),
@@ -574,13 +574,13 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
           title,
           style: TextStyle(
             color: c.text,
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
             height: 1.25,
           ),
         ),
         const SizedBox(height: 4),
-        Text(msg, style: TextStyle(color: c.subtext, fontSize: 14)),
+        Text(msg, style: TextStyle(color: c.subtext, fontSize: 13)),
         const SizedBox(height: 16),
 
         // Time ring + breakdown
@@ -616,7 +616,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
                       '${_seconds.toStringAsFixed(1)}s',
                       style: TextStyle(
                         color: c.text,
-                        fontSize: 20,
+                        fontSize: 17,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -653,7 +653,7 @@ class _QuickMatchCardState extends State<QuickMatchCard> {
         const SizedBox(height: 16),
 
         SizedBox(
-          height: 50,
+          height: 48,
           child: FilledButton(
             onPressed: _start,
             style: FilledButton.styleFrom(

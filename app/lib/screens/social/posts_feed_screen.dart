@@ -295,7 +295,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                 tr("Couldn't load posts"),
                 style: TextStyle(
                   color: text,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -343,7 +343,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                             : trf('Nothing in {0} yet', [_filter!.hashtag]),
                         style: TextStyle(
                           color: text,
-                          fontSize: 18,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

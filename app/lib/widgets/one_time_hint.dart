@@ -108,7 +108,7 @@ class _OneTimeHintState extends State<OneTimeHint> {
       textStyle: const TextStyle(
         fontFamily: 'Hurme',
         color: Colors.white,
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
         height: 1.35,
       ),

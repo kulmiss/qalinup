@@ -257,7 +257,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: c.text,
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -277,7 +277,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
               '${_index + 1} / ${_qs.length}',
               style: TextStyle(
                 color: c.subtext,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -326,7 +326,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                 tr('What does this mean?'),
                 style: TextStyle(
                   color: c.subtext,
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -336,7 +336,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: c.text,
-                  fontSize: 22,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
                   height: 1.3,
                 ),
@@ -374,7 +374,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
-                      height: 50,
+                      height: 48,
                       child: FilledButton(
                         onPressed: _next,
                         style: FilledButton.styleFrom(
@@ -424,13 +424,13 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
           title,
           style: TextStyle(
             color: c.text,
-            fontSize: 20,
+            fontSize: 17,
             fontWeight: FontWeight.w800,
             height: 1.25,
           ),
         ),
         const SizedBox(height: 4),
-        Text(msg, style: TextStyle(color: c.subtext, fontSize: 14)),
+        Text(msg, style: TextStyle(color: c.subtext, fontSize: 13)),
         const SizedBox(height: 16),
 
         // Ring + breakdown
@@ -466,7 +466,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
                       '${(pct * 100).round()}%',
                       style: TextStyle(
                         color: c.text,
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -495,7 +495,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
         const SizedBox(height: 16),
 
         SizedBox(
-          height: 50,
+          height: 48,
           child: FilledButton(
             onPressed: _restart,
             style: FilledButton.styleFrom(
@@ -590,7 +590,7 @@ class _OptionTileState extends State<_OptionTile> {
         widget.letter,
         style: TextStyle(
           color: widget.state == _OptionState.idle ? AppTheme.accentText(context) : fg,
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: FontWeight.w900,
         ),
       ),
@@ -657,7 +657,7 @@ class _OptionTileState extends State<_OptionTile> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: fg,
-                        fontSize: 17.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w400,
                         height: 1.35,
                       ),
@@ -706,7 +706,7 @@ class _FeedbackBar extends StatelessWidget {
                   : trf('Not quite. The answer is {0}.', [answerLetter]),
               style: TextStyle(
                 color: color,
-                fontSize: 14.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
             ),

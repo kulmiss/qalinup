@@ -211,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen>
         Center(
           child: Text(
             tr('Create Screen'),
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
           ),
         ),
       ),

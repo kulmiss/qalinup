@@ -107,7 +107,7 @@ class ModeLockedScreen extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 30,
+                                      fontSize: 24,
                                       fontWeight: FontWeight.w900,
                                       height: 1.2,
                                       letterSpacing: -0.4,
@@ -122,7 +122,7 @@ class ModeLockedScreen extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: Colors.white.withValues(alpha: 0.9),
-                                      fontSize: 18,
+                                      fontSize: 16,
                                       height: 1.4,
                                     ),
                                   ),
@@ -153,7 +153,7 @@ class ModeLockedScreen extends StatelessWidget {
                         child: AutoText(
                           trf('Upgrade to {0} Plus', [Constants.appNameStill]),
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -164,12 +164,12 @@ class ModeLockedScreen extends StatelessWidget {
                     onPressed: () => Navigator.pop(context, false),
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.white,
-                      minimumSize: const Size(160, 56),
+                      minimumSize: const Size(160, 48),
                     ),
                     child: Text(
                       tr('Not now'),
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
