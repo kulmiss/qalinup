@@ -14,7 +14,7 @@ The server runs a clone of this repo in `~/qalinup` since 27 Dec 2026 (before th
 | Not in git, only on the server | `backend/.env`, `backend/storage/app` (pictures, Firebase key) |
 | Old folder | `~/ilays.kulmiss.com`: kept as a fallback, delete it after a week or more |
 
-**Go back to the old folder** (while it still exists): set the document root back to `ilays.kulmiss.com`, point the cron job at `~/ilays.kulmiss.com/artisan`, and run `php artisan cache:clear` there. Don't undo the database changes: the old code works with them.
+**Go back to the old folder** (emergency only, while it still exists; it has the code from before 27 Dec 2026): set the document root back to `ilays.kulmiss.com`, point the cron job at `~/ilays.kulmiss.com/artisan`, and run `php artisan cache:clear` there. Don't undo the database changes: the old code works with them.
 
 cPanel can show "500 Request Timeout" when you save a document root, although the change was saved. Check it with `uapi DomainInfo single_domain_data domain=ilays.kulmiss.com | grep documentroot` before you try again.
 
@@ -44,7 +44,7 @@ php artisan optimize:clear && php artisan optimize
 4. **Nova → Settings** has 3 new values, already filled in: `ai_cards_enabled` (1), `ai_cards_free_per_month` (3), `ai_cards_plus_per_month` (50).
 5. **Release the app after the backend.** The old app works fine with the new backend.
 
-To remove these features from the database: `php artisan migrate:rollback --step=6`. This deletes review dates, daily goals and classes. Never run it while the new code is live, because that code needs these tables. The old code works with or without them.
+Don't roll these database changes back: the new code needs them, and the old code works with them.
 
 ### Block user (Dec 2026): once
 
