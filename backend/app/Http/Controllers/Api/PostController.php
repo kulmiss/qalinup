@@ -11,10 +11,15 @@ use App\Services\AchievementService;
 use App\Services\PushService;
 use App\Support\UserLocale;
 use App\Support\ApiLogging;
+use App\Support\MaxLetters;
+use App\Support\PhotoPrivacy;
 use App\Support\ResolvesAppConfig;
 use App\Support\ResolvesTopics;
+use App\Support\Race;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -51,6 +56,7 @@ class PostController extends Controller
     {
         $paths = [];
         foreach ($files as $file) {
+            PhotoPrivacy::cleanFile($file->getRealPath()); // no GPS place in public photos
             $paths[] = $file->store('posts', 'public');
         }
         return $paths;
@@ -81,7 +87,10 @@ class PostController extends Controller
 
     /**
      * Create a post (text, photos, or both).
-     * POST /api/v1/posts — multipart: body?, images[]?, topics[]?, visible_to?
+     * POST /api/v1/posts — multipart: body?, images[]?, topics[]?, visible_to?, client_id?
+     *
+     * client_id: the app's own id (uuid) for this post. When the answer got
+     * lost and the app sends it again, it gets the post that was saved.
      */
     public function store(Request $request)
     {
@@ -89,12 +98,13 @@ class PostController extends Controller
         [$topicRules, $topicMessages] = $this->topicRules();
 
         $validator = Validator::make($request->all(), [
-            'body'       => 'nullable|string|max:1000',
+            'body'       => ['nullable', 'string', new MaxLetters(1000)],
             'images'     => "nullable|array|max:{$maxImages}",
             'images.*'   => self::IMAGE_RULE,
             'visible_to' => 'nullable|in:' . self::VISIBILITY,
+            'client_id'  => 'bail|nullable|string|uuid',
         ] + $topicRules, [
-            'images.max' => "You can add up to {$maxImages} photos.",
+            'images.max' => __('You can add up to :count photos.', ['count' => $maxImages]),
         ] + $topicMessages);
 
         if ($validator->fails()) {
@@ -120,17 +130,42 @@ class PostController extends Controller
             return response()->json(['status' => false, 'message' => $topicIds], 422);
         }
 
+        if (! $request->filled('client_id')) {
+            return $this->createPost($request, $me, $files, $topicIds);
+        }
+
+        $key = "post-sent:{$me}:" . strtolower($request->input('client_id'));
+
+        try {
+            return Cache::lock("{$key}:lock", 90)->block(20, function () use ($request, $me, $files, $topicIds, $key) {
+                $saved = Post::where('user_id', $me)->find(Cache::get($key));
+
+                return $saved
+                    ? $this->created($saved, $me)
+                    : $this->createPost($request, $me, $files, $topicIds, $key);
+            });
+        } catch (LockTimeoutException) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Your post is still being saved. Please wait a moment.',
+            ], 429);
+        }
+    }
+
+    /** $sentKey: where to remember the new post, for when it's sent again. */
+    private function createPost(Request $request, int $me, array $files, array $topicIds, ?string $sentKey = null): JsonResponse
+    {
         $paths = [];
 
         try {
             $paths = $this->storeImages($files);
 
-            $post = DB::transaction(function () use ($request, $me, $paths, $topicIds) {
+            $post = Race::run(function () use ($request, $me, $paths, $topicIds) {
                 $post = Post::create([
                     'user_id'    => $me,
                     'body'       => $request->filled('body') ? trim($request->body) : null,
                     'image_path' => $paths[0] ?? null, // mirror of the first photo
-                    'visible_to' => $request->input('visible_to', 'everyone'),
+                    'visible_to' => $request->input('visible_to') ?? 'everyone',
                 ]);
 
                 foreach ($paths as $pos => $path) {
@@ -155,17 +190,26 @@ class PostController extends Controller
 
             $this->checkAchievements($me, ['posts_created', 'photos_posted', 'topics_used']);
 
-            return response()->json([
-                'status' => true,
-                'message' => 'Post created successfully',
-                'data'    => $this->fullPost($post, $me),
-            ], 201);
+            if ($sentKey) {
+                rescue(fn () => Cache::put($sentKey, $post->id, now()->addDay()));
+            }
+
+            return $this->created($post, $me);
         } catch (\Throwable $e) {
             // Don't leave orphaned files if the rows failed to save.
             $this->deleteFiles($paths);
 
             return $this->fail($request, 'POST_STORE', $e, [], 'Failed to create post');
         }
+    }
+
+    private function created(Post $post, int $me): JsonResponse
+    {
+        return response()->json([
+            'status'  => true,
+            'message' => 'Post created successfully',
+            'data'    => $this->fullPost($post, $me),
+        ], 201);
     }
 
     // ---------------- Update ----------------
@@ -184,7 +228,7 @@ class PostController extends Controller
         [$topicRules, $topicMessages] = $this->topicRules();
 
         $validator = Validator::make($request->all(), [
-            'body'             => 'nullable|string|max:1000',
+            'body'             => ['nullable', 'string', new MaxLetters(1000)],
             'images'           => "nullable|array|max:{$maxImages}",
             'images.*'         => self::IMAGE_RULE,
             'keep_image_ids'   => 'nullable|array',
@@ -254,7 +298,11 @@ class PostController extends Controller
             $newPaths = $this->storeImages($files);
             $dropped  = $existing->whereNotIn('id', $keep->pluck('id'));
 
-            DB::transaction(function () use ($post, $request, $body, $keep, $newPaths, $dropped, $topicIds) {
+            Race::run(function () use ($post, $request, $body, $keep, $newPaths, $dropped, $topicIds) {
+                // As saved now, also when this runs a second time.
+                $post->refresh();
+                $keep->each->refresh();
+
                 // Removed photos.
                 PostImage::whereIn('id', $dropped->pluck('id'))->delete();
 
@@ -276,7 +324,7 @@ class PostController extends Controller
                 $post->update([
                     'body'       => $body,
                     'image_path' => $keep->first()?->path ?? ($newPaths[0] ?? null),
-                    'visible_to' => $request->input('visible_to', $post->visible_to),
+                    'visible_to' => $request->input('visible_to') ?? $post->visible_to,
                 ]);
 
                 if ($topicIds !== null) {
@@ -410,7 +458,7 @@ class PostController extends Controller
             }
 
             if ($like) {
-                $row = PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]);
+                $row = Race::run(fn () => PostLike::firstOrCreate(['post_id' => $post->id, 'user_id' => $me]));
 
                 // Only a brand-new like on someone else's post notifies
                 // and counts toward achievements.
@@ -449,19 +497,24 @@ class PostController extends Controller
 
     /**
      * In-app notification + push to the post's author.
-     * Like → unlike → like again won't push twice: the row already exists.
+     * Like → unlike → like again won't push twice (within a day).
      */
     private function notifyLike(Post $post, $liker): void
     {
-        $notification = UserNotification::firstOrCreate([
+        $notification = Race::run(fn () => UserNotification::firstOrCreate([
             'user_id'  => $post->user_id,
             'actor_id' => $liker->id,
             'type'     => 'post_like',
             'post_id'  => $post->id,
-        ]);
+        ]));
 
         if (!$notification->wasRecentlyCreated) {
             return; // they already know
+        }
+        // Unliking took an unread one back; liking again puts it in the list
+        // again, but the phone rings once.
+        if (!Cache::add("like-push:{$post->id}:{$liker->id}", 1, now()->addDay())) {
+            return;
         }
 
         // After the response is sent, so liking stays instant.
@@ -491,7 +544,7 @@ class PostController extends Controller
                 ->with(self::AUTHOR);
 
             $post = $byLink
-                ? $query->sharedByKey((string) $id)->first()
+                ? $query->openableByCode((string) $id, $me)->first()
                 : $query->openableBy($me)->find($id);
 
             if (!$post) {

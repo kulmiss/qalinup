@@ -10,6 +10,9 @@ import '../Utils/shared_prefs_manager.dart';
 import 'api_service.dart';
 import 'study_events.dart';
 
+/// What [OfflineQueue.add] takes.
+typedef StudyItem = (String type, Map<String, dynamic> body);
+
 /// Study results wait here until the server has them, so nothing studied
 /// without internet is lost.
 ///
@@ -53,17 +56,29 @@ class OfflineQueue {
 
   static bool get isEmpty => _list.isEmpty;
 
+  /// The app went to the background in the middle of a round. Android may
+  /// close it there, and the round is only saved when its screen closes: so
+  /// it's kept on the phone, and joins the queue at the next app start.
+  static Future<void> keepRound(List<StudyItem> items) {
+    _list; // read first: this round is not a leftover of an earlier start
+    if (items.isEmpty) return dropRound();
+    return SharedPrefsManager.saveString(
+      SharedPrefsKeys.openRound,
+      jsonEncode([for (final (type, body) in items) _item(type, body)]),
+    );
+  }
+
+  /// The round's screen closed, so it was saved the normal way.
+  static Future<void> dropRound() async {
+    await SharedPrefsManager.remove(SharedPrefsKeys.openRound);
+  }
+
   /// Saves [body] on the phone and tries to send it. True if it was sent
   /// right away, false if it waits (or the server refused it).
   static Future<bool> add(String type, Map<String, dynamic> body) async {
-    final id = newId();
-    _list.add({
-      'type': type,
-      'client_id': id,
-      'created_at': DateTime.now().toUtc().toIso8601String(),
-      'user': SharedPrefsManager.getString(SharedPrefsKeys.userId),
-      'body': body,
-    });
+    final item = _item(type, body);
+    final id = item['client_id'] as String;
+    _list.add(item);
     if (_list.length > maxItems) {
       AppLogger.w('Queue full: ${_list.length - maxItems} oldest dropped', _tag);
       _list.removeRange(0, _list.length - maxItems);
@@ -74,6 +89,14 @@ class OfflineQueue {
     await saved;
     return _sent.remove(id);
   }
+
+  static Map<String, dynamic> _item(String type, Map<String, dynamic> body) => {
+    'type': type,
+    'client_id': newId(),
+    'created_at': DateTime.now().toUtc().toIso8601String(),
+    'user': SharedPrefsManager.getString(SharedPrefsKeys.userId),
+    'body': body,
+  };
 
   /// Sends everything that waits, oldest first. Only one sender runs at a
   /// time: a second call just waits for the first.
@@ -102,6 +125,7 @@ class OfflineQueue {
     _sent.clear();
     _failedAt = null;
     _showPending();
+    await dropRound();
     await _write();
   }
 
@@ -211,12 +235,30 @@ class OfflineQueue {
     if (code == null) return false; // no internet, timeout, dropped
     // Log in again, update the app, too many calls, maintenance: later.
     if (const [401, 408, 426, 429, 503].contains(code)) return false;
-    if (code >= 400 && code < 500) return true;
+    // Our server always answers in JSON. Without it this is a page of
+    // something in between: a Wi-Fi login page (same as no internet) or a
+    // blocked request (tried again, but not forever).
+    final ours = (e as ApiException).body != null;
+    if (!ours && code < 400) return false;
+    if (ours && code >= 400 && code < 500) return true;
 
     final errors = (int.tryParse('${item['errors'] ?? 0}') ?? 0) + 1;
     item['errors'] = errors;
     _write();
     return errors >= maxServerErrors;
+  }
+
+  /// Cards answered on this phone that the server doesn't know about yet:
+  /// {cardId: knewIt}, latest answer wins.
+  static Map<int, bool> waitingAnswers() {
+    final me = SharedPrefsManager.getString(SharedPrefsKeys.userId);
+    return {
+      for (final item in _list)
+        if (item['type'] == progress && '${item['user'] ?? ''}' == me)
+          for (final r in ((item['body'] as Map)['results'] as List? ?? []))
+            if (r is Map && int.tryParse('${r['id']}') != null)
+              int.parse('${r['id']}'): r['known'] == true,
+    };
   }
 
   /// A round is one "progress" and one "session" (a review: one session
@@ -227,8 +269,20 @@ class OfflineQueue {
   }
 
   static List<Map<String, dynamic>> _read() {
+    final waiting = _readKey(SharedPrefsKeys.offlineQueue);
+    final round = _readKey(SharedPrefsKeys.openRound);
+    if (round.isNotEmpty) {
+      AppLogger.i('A round the phone closed halfway is saved', _tag);
+      waiting.addAll(round);
+      SharedPrefsManager.saveString(SharedPrefsKeys.offlineQueue, jsonEncode(waiting))
+          .then((_) => dropRound());
+    }
+    return waiting;
+  }
+
+  static List<Map<String, dynamic>> _readKey(String key) {
     try {
-      final raw = SharedPrefsManager.getString(SharedPrefsKeys.offlineQueue);
+      final raw = SharedPrefsManager.getString(key);
       if (raw.isEmpty) return [];
       return (jsonDecode(raw) as List)
           .whereType<Map>()

@@ -16,7 +16,6 @@ Last updated 27 Dec 2026. Remove a line when it's done.
 - Old app versions share numeric links, which no longer open "anyone with the link" items for other people.
 - Very old apps (without `async` payments): a double tap on Pay can show "Confirm on your phone" as success.
 - Account deletion removes the user's card pictures without checking whether the same picture file is also used in someone else's set. That needs the same file reused by hand, so it's very unlikely.
-- Names with combining accent marks (e.g. Arabic with tashkeel) are refused as "Use letters only".
 
 - **AI cards were only tested with fake answers.** The real AI has never been called, so try a few real photos and PDFs after adding the key.
 - A student who was removed from a class can join again with the code. Make a new code to stop that.
@@ -24,6 +23,7 @@ Last updated 27 Dec 2026. Remove a line when it's done.
 - Page counting for unusual PDFs is our own code. A PDF it can't count is refused.
 - Offline results wait on one phone. Logging out deletes the ones that weren't sent.
 - The new Somali texts were not checked by a native speaker.
+- The public share pages (`/p`, `/s`, `/u`) need no login, so a blocked person can still open those links in a browser.
 
 ## Server to-do
 

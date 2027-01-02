@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasShareCode;
+use App\Support\LeftoverFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
@@ -26,6 +28,21 @@ class Post extends Model
     ];
 
     // ---------------- Relations ----------------
+
+    protected static function booted(): void
+    {
+        // Back in the app, so no longer "hidden by reports": if its author
+        // deletes it later, closing old reports must not bring it back.
+        static::restoring(function (Post $item) {
+            $item->auto_hidden_at = null;
+        });
+
+        // Deleted for good (admin panel): its pictures must go too.
+        static::forceDeleting(function (Post $post) {
+            $files = LeftoverFiles::of(postIds: [$post->id]);
+            DB::afterCommit(fn () => $files->remove());
+        });
+    }
 
     public function user()
     {

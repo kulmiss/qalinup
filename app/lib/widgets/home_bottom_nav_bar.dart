@@ -51,7 +51,7 @@ class HomeBottomNavBar extends StatelessWidget {
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               _CreateRow(
@@ -71,7 +71,7 @@ class HomeBottomNavBar extends StatelessWidget {
                 },
               ),
             ],
-          ),
+          )),
         ),
       ),
     );

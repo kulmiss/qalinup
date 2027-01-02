@@ -36,7 +36,7 @@ class RenumberUsers extends Command
     ];
 
     /** Columns that point at users but aren't named user_id. */
-    private const USER_COLUMNS = ['set_owner_id', 'actor_id', 'reporter_id', 'reviewed_by', 'created_by', 'owner_id'];
+    private const USER_COLUMNS = ['set_owner_id', 'actor_id', 'reporter_id', 'reviewed_by', 'created_by', 'owner_id', 'blocker_id', 'blocked_id'];
 
     /** Too much data for this to be a good idea. */
     private const MAX_ROWS = 200000;

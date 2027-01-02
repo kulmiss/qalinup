@@ -35,6 +35,13 @@ class Subscription extends Model
         static::saved(fn (Subscription $sub) => $sub->syncUser());
         static::deleted(fn (Subscription $sub) => $sub->syncUser());
 
+        // Moved to another user in the admin panel: the first one loses it.
+        static::updated(function (Subscription $sub) {
+            if ($sub->wasChanged('user_id')) {
+                User::find($sub->getOriginal('user_id'))?->recountPremium();
+            }
+        });
+
         // Paid Plus unlocks the "Became Pro" achievement (after the
         // payment's transaction is saved, so the push never comes early).
         static::created(function (Subscription $sub) {
@@ -50,13 +57,7 @@ class Subscription extends Model
 
     public function syncUser(): void
     {
-        $user = $this->user;
-
-        if ($user) {
-            $user->forceFill([
-                'premium_until' => $user->subscriptions()->max('ends_at'),
-            ])->save();
-        }
+        User::find($this->user_id)?->recountPremium();
     }
 
     public function user()

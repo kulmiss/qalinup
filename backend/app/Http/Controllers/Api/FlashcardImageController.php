@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Config;
 use App\Support\ApiLogging;
+use App\Support\PhotoPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -45,6 +46,8 @@ class FlashcardImageController extends Controller
 
         try {
             $me = $request->user()->id;
+
+            PhotoPrivacy::cleanFile($request->file('image')->getRealPath()); // no GPS place in public photos
 
             // Per-user folder: sets can only use images their owner uploaded.
             $path = $request->file('image')->store("flashcards/{$me}", 'public');

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../Utils/app_logger.dart';
+import '../l10n/counts.dart';
 import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import 'auto_text.dart';
 import 'flip_card.dart';
+import '../Utils/app_theme.dart';
 
 // =====================================================================
 // Mini flashcards, like the full flashcards screen:
@@ -15,8 +17,6 @@ import 'flip_card.dart';
 const _accent = Color(0xFF4255FF);
 const _knowGreen = Color(0xFF18AE79);
 const _learnOrange = Color(0xFFFF8A00);
-
-String _plural(int n, String word) => '$n ${n == 1 ? word : '${word}s'}';
 
 /// Theme colours used by the card.
 class _Colors {
@@ -65,13 +65,25 @@ class MiniFlashcardsCard extends StatefulWidget {
 class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
   static const _tag = 'MiniFlashcards';
 
-  late List<Flashcard> _deck = widget.deck.cards;
+  /// The cards of this round, and the ones still to do.
+  late List<Flashcard> _cards = widget.deck.cards;
+  late List<Flashcard> _deck = _cards;
   int _index = 0;
   final _know = <int>{};
   final _learning = <int>{};
   final _results = <int, bool>{};
 
   bool get _finished => _index >= _deck.length;
+
+  /// Home was refreshed. The same set can come with other cards: a round that
+  /// is being played stays as it is, they are for the next one.
+  @override
+  void didUpdateWidget(MiniFlashcardsCard old) {
+    super.didUpdateWidget(old);
+    if (_index == 0 && _know.isEmpty && _learning.isEmpty) {
+      _deck = _cards = widget.deck.cards;
+    }
+  }
 
   void _answer(bool known) {
     HapticFeedback.lightImpact();
@@ -112,10 +124,10 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
 
   void _restart({bool onlyLearning = false}) {
     setState(() {
-      _deck = onlyLearning
-          ? widget.deck.cards.where((c) => _learning.contains(c.id)).toList()
-          : widget.deck.cards;
-      if (!onlyLearning) {
+      if (onlyLearning) {
+        _deck = _cards.where((c) => _learning.contains(c.id)).toList();
+      } else {
+        _deck = _cards = widget.deck.cards;
         _know.clear();
         _learning.clear();
       }
@@ -312,7 +324,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
   // ---------------------------------------------------------- summary
 
   Widget _summary(_Colors c) {
-    final total = widget.deck.cards.length;
+    final total = _cards.length;
     final known = _know.length;
     final learning = _learning.length;
     final pct = total == 0 ? 0.0 : known / total;
@@ -415,7 +427,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
                 ),
               ),
               child: AutoText(
-                trf('Keep reviewing {0}', [_plural(learning, 'term')]),
+                trf('Keep reviewing {0}', [termsText(learning)]),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -427,7 +439,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           child: OutlinedButton(
             onPressed: () => _restart(),
             style: OutlinedButton.styleFrom(
-              foregroundColor: _accent,
+              foregroundColor: AppTheme.accentText(context),
               side: BorderSide(color: c.border, width: 1.5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -443,7 +455,7 @@ class _MiniFlashcardsCardState extends State<MiniFlashcardsCard> {
           onPressed: widget.onOpenSet,
           child: Text(
             tr('Open full set'),
-            style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppTheme.accentText(context), fontWeight: FontWeight.w700),
           ),
         ),
       ],

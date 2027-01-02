@@ -5,6 +5,8 @@ import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// All cards of a set, filterable by progress / starred, sortable A–Z.
 class SetCardsScreen extends StatefulWidget {
@@ -114,7 +116,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
                 for (final g in CardGroup.values) ...[
                   const SizedBox(width: 8),
                   CardFilterChip(
-                    label: g.label,
+                    label: tr(g.label),
                     icon: g.icon,
                     count: CardGroup.count(widget.cards, widget.status, g),
                     selected: !_starredOnly && _filter == g,
@@ -145,7 +147,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
     );
   }
 
-  Widget _empty(ThemeData theme) => Center(
+  Widget _empty(ThemeData theme) => ScrollWhenSmall(child: Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -154,7 +156,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
               ? Icons.star_border_rounded
               : (_filter?.icon ?? Icons.style_outlined),
           size: 48,
-          color: theme.colorScheme.primary,
+          color: AppTheme.accentText(context),
         ),
         const SizedBox(height: 10),
         Text(
@@ -173,7 +175,7 @@ class _SetCardsScreenState extends State<SetCardsScreen> {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class CardFilterChip extends StatelessWidget {
@@ -219,13 +221,13 @@ class CardFilterChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 15, color: selected ? scheme.primary : subtext),
+                  Icon(icon, size: 15, color: selected ? AppTheme.accentText(context) : subtext),
                   const SizedBox(width: 6),
                 ],
                 Text(
                   label,
                   style: TextStyle(
-                    color: selected ? scheme.primary : scheme.onSurface,
+                    color: selected ? AppTheme.accentText(context) : scheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -233,7 +235,7 @@ class CardFilterChip extends StatelessWidget {
                 Text(
                   '$count',
                   style: TextStyle(
-                    color: selected ? scheme.primary : subtext,
+                    color: selected ? AppTheme.accentText(context) : subtext,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -244,4 +246,4 @@ class CardFilterChip extends StatelessWidget {
       ),
     );
   }
-}
+}

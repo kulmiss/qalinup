@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,15 +11,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/picked_photo.dart';
 import '../../models/post.dart';
 import '../../models/topic.dart';
 import '../../services/api_service.dart';
 import '../../services/config_service.dart';
+import '../../services/offline_queue.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
 
 /// Create a new post, or edit an existing one when [post] is given.
 /// Returns the saved [Post], or null if cancelled.
@@ -56,6 +60,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String get _draftKey =>
       _isEdit ? 'draft_post_${widget.post!.id}' : 'draft_new_post';
   Timer? _draftTimer;
+
+  /// The id this post was sent with, and what it looked like then. Sent again
+  /// unchanged (the answer got lost), it keeps its id, so the server knows it
+  /// already has it and doesn't make a second post.
+  String? _sentId;
+  String? _sentAs;
 
   /// True once posted or discarded: stop autosaving.
   bool _draftDone = false;
@@ -112,7 +122,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           : 'Composer opened (max $_maxImages photos)',
       _tag,
     );
-    _restoreDraft();
+    _restoreDraft().then((_) => _restoreLostPhotos());
   }
 
   @override
@@ -138,16 +148,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   /// The form as JSON, or null when nothing changed.
   String? _draftJson() {
     if (!_hasChanges) return null;
-    return jsonEncode({
-      'body': _textCtrl.text,
-      'visible_to': _visibility,
-      'topics': [
-        for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
-      ],
-      'keep_image_ids': [for (final i in _existing) i.id],
-      'new_images': [for (final f in _newImages) f.path],
-    });
+    return jsonEncode({..._formJson(), 'sent_id': ?_sentId, 'sent_as': ?_sentAs});
   }
+
+  Map<String, dynamic> _formJson() => {
+    'body': _textCtrl.text,
+    'visible_to': _visibility,
+    'topics': [
+      for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
+    ],
+    'keep_image_ids': [for (final i in _existing) i.id],
+    'new_images': [for (final f in _newImages) f.path],
+  };
 
   /// null clears the draft.
   Future<void> _writeDraft(String? json) async {
@@ -191,6 +203,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       ].take((_maxImages - kept.length).clamp(0, _maxImages)).toList();
 
       setState(() {
+        _sentId = d['sent_id'] as String?;
+        _sentAs = d['sent_as'] as String?;
         _textCtrl.text = '${d['body'] ?? ''}';
         _visibility = '${d['visible_to'] ?? _visibility}';
         _topics = [
@@ -209,6 +223,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          // Goes away by itself. With a button, Flutter keeps it for good.
+          persist: false,
           content: Text(
             _isEdit ? tr('Unsaved changes restored') : tr('Unsaved post restored'),
           ),
@@ -220,11 +236,54 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
+  /// Set while the camera or gallery is open for this post.
+  String get _askedKey => '${_draftKey}_photo';
+
+  /// Opens the camera or gallery. Small phones close our app behind it, so
+  /// everything typed is saved first.
+  Future<T> _whilePicking<T>(Future<T> Function() pick) async {
+    _draftTimer?.cancel();
+    await _writeDraft(_draftJson());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_askedKey, true);
+    try {
+      return await pick();
+    } finally {
+      await prefs.remove(_askedKey);
+    }
+  }
+
+  /// The photos of a pick during which Android closed the app.
+  Future<void> _restoreLostPhotos() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_askedKey) != true) return;
+      await prefs.remove(_askedKey);
+      if (!mounted || defaultTargetPlatform != TargetPlatform.android) return;
+
+      final lost = (await _picker.retrieveLostData()).files ?? const [];
+      if (lost.isEmpty) return;
+      AppLogger.i('${lost.length} photo(s) back after a restart', _tag);
+      await _addPicked(lost);
+    } catch (e) {
+      AppLogger.w('Lost photos not restored: $e', _tag);
+    }
+  }
+
+  /// Returns how many fitted.
+  Future<int> _addPicked(List<XFile> picked) async {
+    final files = [for (final x in picked.take(_remaining)) await PickedPhoto.keep(x)];
+    if (!mounted) return 0;
+    setState(() => _newImages.addAll(files));
+    _scheduleDraftSave();
+    return files.length;
+  }
+
   /// Back to an empty post (new) or the saved version (edit).
   void _discardDraft() {
-    if (!mounted) return;
     AppLogger.i('Draft discarded', _tag);
     _writeDraft(null);
+    if (!mounted) return; // tapped just after leaving the screen
     setState(() {
       _textCtrl.text = widget.post?.body ?? '';
       _existing = [...?widget.post?.images];
@@ -248,16 +307,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       // pickMultiImage's `limit` must be >= 2, so one slot uses pickImage.
       final picked = _remaining == 1
           ? [
-              ?await _picker.pickImage(
-                    source: ImageSource.gallery,
-                    imageQuality: 80,
-                    maxWidth: 1600,
-                  ),
+              ?await _whilePicking(
+                () => _picker.pickImage(
+                  source: ImageSource.gallery,
+                  imageQuality: 80,
+                  maxWidth: 1600,
+                ),
+              ),
             ]
-          : await _picker.pickMultiImage(
-              imageQuality: 80,
-              maxWidth: 1600,
-              limit: _remaining,
+          : await _whilePicking(
+              () => _picker.pickMultiImage(
+                imageQuality: 80,
+                maxWidth: 1600,
+                limit: _remaining,
+              ),
             );
 
       if (picked.isEmpty) {
@@ -266,12 +329,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       }
       if (!mounted) return;
 
-      final allowed = picked.take(_remaining).toList();
-      setState(() => _newImages.addAll(allowed.map((x) => File(x.path))));
-      _scheduleDraftSave();
-      AppLogger.i('Added ${allowed.length} photo(s), now $_imageCount', _tag);
+      final added = await _addPicked(picked);
+      if (!mounted) return;
+      AppLogger.i('Added $added photo(s), now $_imageCount', _tag);
 
-      if (picked.length > allowed.length) _limitReached();
+      if (picked.length > added) _limitReached();
     } catch (e) {
       AppLogger.e('Gallery pick failed: $e', tag: _tag);
       if (!mounted) return;
@@ -284,14 +346,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     AppLogger.i('Opening camera', _tag);
 
     try {
-      final shot = await _picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 80,
-        maxWidth: 1600,
+      final shot = await _whilePicking(
+        () => _picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+          maxWidth: 1600,
+        ),
       );
       if (shot == null || !mounted) return;
-      setState(() => _newImages.add(File(shot.path)));
-      _scheduleDraftSave();
+      await _addPicked([shot]);
       AppLogger.i('Camera photo added, now $_imageCount', _tag);
     } catch (e) {
       AppLogger.e('Camera failed: $e', tag: _tag);
@@ -316,6 +379,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _tag,
     );
 
+    final form = jsonEncode(_formJson());
+    if (_sentAs != form) {
+      _sentId = OfflineQueue.newId();
+      _sentAs = form;
+    }
+    _scheduleDraftSave(); // the draft remembers it too
+
     try {
       final res = await ApiService().postMultipart(
         _isEdit ? 'posts/${widget.post!.id}' : 'posts',
@@ -323,6 +393,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           // In edit mode always send body, so clearing the text works.
           if (_isEdit || text.isNotEmpty) 'body': text,
           'visible_to': _visibility,
+          if (!_isEdit) 'client_id': _sentId!,
           // Always sent, so removing every tag also works on edit.
           // Names, not ids: new topics are created by the server.
           'topics_sent': '1',
@@ -379,7 +450,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -398,7 +469,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ListTile(
                 leading: Icon(
                   PostCard.visibilityIcon(v),
-                  color: scheme.primary,
+                  color: AppTheme.accentText(context),
                 ),
                 title: Text(
                   PostVisibility.label(v),
@@ -412,13 +483,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   style: TextStyle(color: subtext),
                 ),
                 trailing: v == _visibility
-                    ? Icon(Icons.check_circle_rounded, color: scheme.primary)
+                    ? Icon(Icons.check_circle_rounded, color: AppTheme.accentText(context))
                     : null,
                 onTap: () => Navigator.pop(ctx, v),
               ),
             const SizedBox(height: 8),
           ],
-        ),
+        )),
       ),
     );
 
@@ -449,6 +520,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true, // the keyboard may still be open
         title: Text(_isEdit ? tr('Leave without saving?') : tr('Leave this post?')),
         content: Text(
           _isEdit
@@ -603,7 +675,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           avatar: Icon(
                             Icons.tag_rounded,
                             size: 16,
-                            color: accent,
+                            color: AppTheme.accentText(context),
                           ),
                           label: Text(_topics.isEmpty ? tr('Add topics') : tr('Edit')),
                           labelStyle: TextStyle(
@@ -714,7 +786,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       tooltip: tr('Photos'),
                       icon: Icon(
                         Icons.photo_library_outlined,
-                        color: _remaining == 0 ? subtext : accent,
+                        color: _remaining == 0 ? subtext : AppTheme.accentText(context),
                       ),
                       onPressed: _pickFromGallery,
                     ),
@@ -722,31 +794,39 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       tooltip: tr('Camera'),
                       icon: Icon(
                         Icons.photo_camera_outlined,
-                        color: _remaining == 0 ? subtext : accent,
+                        color: _remaining == 0 ? subtext : AppTheme.accentText(context),
                       ),
                       onPressed: _pickFromCamera,
                     ),
                     const SizedBox(width: 4),
-                    ActionChip(
-                      onPressed: _pickVisibility,
-                      avatar: Icon(
-                        PostCard.visibilityIcon(_visibility),
-                        size: 16,
-                        color: accent,
-                      ),
-                      label: Text(PostVisibility.label(_visibility)),
-                      labelStyle: TextStyle(
-                        color: text,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                      backgroundColor: accent.withValues(alpha: 0.10),
-                      side: BorderSide.none,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ActionChip(
+                          onPressed: _pickVisibility,
+                          avatar: Icon(
+                            PostCard.visibilityIcon(_visibility),
+                            size: 16,
+                            color: AppTheme.accentText(context),
+                          ),
+                          label: Text(
+                            PostVisibility.label(_visibility),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          labelStyle: TextStyle(
+                            color: text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                          backgroundColor: accent.withValues(alpha: 0.10),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     Text(
                       '$remainingChars',
                       style: TextStyle(

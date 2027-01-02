@@ -17,6 +17,34 @@ class AppInitializer extends StatefulWidget {
 
   @override
   State<AppInitializer> createState() => _AppInitializerState();
+
+  /// Updates premium/profile from the server without blocking the user.
+  /// Offline or slow network: they keep using the saved data.
+  /// Expired session (401): ApiService already sends them to Login.
+  @visibleForTesting
+  static Future<void> refreshUserInBackground(UserProvider user) async {
+    final version = user.version;
+    try {
+      final dynamic response = await ApiService().get(
+        'user/me',
+        useSaved: false, // older than what's on this phone (Plus just bought)
+        requireAuth: true,
+      );
+      if (response is! Map) return;
+      // Logged out, or changed their name or photo meanwhile: this answer is old.
+      if (user.version != version) return;
+
+      final Map<String, dynamic> userData = response['data'] is Map
+          ? Map<String, dynamic>.from(response['data'])
+          : Map<String, dynamic>.from(response);
+
+      await user.setUserData(userData);
+      DeviceInfoService.sync();
+      AppLogger.i('User data refreshed in background.', _AppInitializerState._tag);
+    } catch (e) {
+      AppLogger.w('Background user refresh failed: $e', _AppInitializerState._tag);
+    }
+  }
 }
 
 class _AppInitializerState extends State<AppInitializer> {
@@ -62,7 +90,7 @@ class _AppInitializerState extends State<AppInitializer> {
       if (user.isLoggedIn) {
         AppLogger.i('Cached user found. Opening app, refreshing in background.', _tag);
         OnboardingScreen.continueAfterLogin(context);
-        _refreshUserInBackground(user);
+        AppInitializer.refreshUserInBackground(user);
         return;
       }
 
@@ -133,30 +161,6 @@ class _AppInitializerState extends State<AppInitializer> {
       }
 
       _navigateToLogin();
-    }
-  }
-
-  /// Updates premium/profile from the server without blocking the user.
-  /// Offline or slow network: they keep using the saved data.
-  /// Expired session (401): ApiService already sends them to Login.
-  static Future<void> _refreshUserInBackground(UserProvider user) async {
-    try {
-      final dynamic response = await ApiService().get(
-        'user/me',
-        forceRefresh: true,
-        requireAuth: true,
-      );
-      if (response is! Map) return;
-
-      final Map<String, dynamic> userData = response['data'] is Map
-          ? Map<String, dynamic>.from(response['data'])
-          : Map<String, dynamic>.from(response);
-
-      await user.setUserData(userData);
-      DeviceInfoService.sync();
-      AppLogger.i('User data refreshed in background.', _tag);
-    } catch (e) {
-      AppLogger.w('Background user refresh failed: $e', _tag);
     }
   }
 

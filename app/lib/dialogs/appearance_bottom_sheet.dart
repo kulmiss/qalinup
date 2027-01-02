@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../Utils/constants.dart';
 import '../l10n/l10n.dart';
+import '../Utils/app_theme.dart';
 
 class AppearanceBottomSheet extends StatefulWidget {
   final ThemeMode currentMode;
@@ -56,7 +57,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Handle bar
@@ -73,7 +74,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
             // Title
             Row(
               children: [
-                Icon(Icons.palette_outlined, color: theme.colorScheme.primary),
+                Icon(Icons.palette_outlined, color: AppTheme.accentText(context)),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
@@ -121,7 +122,7 @@ class _AppearanceBottomSheetState extends State<AppearanceBottomSheet> {
               onTap: () => _select(ThemeMode.system),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -175,7 +176,7 @@ class _ThemeOption extends StatelessWidget {
                 child: Icon(
                   icon,
                   color: selected
-                      ? theme.colorScheme.primary
+                      ? AppTheme.accentText(context)
                       : theme.colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
@@ -190,7 +191,7 @@ class _ThemeOption extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
                         color: selected
-                            ? theme.colorScheme.primary
+                            ? AppTheme.accentText(context)
                             : theme.colorScheme.onSurface,
                       ),
                     ),
@@ -210,7 +211,7 @@ class _ThemeOption extends StatelessWidget {
               if (selected)
                 Icon(
                   Icons.check_circle_rounded,
-                  color: theme.colorScheme.primary,
+                  color: AppTheme.accentText(context),
                 ),
             ],
           ),

@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\UserLocale;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -34,7 +35,8 @@ class PaymentService
         $activated = DB::transaction(function () use ($payment, $transactionId, $note) {
             $payment = Payment::lockForUpdate()->find($payment->id);
 
-            if ($payment->status === 'paid') {
+            // Gone: the account was deleted while the payment was being confirmed.
+            if (! $payment || $payment->status === 'paid') {
                 return false;
             }
 
@@ -49,17 +51,21 @@ class PaymentService
             // clash can never stop premium from being given for real money.
             $user = $payment->user;
             if (! $user->phone && $payment->phone) {
-                $taken = User::where('phone', $payment->phone)
-                    ->where('id', '!=', $user->id)
-                    ->exists();
+                try {
+                    // Own savepoint: another payment from this number can link
+                    // it at the same moment, and that must not undo this one.
+                    $linked = DB::transaction(fn () => User::where('phone', $payment->phone)->whereKeyNot($user->id)->doesntExist()
+                        && $user->forceFill(['phone' => $payment->phone])->save());
+                } catch (UniqueConstraintViolationException) {
+                    $user->refresh();
+                    $linked = false;
+                }
 
-                if ($taken) {
+                if (! $linked) {
                     Log::critical('[PAYMENT] Paid from a number another account owns, not linked', [
                         'payment_id' => $payment->id,
                         'user_id' => $user->id,
                     ]);
-                } else {
-                    $user->forceFill(['phone' => $payment->phone])->save();
                 }
             }
 

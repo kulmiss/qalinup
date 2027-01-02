@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../services/review_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'flashcards_study_screen.dart';
+import '../../Utils/app_theme.dart';
 
 /// Smart review: the cards that are due now, mixed from all your sets.
 class ReviewScreen extends StatefulWidget {
@@ -59,6 +60,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
         cards: [for (final c in data.cards) c.card],
         logSession: false,
         closeLabel: tr('Done'),
+        roundItems: (results) => ReviewService.roundItems(
+          results,
+          data.cards,
+          DateTime.now().difference(_started),
+        ),
         onResults: (results, _) => ReviewService.saveRound(
           results,
           data.cards,
@@ -145,7 +151,7 @@ class _Message extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 56, color: scheme.primary),
+          Icon(icon, size: 56, color: AppTheme.accentText(context)),
           const SizedBox(height: 14),
           Text(
             title,

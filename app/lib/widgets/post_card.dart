@@ -3,17 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../Utils/app_errors.dart';
 import '../Utils/app_logger.dart';
 import '../Utils/app_routes.dart';
 import '../Utils/app_toast.dart';
 import '../Utils/constants.dart';
+import '../dialogs/block_user_dialog.dart';
 import '../l10n/l10n.dart';
 import '../models/post.dart';
 import '../models/user_summary.dart';
 import '../services/api_service.dart';
+import '../services/block_service.dart';
 import 'plus_tick.dart';
 import 'report_sheet.dart';
 import 'topic_picker.dart';
+import '../Utils/app_theme.dart';
 
 export 'plus_tick.dart';
 
@@ -124,9 +128,10 @@ class _PostCardState extends State<PostCard> {
   @override
   void didUpdateWidget(PostCard old) {
     super.didUpdateWidget(old);
-    // A refreshed/edited post from the server wins over local state.
-    if (old.post.likesCount != post.likesCount ||
-        old.post.likedByMe != post.likedByMe) {
+    // A refreshed/edited post from the server wins over local state, also
+    // when it's back to what it was (liked here, unliked on its own page).
+    // While a tap is on its way, that answer is newer.
+    if (!identical(old.post, post) && !_busy) {
       _liked = post.likedByMe;
       _likes = post.likesCount;
     }
@@ -141,8 +146,6 @@ class _PostCardState extends State<PostCard> {
     final wasLiked = _liked;
     final wasCount = _likes;
     final nowLiked = !wasLiked;
-    HapticFeedback.lightImpact();
-
     HapticFeedback.lightImpact();
     setState(() {
       _busy = true;
@@ -177,7 +180,7 @@ class _PostCardState extends State<PostCard> {
         _liked = wasLiked;
         _likes = wasCount;
       });
-      AppToast.error(context, tr("Couldn't update like"), description: tr('Check your connection and try again.'));
+      AppToast.error(context, tr("Couldn't update like"), description: AppErrors.friendly(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -192,7 +195,9 @@ class _PostCardState extends State<PostCard> {
   Future<void> _share(BuildContext buttonContext) async {
     final name = post.user?.name ?? tr('Someone');
     final body = (post.body ?? '').trim();
-    final excerpt = body.length > 120 ? '${body.substring(0, 120)}…' : body;
+    // By characters: an emoji is never cut in half.
+    final letters = body.characters;
+    final excerpt = letters.length > 120 ? '${letters.take(120)}…' : body;
 
     final text = [
       if (excerpt.isNotEmpty) '"$excerpt"',
@@ -250,26 +255,11 @@ class _PostCardState extends State<PostCard> {
   static String _shortAgo(DateTime? d) {
     if (d == null) return '';
     final diff = DateTime.now().difference(d.toLocal());
-    if (diff.inMinutes < 1) return 'now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m';
-    if (diff.inDays < 1) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final l = d.toLocal();
-    return '${l.day} ${months[l.month - 1]}';
+    if (diff.inMinutes < 1) return tr('now');
+    if (diff.inHours < 1) return trf('{0}m', [diff.inMinutes]);
+    if (diff.inDays < 1) return trf('{0}h', [diff.inHours]);
+    if (diff.inDays < 7) return trf('{0}d', [diff.inDays]);
+    return dateText(d.toLocal(), year: false);
   }
 
   @override
@@ -448,12 +438,14 @@ class _PostCardState extends State<PostCard> {
                 ),
                 const SizedBox(width: 8),
                 if (_canShare)
-                  // Builder: gives the share sheet this button's position.
-                  Builder(
-                    builder: (btnCtx) => _ActionChip(
-                      icon: Icons.ios_share_rounded,
-                      label: tr('Share'),
-                      onTap: () => _share(btnCtx),
+                  Flexible(
+                    // Builder: gives the share sheet this button's position.
+                    child: Builder(
+                      builder: (btnCtx) => _ActionChip(
+                        icon: Icons.ios_share_rounded,
+                        label: tr('Share'),
+                        onTap: () => _share(btnCtx),
+                      ),
                     ),
                   ),
               ],
@@ -770,8 +762,10 @@ class _PostMenu extends StatelessWidget {
     final c = _PostColors.of(context);
     final hasText = (post.body ?? '').isNotEmpty;
 
-    // Owner actions present = it's your post; otherwise you can report it.
-    final isMine = onEdit != null || onDelete != null;
+    // Yours (also in search, without owner actions); otherwise you can
+    // report it or block its author.
+    final isMine =
+        onEdit != null || onDelete != null || BlockService.isMe(post.userId);
 
     PopupMenuItem<String> item(
       String value,
@@ -805,6 +799,8 @@ class _PostMenu extends StatelessWidget {
             onDelete?.call();
           case 'report':
             showReportSheet(context, type: ReportTarget.post, id: post.id);
+          case 'block':
+            confirmBlockUser(context, userId: post.userId, name: post.user?.name);
           case 'copy':
             Clipboard.setData(ClipboardData(text: post.body!));
             AppLogger.i('Copied text of post ${post.id}', 'PostCard');
@@ -826,6 +822,13 @@ class _PostMenu extends StatelessWidget {
             'report',
             Icons.flag_outlined,
             tr('Report post'),
+            color: Colors.redAccent,
+          ),
+        if (!isMine)
+          item(
+            'block',
+            Icons.block_rounded,
+            tr('Block user'),
             color: Colors.redAccent,
           ),
       ],
@@ -863,7 +866,7 @@ class UserAvatar extends StatelessWidget {
           : Text(
               u?.initial ?? '?',
               style: TextStyle(
-                color: accent,
+                color: AppTheme.accentText(context),
                 fontWeight: FontWeight.w800,
                 fontSize: radius * 0.9,
               ),
@@ -927,7 +930,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                   child: Text(
                     _expanded ? tr('Show less') : tr('Read more'),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: AppTheme.accentText(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),

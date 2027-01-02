@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../Utils/app_logger.dart';
+import '../Utils/picked_photo.dart';
 import '../l10n/l10n.dart';
 import 'api_service.dart';
 
@@ -76,8 +77,11 @@ class AiCardsService {
 
   /// Sends [file] and returns the suggested cards.
   /// [onProgress]: how much of the file is uploaded, 0 to 1.
+  /// [id]: same file sent again (the answer got lost) = same id, so the
+  /// server gives the cards it made and doesn't count them twice.
   static Future<List<AiCard>> makeCards(
     File file, {
+    String? id,
     void Function(double sent)? onProgress,
   }) async {
     final isPdf = file.path.toLowerCase().endsWith('.pdf');
@@ -89,6 +93,7 @@ class AiCardsService {
     try {
       final data = await ApiService().postMultipart(
         'ai/cards',
+        fields: {'client_id': ?id},
         files: {'file': file},
         requireAuth: true,
         // Upload + the AI's reading time (the server stops after a minute).
@@ -142,7 +147,7 @@ class AiCardsService {
       maxWidth: 2400,
       maxHeight: 2400,
     );
-    return x == null ? null : File(x.path);
+    return x == null ? null : PickedPhoto.keep(x);
   }
 
   static Future<File?> _pdf() async {

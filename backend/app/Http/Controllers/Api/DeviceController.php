@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\DeviceToken;
 use App\Support\ApiLogging;
+use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -25,14 +26,14 @@ class DeviceController extends Controller
 
         try {
             // A phone that switches accounts moves to the new user.
-            DeviceToken::updateOrCreate(
+            Race::run(fn () => DeviceToken::updateOrCreate(
                 ['token' => $request->token],
                 [
                     'user_id'      => $request->user()->id,
-                    'platform'     => $request->input('platform', 'android'),
+                    'platform'     => $request->input('platform') ?? 'android',
                     'last_seen_at' => now(),
                 ],
-            );
+            ));
 
             $this->debug($request, 'DEVICE', 'Push token saved');
 

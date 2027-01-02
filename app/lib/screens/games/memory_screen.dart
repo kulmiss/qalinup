@@ -6,25 +6,19 @@ import 'package:flutter/services.dart';
 
 import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
+import '../../models/pair_tile.dart';
 import '../../models/study_set.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/celebrate.dart';
 import '../../widgets/one_time_hint.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
 const _green = Color(0xFF18AE79);
 const _red = Color(0xFFFF4D67);
-
-/// One tile: a term or a definition of a card.
-class _Tile {
-  final int cardId;
-  final String text;
-  final bool isTerm;
-
-  const _Tile(this.cardId, this.text, this.isTerm);
-}
 
 class MemoryScreen extends StatefulWidget {
   final String title;
@@ -48,7 +42,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
   static const _pairs = 6;
 
   final _rng = Random();
-  late List<_Tile> _tiles;
+  late List<PairTile> _tiles;
 
   final Set<int> _open = {}; // tile indexes face up right now
   final Set<int> _matched = {}; // card ids already matched
@@ -97,8 +91,8 @@ class _MemoryScreenState extends State<MemoryScreen> {
 
     _tiles = [
       for (final c in cards.take(_pairs)) ...[
-        _Tile(c.id, c.term, true),
-        _Tile(c.id, c.definition, false),
+        PairTile(c.id, c.term, true),
+        PairTile(c.id, c.definition, false),
       ],
     ]..shuffle(_rng);
 
@@ -131,7 +125,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     final [a, b] = _open.toList();
     final ta = _tiles[a], tb = _tiles[b];
 
-    if (ta.cardId == tb.cardId && ta.isTerm != tb.isTerm) {
+    if (PairTile.isPair(_tiles, a, b)) {
       HapticFeedback.lightImpact();
       setState(() {
         _matched.add(ta.cardId);
@@ -211,10 +205,20 @@ class _MemoryScreenState extends State<MemoryScreen> {
         // Stats
         Row(
           children: [
-            _Stat(icon: Icons.timer_outlined, value: _time),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown, // big letters on a small phone
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  children: [
+                    _Stat(icon: Icons.timer_outlined, value: _time),
+                    const SizedBox(width: 10),
+                    _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(width: 10),
-            _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
-            const Spacer(),
             Text(
               '${_matched.length} / ${_tiles.length ~/ 2}',
               style: TextStyle(color: sub, fontWeight: FontWeight.w800),
@@ -270,59 +274,62 @@ class _MemoryScreenState extends State<MemoryScreen> {
         ? _red
         : null;
 
-    return GestureDetector(
-      onTap: () => _tap(i),
-      child: AnimatedScale(
-        scale: matched ? 0.94 : 1,
-        duration: const Duration(milliseconds: 250),
-        child: AnimatedSwitcher(
+    return Semantics(
+      button: true,
+      label: open ? null : trf('Card {0}', [i + 1]),
+      child: GestureDetector(
+        onTap: () => _tap(i),
+        child: AnimatedScale(
+          scale: matched ? 0.94 : 1,
           duration: const Duration(milliseconds: 250),
-          transitionBuilder: (child, anim) =>
-              ScaleTransition(scale: anim, child: child),
-          child: open
-              // Face up
-              ? Container(
-                  key: ValueKey('open-$i'),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: tone?.withValues(alpha: 0.12) ?? card,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: tone ?? _indigo, width: 2),
-                  ),
-                  child: Text(
-                    t.text,
-                    textAlign: TextAlign.center,
-                    maxLines: 5,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: tone ?? theme.colorScheme.onSurface,
-                      fontSize: t.isTerm ? 15 : 12.5,
-                      fontWeight: t.isTerm ? FontWeight.w800 : FontWeight.w500,
-                      height: 1.25,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: open
+                // Face up
+                ? Container(
+                    key: ValueKey('open-$i'),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: tone?.withValues(alpha: 0.12) ?? card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: tone ?? _indigo, width: 2),
+                    ),
+                    child: FitWords(
+                      t.text,
+                      textAlign: TextAlign.center,
+                      maxLines: 5,
+                      style: TextStyle(
+                        color: tone ?? theme.colorScheme.onSurface,
+                        fontSize: t.isTerm ? 15 : 12.5,
+                        fontWeight: t.isTerm ? FontWeight.w800 : FontWeight.w500,
+                        height: 1.25,
+                      ),
+                    ),
+                  )
+                // Face down
+                : Container(
+                    key: ValueKey('closed-$i'),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [_indigo, _purple],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.question_mark_rounded,
+                      color: Colors.white54,
+                      size: 30,
                     ),
                   ),
-                )
-              // Face down
-              : Container(
-                  key: ValueKey('closed-$i'),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [_indigo, _purple],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(
-                    Icons.question_mark_rounded,
-                    color: Colors.white54,
-                    size: 30,
-                  ),
-                ),
+          ),
         ),
-      ),
+        ),
     );
   }
 
@@ -334,7 +341,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     final pairs = _tiles.length ~/ 2;
     final perfect = _moves == pairs;
 
-    return Column(
+    return ScrollWhenSmall(child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
@@ -360,13 +367,15 @@ class _MemoryScreenState extends State<MemoryScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _Stat(icon: Icons.timer_outlined, value: _time),
-            const SizedBox(width: 10),
-            _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown, // big letters on a small phone
+          child: Row(
+            children: [
+              _Stat(icon: Icons.timer_outlined, value: _time),
+              const SizedBox(width: 10),
+              _Stat(icon: Icons.touch_app_outlined, value: trf('{0} moves', [_moves])),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -399,7 +408,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -421,12 +430,12 @@ class _Stat extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: _indigo),
+          Icon(icon, size: 16, color: AppTheme.accentText(context)),
           const SizedBox(width: 6),
           Text(
             value,
-            style: const TextStyle(
-              color: _indigo,
+            style: TextStyle(
+              color: AppTheme.accentText(context),
               fontWeight: FontWeight.w800,
               fontFeatures: [FontFeature.tabularFigures()],
             ),

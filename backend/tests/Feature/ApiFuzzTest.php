@@ -96,7 +96,7 @@ class ApiFuzzTest extends TestCase
         foreach ($this->routes() as [$method, $uri]) {
             $url = $this->urlsFor($uri, $ids)[0];
             foreach ($this->fieldsReadBy($method, $uri, $ids) as $field) {
-                foreach (['array' => ['x' => ['y']], 'huge' => str_repeat('Z', 70000)] as $kind => $bad) {
+                foreach (['array' => ['x' => ['y']], 'huge' => str_repeat('Z', 70000), 'null' => null] as $kind => $bad) {
                     $payload = $this->validPayload($ids);
                     data_set($payload, $field, $bad);
                     Sanctum::actingAs($me);

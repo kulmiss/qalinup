@@ -7,10 +7,12 @@ import 'package:share_plus/share_plus.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/constants.dart';
+import '../../dialogs/block_user_dialog.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/ad_widgets.dart';
@@ -31,8 +33,11 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ClosesWhenBlocked {
   static const _tag = 'UserProfileScreen';
+
+  @override
+  int get authorId => widget.userId;
 
   late final TabController _tabs;
 
@@ -46,6 +51,12 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   int? _postsCount;
   bool _isMe = false;
   bool _showTitle = false;
+
+  /// The server says there is no such user.
+  bool _gone = false;
+
+  /// Tells the lists to load again ("Refresh" in the menu).
+  final _reloadLists = ValueNotifier(0);
 
   String get _profileLink => '${Constants.baseUrl}/u/${widget.userId}';
 
@@ -68,6 +79,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
   @override
   void dispose() {
     _tabs.dispose();
+    _reloadLists.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -90,9 +102,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
         _setsCount = data['sets_count'] as int?;
         _postsCount = data['posts_count'] as int?;
         _isMe = data['is_me'] == true;
+        _gone = false;
       });
     } catch (e) {
       AppLogger.e('Profile load failed for ${widget.userId}: $e', tag: _tag);
+      if (mounted && e is ApiException && e.statusCode == 404) {
+        setState(() => _gone = true);
+      }
     }
   }
 
@@ -127,7 +143,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 
     AppLogger.i('Deleting post ${post.id}', 'UserProfileScreen');
     try {
-      await ApiService().delete('posts/${post.id}', requireAuth: true);
+      await ApiService().deleteForGood('posts/${post.id}');
       if (!mounted) return;
       update(null);
       setState(() {
@@ -197,6 +213,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
+        // The page colour, not the blue of the theme: dark icons in light mode.
+        foregroundColor: scheme.onSurface,
+        iconTheme: IconThemeData(color: scheme.onSurface),
+        actionsIconTheme: IconThemeData(color: scheme.onSurface),
+        systemOverlayStyle: theme.brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 0,
@@ -212,7 +235,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 child: NameWithTick(
                   _user?.name ?? '',
                   isPremium: _user?.isPremium ?? false,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: scheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
@@ -237,7 +261,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
             ),
             onSelected: (v) {
               if (v == 'copy') _copyLink();
-              if (v == 'refresh') _loadProfile();
+              if (v == 'refresh') {
+                _loadProfile();
+                _reloadLists.value++;
+              }
+              if (v == 'block') {
+                confirmBlockUser(context, userId: widget.userId, name: _user?.name);
+              }
             },
             itemBuilder: (_) => [
               _menuItem(
@@ -252,6 +282,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
                 tr('Refresh'),
                 scheme.onSurface,
               ),
+              if (!_isMe && !BlockService.isMe(widget.userId))
+                _menuItem(
+                  'block',
+                  Icons.block_rounded,
+                  tr('Block user'),
+                  Colors.redAccent,
+                ),
             ],
           ),
           const SizedBox(width: 4),
@@ -263,6 +300,7 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           SliverToBoxAdapter(
             child: _Header(
               user: _user,
+              gone: _gone,
               isMe: _isMe,
               setsCount: _setsCount,
               postsCount: _postsCount,
@@ -294,6 +332,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               _UserList<StudySet>(
                 key: const PageStorageKey('profile-sets'),
                 endpoint: 'users/${widget.userId}/sets',
+                reload: _reloadLists,
+                onRefresh: _loadProfile,
                 fromJson: StudySet.fromJson,
                 emptyIcon: Icons.style_outlined,
                 emptyTitle: _isMe ? tr("You haven't made any sets") : tr('No sets yet'),
@@ -306,6 +346,8 @@ class _UserProfileScreenState extends State<UserProfileScreen>
               _UserList<Post>(
                 key: const PageStorageKey('profile-posts'),
                 endpoint: 'users/${widget.userId}/posts',
+                reload: _reloadLists,
+                onRefresh: _loadProfile,
                 fromJson: Post.fromJson,
                 emptyIcon: Icons.article_outlined,
                 emptyTitle: _isMe ? tr("You haven't posted yet") : tr('No posts yet'),
@@ -339,7 +381,13 @@ class _UserProfileScreenState extends State<UserProfileScreen>
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 12),
           Flexible(
-            child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: color == Colors.redAccent ? color : null,
+              ),
+            ),
           ),
         ],
       ),
@@ -352,12 +400,14 @@ class _UserProfileScreenState extends State<UserProfileScreen>
 // =====================================================================
 class _Header extends StatelessWidget {
   final UserSummary? user;
+  final bool gone;
   final bool isMe;
   final int? setsCount;
   final int? postsCount;
 
   const _Header({
     required this.user,
+    required this.gone,
     required this.isMe,
     required this.setsCount,
     required this.postsCount,
@@ -370,7 +420,7 @@ class _Header extends StatelessWidget {
     final border = theme.dividerTheme.color ?? scheme.outlineVariant;
     final subtext =
         theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant;
-    final name = user?.name ?? '';
+    final name = user?.name ?? (gone ? tr('User not found') : '');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -426,19 +476,22 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 20),
 
           // Flat stat boxes
-          Row(
-            children: [
-              if (ConfigService.setsEnabled)
-                Expanded(
-                  child: _StatBox(value: setsCount, label: tr('Flashcard sets')),
-                ),
-              if (ConfigService.postsEnabled) ...[
-                if (ConfigService.setsEnabled) const SizedBox(width: 12),
-                Expanded(
-                  child: _StatBox(value: postsCount, label: tr('Posts')),
-                ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch, // same height
+              children: [
+                if (ConfigService.setsEnabled)
+                  Expanded(
+                    child: _StatBox(value: setsCount, label: tr('Flashcard sets')),
+                  ),
+                if (ConfigService.postsEnabled) ...[
+                  if (ConfigService.setsEnabled) const SizedBox(width: 12),
+                  Expanded(
+                    child: _StatBox(value: postsCount, label: tr('Posts')),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
@@ -601,6 +654,10 @@ class _UnderlineTabs extends StatelessWidget {
 // =====================================================================
 class _UserList<T> extends StatefulWidget {
   final String endpoint;
+  /// Loads the list again when it changes.
+  final Listenable reload;
+  /// Loads the rest of the page (name, numbers) together with the list.
+  final Future<void> Function() onRefresh;
   final T Function(Map<String, dynamic>) fromJson;
   /// Builds one row. Call `update(newItem)` to replace it, `update(null)`
   /// to remove it.
@@ -612,6 +669,8 @@ class _UserList<T> extends StatefulWidget {
   const _UserList({
     super.key,
     required this.endpoint,
+    required this.reload,
+    required this.onRefresh,
     required this.fromJson,
     required this.itemBuilder,
     required this.emptyIcon,
@@ -635,18 +694,21 @@ class _UserListState<T> extends State<_UserList<T>>
   @override
   void initState() {
     super.initState();
+    widget.reload.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.reload.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
     AppLogger.i('Loading ${widget.endpoint}', 'UserProfileScreen');
     try {
-      final res = await ApiService().get(
-        widget.endpoint,
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll(widget.endpoint);
+      final list = res
           .map((e) => widget.fromJson(Map<String, dynamic>.from(e)))
           .toList();
       AppLogger.i(
@@ -686,8 +748,10 @@ class _UserListState<T> extends State<_UserList<T>>
 
   void _retry() {
     setState(() => _loading = true);
-    _load();
+    _refresh();
   }
+
+  Future<void> _refresh() => Future.wait([_load(), widget.onRefresh()]);
 
   @override
   Widget build(BuildContext context) {
@@ -710,7 +774,7 @@ class _UserListState<T> extends State<_UserList<T>>
     return RefreshIndicator(
       color: scheme.primary,
       backgroundColor: theme.cardTheme.color ?? scheme.surface,
-      onRefresh: _load,
+      onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -719,7 +783,7 @@ class _UserListState<T> extends State<_UserList<T>>
             _EmptyState(
               icon: Icons.wifi_off_rounded,
               title: tr("Couldn't load"),
-              text: tr('Check your connection and try again'),
+              text: _error!,
               action: OutlinedButton(
                 onPressed: _retry,
                 child: Text(tr('Try again')),

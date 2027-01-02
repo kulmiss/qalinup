@@ -23,7 +23,7 @@ In `.env`, set at least:
 - `APP_API_KEY`: must match `APP_SECRET_KEY` in `app/.env`
 - `FIREBASE_CREDENTIALS`: path to the Firebase service-account JSON (needed for sign-in and push)
 - `WAAFI_*`: payment keys. Locally, `WAAFI_FAKE=true` approves every payment without real money.
-- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: the first Nova admin. Without them, the seeder uses `admin@admin.com` / `admin`, so set them.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: the first Nova admin. Without them, the seeder uses `admin@admin.com` with the password `admin` on your PC, and a random password (shown once) on a server.
 
 Then:
 
@@ -71,3 +71,22 @@ flutter test
 ### Release build
 
 See [deploy.md](deploy.md#app-release).
+
+## 4. Landing page pictures
+
+The website's front page (`backend/resources/views/landing.blade.php`) shows real app screens with made-up demo data. When the app's look changes, take them again:
+
+```
+cd app
+flutter test tool/landing_screenshots_test.dart
+```
+
+The PNG files land in `app/build/landing/`. Save each one as WebP in `backend/public/landing/`, two times: 640 pixels wide under the same name (`home-light.webp`), and 400 pixels wide with `-400` (`home-light-400.webp`). Phones get the small one. For emoji in the pictures, run it on Linux with the Noto Color Emoji font.
+
+To look at 37 app screens at once (light, dark, small phone, big Somali text, empty account), all with demo data:
+
+```bash
+flutter test tool/ui_screens_test.dart
+```
+
+The pictures land in `app/build/ui/`.

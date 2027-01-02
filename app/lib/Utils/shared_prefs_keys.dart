@@ -22,6 +22,9 @@ class SharedPrefsKeys {
   // ===================================================================
   static const String authToken = 'auth_token';
 
+  /// A study round that is still open (see OfflineQueue.keepRound).
+  static const String openRound = 'open_study_round';
+
   // ===================================================================
   // Premium & purchases
   // ===================================================================
@@ -113,6 +116,13 @@ class SharedPrefsKeys {
   /// Study results waiting to be sent (OfflineQueue). Each one knows whose
   /// it is; cleared on logout, kept when only the session expired.
   static const String offlineQueue = 'offline_queue';
+
+  /// Unfinished sets and posts: draft_new_set, draft_set_12, draft_new_post…
+  static const String draftPrefix = 'draft_';
+
+  /// Who wrote the drafts on this phone, saved when they log out. They stay
+  /// for that person and are removed when somebody else logs in.
+  static const String draftsOwner = 'drafts_owner';
 
   // ===================================================================
   // App config & UI (device-scoped: survive logout)

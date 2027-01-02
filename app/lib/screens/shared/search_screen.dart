@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
@@ -10,6 +11,7 @@ import '../../models/study_set.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/config_service.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/ad_widgets.dart';
@@ -19,6 +21,9 @@ import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
+import '../../widgets/scroll_when_small.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -81,6 +86,8 @@ class _SearchScreenState extends State<SearchScreen> {
       _searchFocusNode.requestFocus();
     });
 
+    BlockService.changed.addListener(_onBlockChange);
+
     // Rebuild for the clear button, and search as the user types.
     _searchController.addListener(_onTextChanged);
 
@@ -97,15 +104,32 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    BlockService.changed.removeListener(_onBlockChange);
     _debounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
   }
 
+  /// Someone was blocked: they and their things leave the results.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null || !change.blocked) return;
+    setState(() {
+      _sets = [..._sets.where((s) => s.userId != change.userId)];
+      _posts = [..._posts.where((p) => p.userId != change.userId)];
+      _users = [..._users.where((u) => u.id != change.userId)];
+    });
+    if (_loading) _search(); // asked for before the block: ask again
+  }
+
+  /// "#biology" searches the same as "biology".
+  String get _query =>
+      _searchController.text.trim().replaceFirst(RegExp(r'^#+'), '');
+
   void _onTextChanged() {
     setState(() {});
-    final q = _searchController.text.trim();
+    final q = _query;
     if (q == _lastQuery) return;
 
     _debounce?.cancel();
@@ -132,8 +156,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _search() async {
     _debounce?.cancel();
-    // "#biology" searches the same as "biology".
-    final q = _searchController.text.trim().replaceFirst(RegExp(r'^#+'), '');
+    final q = _query;
     if (q.isEmpty) return _clearResults();
 
     final id = ++_requestId;
@@ -215,9 +238,9 @@ class _SearchScreenState extends State<SearchScreen> {
   static String _usage(Topic t) {
     final parts = [
       if (t.postsCount > 0 && ConfigService.postsEnabled)
-        '${t.postsCount} ${t.postsCount == 1 ? 'post' : 'posts'}',
+        postsText(t.postsCount),
       if (t.setsCount > 0 && ConfigService.setsEnabled)
-        '${t.setsCount} ${t.setsCount == 1 ? 'set' : 'sets'}',
+        setsText(t.setsCount),
     ];
     return parts.isEmpty ? tr('Nothing yet') : parts.join(' · ');
   }
@@ -278,6 +301,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                 ),
                               ),
                               textInputAction: TextInputAction.search,
+                              // The server takes at most 100 letters.
+                              inputFormatters: [LengthLimitingTextInputFormatter(100)],
                               // Enter searches right away, no debounce wait.
                               onSubmitted: (_) => _search(),
                             ),
@@ -325,7 +350,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final text = dark ? Colors.white : const Color(0xFF282E3E);
 
-    return Column(
+    // Little room (open keyboard, small phone): only the topics.
+    return LayoutBuilder(builder: (_, box) => Column(
       children: [
         Expanded(
           child: ListView(
@@ -357,12 +383,13 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
 
         // Live Course Banner with an increased bottom margin (e.g., 32.0)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 32.0),
-          child: LiveCourseBanner(onTap: () {}),
-        ),
+        if (box.maxHeight > 240)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 32.0),
+            child: LiveCourseBanner(onTap: () {}),
+          ),
       ],
-    );
+    ));
   }
 
   // ---------------- Filter chips ----------------
@@ -398,7 +425,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   child: Text(
-                    e.value,
+                    tr(e.value),
                     style: TextStyle(
                       color: e.key == _type ? text : subtext,
                       fontWeight: FontWeight.w700,
@@ -476,7 +503,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: AutoText(
                     tr('See all'),
                     style: TextStyle(
-                      color: accent,
+                      color: AppTheme.accentText(context),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -533,7 +560,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               color: accent.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.tag_rounded, color: accent),
+                            child: Icon(Icons.tag_rounded, color: AppTheme.accentText(context)),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -630,6 +657,8 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: PostCard(
+                // The like belongs to this post, not to this place in the list.
+                key: ValueKey(p.id),
                 post: p,
                 onAuthorTap: () => _openProfile(p.user, p.userId),
               ),
@@ -650,13 +679,13 @@ class _SearchScreenState extends State<SearchScreen> {
     final text = dark ? Colors.white : const Color(0xFF282E3E);
     final subtext = dark ? const Color(0xFFB6BAD4) : const Color(0xFF586380);
 
-    return Center(
+    return ScrollWhenSmall(child: Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: const Color(0xFF4255FF)),
+            Icon(icon, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 14),
             Text(
               title,
@@ -677,6 +706,6 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

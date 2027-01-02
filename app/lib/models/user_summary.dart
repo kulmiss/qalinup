@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import '../l10n/l10n.dart';
+
 class UserSummary {
   final int id;
   final String name;
@@ -15,7 +18,9 @@ class UserSummary {
   });
 
   /// First letter for the avatar fallback.
-  String get initial => name.isNotEmpty ? name[0].toUpperCase() : '?';
+  /// The whole first character: half an emoji can't be drawn (it crashes).
+  String get initial =>
+      name.isNotEmpty ? name.characters.first.toUpperCase() : '?';
 
   bool get hasPhoto => photo != null && photo!.isNotEmpty;
 

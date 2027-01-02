@@ -3,16 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Flashcard;
-use App\Models\Post;
-use App\Models\PostImage;
-use App\Models\StudySet;
+use App\Models\User;
 use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\OnboardingController;
-use Illuminate\Support\Facades\DB;
+use App\Support\Race;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -47,44 +43,15 @@ class UserController extends Controller
     /**
      * DELETE /user — deletes the account and everything in it, for good.
      *
-     * The database removes the rest through its foreign keys: sets, cards,
-     * posts, likes, progress, scores, achievements, notifications, devices,
-     * topics picked, searches. Uploaded pictures are removed from disk after.
+     * User::deleting() removes what the database can't, and the pictures.
      */
     public function destroy(Request $request)
     {
-        $user = $request->user();
-        $id   = $user->id;
-
-        // Pictures to remove once the rows are gone (deleted ones too).
-        $postIds = Post::withTrashed()->where('user_id', $id)->pluck('id');
-        $setIds  = StudySet::withTrashed()->where('user_id', $id)->pluck('id');
-        $files = collect()
-            ->merge(PostImage::whereIn('post_id', $postIds)->pluck('path'))
-            ->merge(Post::withTrashed()->whereIn('id', $postIds)->pluck('image_path'))
-            ->merge(Flashcard::whereIn('study_set_id', $setIds)->pluck('image_path'))
-            ->push($user->photo)
-            // Full URLs (Google / DiceBear photos) aren't our files.
-            ->filter(fn($p) => $p && !str_starts_with($p, 'http'))
-            ->unique()
-            ->values();
+        $id = $request->user()->id;
 
         try {
-            DB::transaction(function () use ($user, $id, $postIds, $setIds) {
-                // Reports about this user's posts and sets.
-                DB::table('reports')
-                    ->where(fn($q) => $q
-                        ->where(fn($w) => $w->where('reportable_type', (new Post)->getMorphClass())->whereIn('reportable_id', $postIds))
-                        ->orWhere(fn($w) => $w->where('reportable_type', (new StudySet)->getMorphClass())->whereIn('reportable_id', $setIds)))
-                    ->delete();
-
-                // Subscriptions point at payments, so they go first.
-                DB::table('subscriptions')->where('user_id', $id)->delete();
-                DB::table('payments')->where('user_id', $id)->delete();
-
-                $user->tokens()->delete(); // signed out on every phone
-                $user->delete();           // everything else follows
-            });
+            // Found again each time, in case this runs a second time.
+            Race::run(fn () => User::find($id)?->delete());
         } catch (\Throwable $e) {
             Log::error('[ACCOUNT] Delete failed', ['user_id' => $id, 'error' => $e->getMessage()]);
 
@@ -94,25 +61,7 @@ class UserController extends Controller
             ], 500);
         }
 
-        // Files: never let a missing file fail the request.
-        rescue(fn() => Storage::disk('public')->delete($files->all()), null, false);
-
-        // Cached share pictures of the profile, posts and sets.
-        $og = array_merge(
-            glob(storage_path("app/og/user-{$id}-*.jpg")) ?: [],
-            ...$postIds->map(fn($p) => glob(storage_path("app/og/post-{$p}-*.jpg")) ?: [])->all(),
-            ...$setIds->map(fn($s) => glob(storage_path("app/og/set-{$s}-*.jpg")) ?: [])->all(),
-        );
-        foreach ($og as $file) {
-            @unlink($file);
-        }
-
-        Log::info('[ACCOUNT] Deleted', [
-            'user_id' => $id,
-            'posts'   => $postIds->count(),
-            'sets'    => $setIds->count(),
-            'files'   => $files->count(),
-        ]);
+        Log::info('[ACCOUNT] Deleted', ['user_id' => $id]);
 
         return response()->json([
             'status'  => true,
@@ -149,19 +98,27 @@ class UserController extends Controller
     {
         $user = $request->user();
 
+        // Trim and collapse double spaces (anything that isn't text = empty).
+        $raw  = $request->input('name');
+        $name = is_string($raw) ? trim(preg_replace('/\s+/', ' ', $raw)) : '';
+
         if (! $user->canChangeName()) {
+            // The change was saved, but its answer got lost and the app sent
+            // it again: that's done, not refused.
+            if ($name !== '' && $name === $user->name) {
+                return $this->nameSaved($user);
+            }
+
             return response()->json([
                 'status' => false,
                 'message' => "You've already changed your name once. It can't be changed again.",
             ]);
         }
 
-        // Trim and collapse double spaces (anything that isn't text = empty).
-        $raw  = $request->input('name');
-        $name = is_string($raw) ? trim(preg_replace('/\s+/', ' ', $raw)) : '';
-
         $validator = validator(['name' => $name], [
-            'name' => ['required', 'string', 'min:2', 'max:40', "regex:/^[\pL\s'.-]+$/u"],
+            // \pM: marks on letters (Arabic vowels, some accents). ’ is what
+            // many phone keyboards type for '.
+            'name' => ['required', 'string', 'min:2', 'max:40', "regex:/^(?:[\pL\s'’.-]\pM{0,3})+$/u"],
         ], [
             'name.required' => 'Enter your name.',
             'name.min' => 'Your name is too short.',
@@ -188,6 +145,11 @@ class UserController extends Controller
             'name_changed_at' => now(),
         ])->save();
 
+        return $this->nameSaved($user);
+    }
+
+    private function nameSaved(User $user)
+    {
         return response()->json([
             'status' => true,
             'message' => 'Name updated',

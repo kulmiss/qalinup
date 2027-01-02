@@ -22,6 +22,7 @@ import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/premium/premium_screen.dart';
 import '../screens/premium/subscription_screen.dart';
 import '../screens/premium/premium_welcome_screen.dart';
+import '../screens/settings/blocked_users_screen.dart';
 import '../screens/settings/report_problem_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/support_about_screen.dart';
@@ -42,6 +43,7 @@ import '../screens/classes/class_add_sets_screen.dart';
 import '../screens/classes/class_screen.dart';
 import '../screens/classes/classes_screen.dart';
 import '../services/class_service.dart';
+import '../services/offline_queue.dart';
 import '../screens/study/set_cards_screen.dart';
 import '../screens/study/study_set_detail_screen.dart';
 import '../widgets/achievements_section.dart';
@@ -55,6 +57,10 @@ import 'nav.dart';
 /// [finished]: the game was played to the end (not left early).
 typedef CardResults =
     void Function(Map<int, bool> results, bool finished);
+
+/// What these answers would save, for a round that is still open.
+typedef RoundItems =
+    List<StudyItem> Function(Map<int, bool> results, bool finished);
 
 /// All navigation in the app goes through here: route names, the
 /// route table, typed `open…` helpers and the `go…` helpers that
@@ -77,6 +83,7 @@ class AppRoutes {
   static const String subscription = '/subscription';
   static const String reportProblem = '/report_problem';
   static const String supportAbout = '/support_about';
+  static const String blockedUsers = '/blocked_users';
 
   // Routes that take arguments
   static const String postsFeed = '/posts_feed';
@@ -120,6 +127,7 @@ class AppRoutes {
     subscription: (_) => const SubscriptionScreen(),
     reportProblem: (_) => const ReportProblemScreen(),
     supportAbout: (_) => const SupportAboutScreen(),
+    blockedUsers: (_) => const BlockedUsersScreen(),
   };
 
   /// Routes that carry arguments. Registered on
@@ -202,10 +210,10 @@ class AppRoutes {
         return _page(settings, CreateSetScreen(set: args as StudySet?));
 
       case studySetDetail:
-        final a = args as ({StudySet set, bool canReport});
+        final a = args as ({StudySet set, bool canReport, String? play});
         return _page(
           settings,
-          StudySetDetailScreen(set: a.set, canReport: a.canReport),
+          StudySetDetailScreen(set: a.set, canReport: a.canReport, play: a.play),
         );
 
       case setCards:
@@ -276,10 +284,16 @@ class AppRoutes {
                   String title,
                   List<Flashcard> cards,
                   CardResults? onResults,
+                  RoundItems? roundItems,
                 });
         return _page(
           settings,
-          TestScreen(title: a.title, cards: a.cards, onResults: a.onResults),
+          TestScreen(
+            title: a.title,
+            cards: a.cards,
+            onResults: a.onResults,
+            roundItems: a.roundItems,
+          ),
           fullscreen: true,
         );
 
@@ -493,6 +507,9 @@ class AppRoutes {
   static Future<T?> openSupportAbout<T>(BuildContext context) =>
       _push<T>(context, supportAbout);
 
+  static Future<T?> openBlockedUsers<T>(BuildContext context) =>
+      _push<T>(context, blockedUsers);
+
   // ---------------- Social / shared ----------------
 
   static Future<T?> openUserProfile<T>(
@@ -556,14 +573,16 @@ class AppRoutes {
   // ---------------- Sets ----------------
 
   /// [canReport] false on your own sets (no report / save buttons).
+  /// [play]: starts this game ('match' or 'speed_round') on top of the page.
   static Future<T?> openStudySet<T>(
     BuildContext context,
     StudySet set, {
     bool canReport = true,
+    String? play,
   }) => _push<T>(
     context,
     studySetDetail,
-    arguments: (set: set, canReport: canReport),
+    arguments: (set: set, canReport: canReport, play: play),
   ).whenComplete(CollectionScreen.refresh); // progress / saved may change
 
   /// New set (no [set]) or edit one. Returns what the editor returns.
@@ -634,10 +653,11 @@ class AppRoutes {
     required String title,
     required List<Flashcard> cards,
     CardResults? onResults,
+    RoundItems? roundItems,
   }) => _push<T>(
     context,
     test,
-    arguments: (title: title, cards: cards, onResults: onResults),
+    arguments: (title: title, cards: cards, onResults: onResults, roundItems: roundItems),
   );
 
   /// Test options; returns the new settings, or null if closed.

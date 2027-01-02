@@ -118,8 +118,8 @@ class User extends Resource
 
             Text::make('Status')
                 ->sortable()
-                ->nullable()
-                ->rules('nullable', 'max:32')
+                ->default('active')
+                ->rules('required', 'max:32')
                 ->hideFromIndex(),
 
             Boolean::make('Admin', 'is_admin')
@@ -147,11 +147,13 @@ class User extends Resource
             DateTime::make('Premium until')
                 ->nullable()
                 ->sortable()
+                ->rules(self::dateRules())
                 ->help('Plus ends at this time. Empty = no Plus. Adding a subscription recalculates it.'),
 
             DateTime::make('Name changed at', 'name_changed_at')
                 ->nullable()
                 ->hideFromIndex()
+                ->rules(self::dateRules())
                 ->help('Empty = the user can change their name once more in the app.'),
 
             DateTime::make('Last active', 'last_active_at')
@@ -203,6 +205,7 @@ class User extends Resource
             DateTime::make('Onboarded at', 'onboarded_at')
                 ->nullable()
                 ->sortable()
+                ->rules(self::dateRules())
                 ->help('Empty = the user sees the welcome walkthrough again.'),
         ];
     }

@@ -100,17 +100,62 @@ class ApiService {
 
   final Map<String, Future<dynamic>> _inflightRequests = {};
 
+  /// Goes up with every [forget].
+  int _forgotten = 0;
+
+  /// Drops the saved answers that match [urls], and doesn't save the answers
+  /// that are still on their way: they were asked for before this.
+  Future<void> forget(RegExp urls) async {
+    _forgotten++;
+    _inflightRequests.clear();
+    await _cacheBox.deleteAll(
+      _cacheBox.keys.where((k) => urls.hasMatch('$k')).toList(),
+    );
+  }
+
   /// A connection that died mid-flight -- tunnel closed, server restarted,
   /// proxy dropped us. Distinct from "no network" (SocketException) and from
   /// "server too slow" (TimeoutException), but for the caller it means the
   /// same thing: no response arrived.
   static bool _isConnectionDrop(Object e) =>
-      e is http.ClientException || e is HttpException;
+      e is http.ClientException ||
+      e is HttpException ||
+      e is TlsException; // cut off (or a Wi-Fi login page) while connecting
 
   /// A wall the server is deliberately enforcing right now. Never satisfied
   /// from cache -- stale content behind an active wall defeats the wall.
   static bool _isServerWall(Object e) =>
       e is ApiException && (e.statusCode == 503 || e.statusCode == 426);
+
+  /// A whole list, newest answer. The server sends 20 at a time (50 at most):
+  /// a full first page means there can be more.
+  Future<List<dynamic>> getAll(String endpoint) async {
+    final first =
+        await get(endpoint, requireAuth: true, forceRefresh: true) as List;
+    if (first.length < 20) return first;
+
+    final byId = <dynamic, dynamic>{}; // a new item moves the pages: no doubles
+    for (var page = 1; ; page++) {
+      final List items;
+      try {
+        items = await get(
+          '$endpoint?per_page=50&page=$page',
+          requireAuth: true,
+          forceRefresh: true,
+        ) as List;
+      } on ApiException catch (e) {
+        // No internet, and this page was never saved: show what there is.
+        if (e.statusCode != null) rethrow;
+        return byId.isEmpty ? first : byId.values.toList();
+      }
+      final before = byId.length;
+      for (final item in items) {
+        byId.putIfAbsent((item as Map)['id'], () => item);
+      }
+      if (items.length < 50 || byId.length == before) break;
+    }
+    return byId.values.toList();
+  }
 
   // =========================
   // CORE GET METHOD
@@ -124,9 +169,24 @@ class ApiService {
     /// Save the answer under this name instead of [endpoint]. For URLs that
     /// change every day (home?today=…), so the last one still opens offline.
     String? cacheAs,
+
+    /// False: only the server's own answer will do, like whether a payment
+    /// went through. Without internet this throws.
+    bool useSaved = true,
   }) async {
     final url = Uri.parse("${Constants.baseUrl}/api/v1/$endpoint");
     final cacheKey = "${Constants.baseUrl}/api/v1/${cacheAs ?? endpoint}";
+
+    if (!useSaved) {
+      return _executeFetch(
+        url,
+        cacheKey,
+        endpoint,
+        requireAuth: requireAuth,
+        timeout: timeout ?? requestTimeout,
+        useSaved: false,
+      );
+    }
 
     // 1. DEDUPLICATION: Return the existing future if a request is already in-flight
     if (_inflightRequests.containsKey(cacheKey)) {
@@ -185,8 +245,11 @@ class ApiService {
       // Wait for the actual data to resolve
       return await request;
     } finally {
-      // Remove from map once completed (success or failure)
-      _inflightRequests.remove(cacheKey);
+      // Remove from map once completed (success or failure), unless a
+      // newer request took the place meanwhile.
+      if (identical(_inflightRequests[cacheKey], request)) {
+        _inflightRequests.remove(cacheKey);
+      }
     }
   }
 
@@ -296,6 +359,21 @@ class ApiService {
     }
   }
 
+  /// Deletes something for good. "Not found" is fine: an earlier try arrived
+  /// but its answer got lost, or it was deleted on another phone.
+  Future<void> deleteForGood(String endpoint) => orGone(delete(endpoint, requireAuth: true));
+
+  /// Waits for [request]; it's also done when the server says it's not there.
+  static Future<void> orGone(Future<dynamic> request) async {
+    try {
+      await request;
+    } on ApiException catch (e) {
+      // With a body: from our server, not a broken address on the way.
+      if (e.statusCode != 404 || e.body == null) rethrow;
+      AppLogger.i('Already gone', _tag);
+    }
+  }
+
   Future<dynamic> delete(
     String endpoint, {
     bool requireAuth = false,
@@ -398,7 +476,10 @@ class ApiService {
     String endpoint, {
     bool requireAuth = false,
     Duration timeout = requestTimeout,
+    bool useSaved = true,
   }) async {
+    dynamic saved() => useSaved ? _cachedOrNull(cacheKey) : null;
+    final forgotten = _forgotten;
     try {
       final String? token = await _storage.read(key: SharedPrefsKeys.authToken);
       final headers = await _getHeaders(token ?? "", requireAuth: requireAuth);
@@ -408,8 +489,12 @@ class ApiService {
       // 1. Await resolution of the response so 'data' is the actual result (Map/List)
       final dynamic data = await _processResponse(response);
 
-      // 2. Save to Cache ONLY if we have valid resolved data, encoded as a String
-      if (Constants.isCaching) {
+      // 2. Save to Cache ONLY if we have valid resolved data, encoded as a
+      // String, and nobody logged out meanwhile: the next account on this
+      // phone must not see this one's data.
+      final sameLogin =
+          await _storage.read(key: SharedPrefsKeys.authToken) == token;
+      if (Constants.isCaching && sameLogin && forgotten == _forgotten) {
         await _cacheBox.put(cacheKey, {
           "data": jsonEncode(data),
           "timestamp": DateTime.now().toIso8601String(),
@@ -419,12 +504,12 @@ class ApiService {
       return data;
     } on SocketException {
       // 3. Fallback to cache on network failure, decoding from String back to dynamic
-      final cached = _cachedOrNull(cacheKey);
+      final cached = saved();
       if (cached != null) return cached;
 
       throw ApiException("No internet and no cached data.");
     } on TimeoutException {
-      final cached = _cachedOrNull(cacheKey);
+      final cached = saved();
       if (cached != null) return cached;
 
       throw ApiException("Request timed out.");
@@ -439,7 +524,7 @@ class ApiService {
       if (_isConnectionDrop(e)) {
         AppLogger.w("Connection dropped on GET $endpoint: $e", _tag);
 
-        final cached = _cachedOrNull(cacheKey);
+        final cached = saved();
         if (cached != null) return cached;
 
         throw ApiException("Connection lost. Please try again.");
@@ -655,6 +740,10 @@ class ApiService {
 
       _handlingUpdateRequired = false;
       updatePayload = null;
+
+      // Something was saved: a GET that is still on its way was asked before
+      // that. The next one asks again instead of sharing the old answer.
+      if (response.request?.method != 'GET') _inflightRequests.clear();
 
       // We're online: send study results that were kept on the phone.
       clockSkew = _skewOf(response);

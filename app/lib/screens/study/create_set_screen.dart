@@ -13,6 +13,7 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/picked_photo.dart';
 import '../../dialogs/set_options_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
@@ -24,6 +25,7 @@ import '../../services/topic_service.dart';
 import '../../widgets/ai_cards_button.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/topic_picker.dart';
+import '../../Utils/app_theme.dart';
 
 /// Returned via Navigator.pop when a set was deleted from the editor.
 class SetDeleted {
@@ -53,6 +55,19 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
   /// Edit mode: the set as loaded, so an unchanged form saves no draft.
   String? _baseline;
+
+  /// Edit mode: the cards of the set as loaded. The server gets told which
+  /// ones were there and which were not touched, so this save doesn't undo
+  /// what somebody else changed in the meantime.
+  Map<int, Flashcard> _loaded = {};
+
+  bool _isUnchanged(FlashcardItem c) {
+    final was = _loaded[c.id];
+    return was != null &&
+        was.term == c.termController.text &&
+        was.definition == c.definitionController.text &&
+        was.imagePath == c.imagePath;
+  }
 
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
@@ -147,11 +162,11 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     _titleController.addListener(_onTextChanged);
     _descriptionController.addListener(_onTextChanged);
 
-    if (set != null && set.flashcards.isEmpty) {
-      // The list endpoint doesn't include cards — fetch them first.
+    if (set != null) {
+      // Always the server's latest version: [set] can come without its
+      // cards, or be older than the last edit.
       _loadCards(set.id);
     } else {
-      _baseline = _isEdit ? _draftJson() : null;
       _restoreDraft();
     }
   }
@@ -168,6 +183,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
   }
 
   void _fillCards(List<Flashcard> cards) {
+    _loaded = {for (final c in cards) c.id: c};
     for (final c in _cards) {
       c.dispose();
     }
@@ -254,6 +270,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       for (final c in _cards)
         {
           'id': c.id,
+          if (_isUnchanged(c)) 'unchanged': true,
           'term': c.termController.text,
           'definition': c.definitionController.text,
           'image_path': c.imagePath,
@@ -283,6 +300,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
         for (final t in _topics) {'id': t.id, 'name': t.name, 'slug': t.slug},
       ],
       'cards': cards,
+      if (_isEdit) 'loaded': [..._loaded.keys],
     });
     return _isEdit && json == _baseline ? null : json;
   }
@@ -316,7 +334,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       final d = Map<String, dynamic>.from(jsonDecode(raw));
       final cards = [
-        for (final c in (d['cards'] as List? ?? []))
+        for (final c in _withNewsFromServer(d))
           _newCard(
             id: c['id'] as int?,
             term: '${c['term'] ?? ''}',
@@ -351,6 +369,8 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          // Goes away by itself. With a button, Flutter keeps it for good.
+          persist: false,
           content: Text(
             _isEdit ? tr('Unsaved changes restored') : tr('Unsaved set restored'),
           ),
@@ -362,19 +382,60 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
   }
 
+  /// The cards of a draft, with what changed on the server since it was
+  /// written: the draft can be days old, and others can edit the set too.
+  List<Map<String, dynamic>> _withNewsFromServer(Map<String, dynamic> draft) {
+    final cards = [
+      for (final c in (draft['cards'] as List? ?? []))
+        Map<String, dynamic>.from(c as Map),
+    ];
+    final known = draft['loaded'];
+    if (!_isEdit || known is! List) return cards; // draft of an older app
+
+    Map<String, dynamic> json(Flashcard c) => {
+      'id': c.id,
+      'term': c.term,
+      'definition': c.definition,
+      'image_path': c.imagePath,
+      'image_url': c.imageUrl,
+    };
+    final added = {
+      for (final c in _loaded.values)
+        if (!known.contains(c.id)) c.id: c,
+    };
+
+    final result = <Map<String, dynamic>>[];
+    for (final c in cards) {
+      if (c['unchanged'] == true) {
+        // Not touched here: the newest text, or gone if it was removed.
+        final now = _loaded[c['id']];
+        if (now != null) result.add(json(now));
+        continue;
+      }
+      if (c['id'] == null) {
+        // Saved before, but the answer got lost: this is that card.
+        final same = added.values
+            .where((a) => a.term == '${c['term']}'.trim() && a.definition == '${c['definition']}'.trim())
+            .firstOrNull;
+        if (same != null) {
+          added.remove(same.id);
+          c['id'] = same.id;
+        }
+      }
+      result.add(c);
+    }
+    return [...result, for (final c in added.values) json(c)];
+  }
+
   /// Drop the draft: empty form (new) or the saved version (edit).
   void _discardDraft() {
-    if (!mounted) return;
     AppLogger.i('Draft discarded', _tag);
     _writeDraft(null);
+    if (!mounted) return; // tapped just after leaving the screen
 
     final set = widget.set;
     if (set != null) {
-      if (set.flashcards.isNotEmpty) {
-        setState(() => _applySet(set));
-      } else {
-        _loadCards(set.id, restoreDraft: false);
-      }
+      _loadCards(set.id, restoreDraft: false);
       return;
     }
 
@@ -448,16 +509,16 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     });
   }
 
-  void _removeCard(int index) {
+  void _removeCard(FlashcardItem card) {
+    if (!_cards.contains(card)) return; // tapped twice
     if (_cards.length <= 2) {
       AppToast.warning(context, tr('A set needs at least 2 flashcards'));
       return;
     }
 
-    setState(() {
-      _cards[index].dispose();
-      _cards.removeAt(index);
-    });
+    setState(() => _cards.remove(card));
+    // After the frame: its text fields still use the controllers now.
+    WidgetsBinding.instance.addPostFrameCallback((_) => card.dispose());
     _scheduleDraftSave();
   }
 
@@ -524,7 +585,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
@@ -554,7 +615,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               ),
             const SizedBox(height: 8),
           ],
-        ),
+        )),
       ),
     );
     if (source == null || !mounted) return;
@@ -568,11 +629,18 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       );
     } catch (e) {
       AppLogger.w('Image pick failed: $e', _tag);
+      if (!mounted) return;
+      AppToast.error(
+        context,
+        source == ImageSource.camera ? tr("Couldn't open the camera") : tr("Couldn't open the gallery"),
+        description: AppErrors.friendly(e),
+      );
       return;
     }
     if (picked == null || !mounted) return;
 
-    final file = File(picked.path);
+    final file = await PickedPhoto.keep(picked);
+    if (!mounted) return;
     setState(() {
       card.localImage = file; // preview while it uploads
       card.uploading = true;
@@ -630,13 +698,60 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     }
   }
 
+  /// Everything filled in? If not, scrolls to the first empty field and
+  /// shows what is missing. The form alone can't do this: only the cards near
+  /// the screen exist, so it doesn't know about the others.
+  Future<bool> _checkForm() async {
+    final valid = _formKey.currentState!.validate();
+    if (_titleController.text.trim().isEmpty) {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      final card = _cards.indexWhere((c) => c.isIncomplete);
+      if (card < 0) return valid;
+      await _showCard(card);
+    }
+    if (mounted) _formKey.currentState?.validate();
+    return false;
+  }
+
+  /// Scrolls until card [index] is on the screen.
+  Future<void> _showCard(int index) async {
+    final key = _cards[index].key;
+    // Cards differ in height, so there is no way to know where it is: go a
+    // screen at a time until it exists.
+    while (mounted && key.currentContext == null) {
+      final position = _scrollController.position;
+      final built = _cards.indexWhere((c) => c.key.currentContext != null);
+      final step = position.viewportDimension * (built < 0 || built < index ? 1 : -1);
+      final to = (position.pixels + step).clamp(0.0, position.maxScrollExtent);
+      if (to == position.pixels) return;
+      position.jumpTo(to);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final card = key.currentContext;
+    if (card == null || !card.mounted) return;
+    await Scrollable.ensureVisible(
+      card,
+      alignment: 0.1,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// The last save got no answer (slow internet): it may be on the server.
+  bool _maybeSaved = false;
+
   Future<void> _saveSet() async {
     if (_loadingCards) return;
     if (_uploading) {
       AppToast.warning(context, tr('Images are still uploading'), description: tr('Wait a moment, then save again.'));
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!await _checkForm() || !mounted) return;
 
     // Prepare flashcards — existing cards keep their id so they're updated
     // in place; cards without one are created; removed ones get deleted.
@@ -664,6 +779,13 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       'visible_to': _visibleTo,
       'editable_by': _editableBy,
       'flashcards': flashcards,
+      if (_isEdit) ...{
+        'loaded_card_ids': [..._loaded.keys],
+        'unchanged_card_ids': [
+          for (final c in _cards)
+            if (_isUnchanged(c)) c.id,
+        ],
+      },
       // Names, not ids: the server creates topics that don't exist yet.
       // Always sent, so removing every topic also works on edit.
       'topics_sent': true,
@@ -679,12 +801,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
       _tag,
     );
 
-    // Show loading
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    _showWaiting();
 
     try {
       final res = _isEdit
@@ -693,7 +810,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
               body,
               requireAuth: true,
             )
-          : await ApiService().post('study-sets', body, requireAuth: true);
+          : await _createSet(body);
 
       final saved = StudySet.fromJson(Map<String, dynamic>.from(res));
       AppLogger.i('Set ${saved.id} ${_isEdit ? "updated" : "created"}', _tag);
@@ -708,6 +825,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       Navigator.pop(context, saved); // go back with the saved set
     } on ApiException catch (e) {
+      _maybeSaved = e.statusCode == null;
       AppLogger.e('Save set failed: ${e.message}', tag: _tag);
       if (!mounted) return;
       Navigator.pop(context); // close loading
@@ -720,6 +838,32 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
 
       AppToast.error(context, tr("Couldn't save the set"), description: AppErrors.friendly(e));
     }
+  }
+
+  Future<dynamic> _createSet(Map<String, dynamic> body) async {
+    try {
+      return await ApiService().post('study-sets', body, requireAuth: true);
+    } on ApiException catch (e) {
+      // "You already have this set", after a save without an answer: that one
+      // did arrive, and this is it.
+      final data = e.body?['data'];
+      final id = data is Map ? data['existing_id'] : null;
+      if (!_maybeSaved || e.body?['duplicate'] != true || id == null) rethrow;
+      return ApiService().get('study-sets/$id', requireAuth: true, forceRefresh: true);
+    }
+  }
+
+  /// Spinner over the form while saving or deleting. The back button must
+  /// not close it: the pop that closes it would close this screen instead.
+  void _showWaiting() {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
   }
 
   void _openSetOptionsDialog() {
@@ -784,14 +928,10 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
     final id = widget.set!.id;
     AppLogger.i('Deleting set $id from editor', _tag);
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    _showWaiting();
 
     try {
-      await ApiService().delete('study-sets/$id', requireAuth: true);
+      await ApiService().deleteForGood('study-sets/$id');
       AppLogger.i('Set $id deleted', _tag);
       await _clearDraft();
       if (!mounted) return;
@@ -843,7 +983,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
             iconSize: 22,
             tooltip: tr('Save Set'),
             // Save stands out in the brand colour.
-            color: scheme.primary,
+            color: AppTheme.accentText(context),
             dim: 0.12,
             onPressed: _loadingCards ? null : _saveSet,
           ),
@@ -950,7 +1090,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                   avatar: Icon(
                                     Icons.tag_rounded,
                                     size: 16,
-                                    color: scheme.primary,
+                                    color: AppTheme.accentText(context),
                                   ),
                                   label: Text(
                                     _topics.isEmpty ? tr('Add topics') : tr('Edit'),
@@ -1007,6 +1147,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                         final cardItem = _cards[index];
 
                         return Padding(
+                          key: cardItem.key,
                           padding: const EdgeInsets.only(bottom: 16),
                           child: Slidable(
                             key: ValueKey(cardItem), // stable key
@@ -1015,7 +1156,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                               extentRatio: 0.25,
                               children: [
                                 SlidableAction(
-                                  onPressed: (_) => _removeCard(index),
+                                  onPressed: (_) => _removeCard(cardItem),
                                   backgroundColor: Colors.redAccent,
                                   foregroundColor: Colors.white,
                                   icon: Icons.delete_rounded,
@@ -1056,7 +1197,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                     ? Icons.image_rounded
                                                     : Icons
                                                           .add_photo_alternate_outlined,
-                                                color: scheme.primary,
+                                                color: AppTheme.accentText(context),
                                               ),
                                               tooltip: cardItem.hasImage
                                                   ? tr('Change image')
@@ -1074,7 +1215,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                                 color: Colors.redAccent,
                                               ),
                                               onPressed: () =>
-                                                  _removeCard(index),
+                                                  _removeCard(cardItem),
                                               visualDensity:
                                                   VisualDensity.compact,
                                             ),
@@ -1220,6 +1361,9 @@ class _CardImagePreview extends StatelessWidget {
 }
 
 class FlashcardItem {
+  /// Finds the card in the list, to scroll to it.
+  final key = GlobalKey();
+
   /// Server id for existing cards; null for new ones.
   final int? id;
   final TextEditingController termController;
@@ -1241,6 +1385,9 @@ class FlashcardItem {
     this.imageUrl,
   }) : termController = TextEditingController(text: term),
        definitionController = TextEditingController(text: definition);
+
+  bool get isIncomplete =>
+      termController.text.trim().isEmpty || definitionController.text.trim().isEmpty;
 
   bool get hasImage =>
       localImage != null || (imageUrl != null && imageUrl!.isNotEmpty);

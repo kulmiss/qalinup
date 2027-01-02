@@ -10,6 +10,12 @@ Artisan::command('inspire', function () {
 
 
 
+// withoutOverlapping(60): a job that was killed halfway may run again after
+// that many minutes (without a number it waits a whole day).
+
+// Website pages are made again now and then (year, settings changed by hand).
+Schedule::command('pages:clear')->hourly();
+
 Schedule::command('flashcards:prune-images')->dailyAt('03:00');
 
 // Delete app login tokens that have expired (config/sanctum.php).
@@ -19,10 +25,10 @@ Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:30');
 Schedule::call(fn () => \App\Models\GameRun::where('created_at', '<', now()->subDays(2))->delete())
     ->name('game-runs:prune')
     ->dailyAt('03:45')
-    ->withoutOverlapping();
+    ->withoutOverlapping(60);
 
 // Payments still pending after 15 min were never approved: mark them failed.
-Schedule::command('payments:expire-pending')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('payments:expire-pending')->everyFiveMinutes()->withoutOverlapping(30);
 
 // Daily study reminder for people who haven't opened the app today.
 // Time is set in Nova (configs: daily_reminder_time), Somalia time.
@@ -37,7 +43,7 @@ if (! preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', $reminderTime)) {
 Schedule::command('reminders:daily')
     ->dailyAt($reminderTime)
     ->timezone('Africa/Mogadishu')
-    ->withoutOverlapping()
+    ->withoutOverlapping(60)
     ->runInBackground();
 
 // "We miss you" email for users who haven't opened the app for a while
@@ -45,5 +51,5 @@ Schedule::command('reminders:daily')
 Schedule::command('emails:inactive')
     ->dailyAt('10:00')
     ->timezone('Africa/Mogadishu')
-    ->withoutOverlapping()
+    ->withoutOverlapping(60)
     ->runInBackground();

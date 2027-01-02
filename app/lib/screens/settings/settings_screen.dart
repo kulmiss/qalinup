@@ -20,6 +20,7 @@ import '../../services/api_service.dart';
 import '../../services/push_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -86,24 +87,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case ThemeMode.system:
         return tr('Match device settings');
     }
-  }
-
-  static String _formatDate(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
   // =====================================================================
@@ -181,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -197,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               option('en', 'English'),
               option('so', 'Soomaali'),
             ],
-          ),
+          )),
         ),
       ),
     );
@@ -250,8 +233,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     // Server: revoke token + remove this phone's push token.
     // Never block logout on it.
+    String? fcm;
     try {
-      final fcm = await FirebaseMessaging.instance.getToken();
+      fcm = await FirebaseMessaging.instance.getToken();
+    } catch (_) {} // no Google services: still log out on the server
+    try {
       await ApiService().post('logout', {'fcm_token': ?fcm}, requireAuth: true);
     } catch (_) {}
 
@@ -398,7 +384,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   iconColor: _gold,
                   title: trf('{0} Plus', [Constants.appNameStill]),
                   subtitle: user.isPremium && user.premiumUntil != null
-                      ? trf('Active until {0}', [_formatDate(user.premiumUntil!)])
+                      ? trf('Active until {0}', [dateText(user.premiumUntil!)])
                       : tr('Upgrade for unlimited learning'),
                   onTap: () => AppRoutes.openPremium(context),
                 ),
@@ -464,6 +450,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _pushNotifications,
                   busy: _pushBusy,
                   onChanged: _togglePush,
+                ),
+                _buildDivider(isDarkMode),
+                _SettingsTile(
+                  icon: Icons.block_rounded,
+                  iconColor: Colors.redAccent,
+                  title: tr('Blocked people'),
+                  subtitle: tr("People you don't want to see"),
+                  onTap: () => AppRoutes.openBlockedUsers(context),
                 ),
                 _buildDivider(isDarkMode),
                 _SettingsTile(
@@ -637,7 +631,7 @@ Future<bool> _confirm(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Confirm',
+  String? confirmLabel,
 }) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -652,7 +646,7 @@ Future<bool> _confirm(
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? tr('Confirm')),
         ),
       ],
     ),
@@ -781,7 +775,7 @@ class _OnceSheetLayout extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -829,7 +823,7 @@ class _OnceSheetLayout extends StatelessWidget {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -884,8 +878,8 @@ class _EditNameSheetState extends State<_EditNameSheet> {
       context,
       title: tr('Change your name?'),
       message:
-          'Your name will be "$name".\n\n'
-          "You can only change it once.",
+          '${trf('Your name will be "{0}".', [name])}\n\n'
+          '${tr('You can only change it once.')}',
     );
     if (!ok || !mounted) return;
 
@@ -992,9 +986,11 @@ class _SettingsTile extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                color:
-                    iconColor ??
-                    theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                color: iconColor == null
+                    ? theme.colorScheme.onSurface.withValues(alpha: 0.7)
+                    : isDarkMode
+                    ? AppTheme.readable(theme, iconColor!)
+                    : iconColor,
                 size: 20,
               ),
             ),
@@ -1018,7 +1014,7 @@ class _SettingsTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
                   ),
                 ],
@@ -1061,7 +1057,8 @@ class _SettingsSwitchTile extends StatelessWidget {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    return Padding(
+    // Merged: a screen reader says the title with the switch.
+    return MergeSemantics(child: Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
@@ -1077,8 +1074,11 @@ class _SettingsSwitchTile extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              color: iconColor ??
-                  theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              color: iconColor == null
+                  ? theme.colorScheme.onSurface.withValues(alpha: 0.7)
+                  : isDarkMode
+                  ? AppTheme.readable(theme, iconColor!)
+                  : iconColor,
               size: 20,
             ),
           ),
@@ -1100,7 +1100,7 @@ class _SettingsSwitchTile extends StatelessWidget {
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                 ),
               ],
@@ -1119,6 +1119,6 @@ class _SettingsSwitchTile extends StatelessWidget {
             Switch.adaptive(value: value, onChanged: onChanged),
         ],
       ),
-    );
+    ));
   }
 }

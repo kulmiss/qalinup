@@ -9,6 +9,26 @@ import 'offline_queue.dart';
 class StudyLogService {
   static const _tag = 'StudyLog';
 
+  static StudyItem item({
+    required int setId,
+    required int cardsStudied,
+    required Duration duration,
+    String? mode,
+  }) {
+    // The phone's local date/hour, so streaks and "Night Owl" follow the
+    // student's own day, not the server's timezone.
+    final now = DateTime.now();
+    return (OfflineQueue.session, {
+      'study_set_id': setId,
+      'cards_count': cardsStudied,
+      // Left open for days, or the phone's clock was corrected meanwhile.
+      'duration_seconds': duration.inSeconds.clamp(0, 86400),
+      'local_date': localDay(now),
+      'local_hour': now.hour,
+      'mode': ?mode,
+    });
+  }
+
   static Future<void> log({
     required int setId,
     required int cardsStudied,
@@ -24,19 +44,14 @@ class StudyLogService {
   }) async {
     if (cardsStudied <= 0) return;
 
-    // The phone's local date/hour, so streaks and "Night Owl" follow the
-    // student's own day, not the server's timezone.
-    final now = DateTime.now();
-
     try {
-      final sent = await OfflineQueue.add(OfflineQueue.session, {
-        'study_set_id': setId,
-        'cards_count': cardsStudied,
-        'duration_seconds': duration.inSeconds,
-        'local_date': localDay(now),
-        'local_hour': now.hour,
-        'mode': ?mode,
-      });
+      final (type, body) = item(
+        setId: setId,
+        cardsStudied: cardsStudied,
+        duration: duration,
+        mode: mode,
+      );
+      final sent = await OfflineQueue.add(type, body);
       AppLogger.i(
         'Study session ${sent ? 'logged' : 'not sent yet'}: set $setId '
         '(${mode ?? "?"}), $cardsStudied cards, ${duration.inSeconds}s',

@@ -6,6 +6,7 @@ import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
 import '../../Utils/app_toast.dart';
+import '../../Utils/constants.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
@@ -13,6 +14,7 @@ import '../../services/class_service.dart';
 import '../../widgets/class_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../widgets/auto_text.dart';
 
 /// One class. Students see the sets; the teacher also gets the code, the
 /// students and what each of them studied.
@@ -103,10 +105,11 @@ class _ClassScreenState extends State<ClassScreen> {
     // iPad needs to know where the share popover should point.
     final box = buttonContext.findRenderObject() as RenderBox?;
     final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-    final text = trf('Join my class "{0}" on Ilays. Code: {1}\n{2}', [
+    final text = trf('Join my class "{0}" on {3}. Code: {1}\n{2}', [
       _class.name,
       _class.joinCode ?? '',
       _class.joinUrl ?? '',
+      Constants.appNameStill,
     ]);
     try {
       await SharePlus.instance.share(
@@ -329,7 +332,7 @@ class _ClassScreenState extends State<ClassScreen> {
         child: Row(
           children: [
             Expanded(
-              child: Text(
+              child: FitWords(
                 text,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
@@ -368,6 +371,9 @@ class _ClassScreenState extends State<ClassScreen> {
     ),
   );
 
+  /// Less than usual, so two buttons with an icon fit next to each other.
+  static const _codeButtonPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 14);
+
   Widget _codeCard() => ClassCard(
     child: Column(
       children: [
@@ -390,8 +396,9 @@ class _ClassScreenState extends State<ClassScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _copyCode,
+                style: OutlinedButton.styleFrom(padding: _codeButtonPadding),
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: Text(tr('Copy')),
+                label: AutoText(tr('Copy')),
               ),
             ),
             const SizedBox(width: 10),
@@ -399,8 +406,9 @@ class _ClassScreenState extends State<ClassScreen> {
               child: Builder(
                 builder: (ctx) => FilledButton.icon(
                   onPressed: () => _shareCode(ctx),
+                  style: FilledButton.styleFrom(padding: _codeButtonPadding),
                   icon: const Icon(Icons.share_rounded, size: 18),
-                  label: Text(tr('Share')),
+                  label: AutoText(tr('Share')),
                 ),
               ),
             ),

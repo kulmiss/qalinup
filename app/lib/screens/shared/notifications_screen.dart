@@ -4,14 +4,19 @@ import 'package:flutter/material.dart';
 import '../../Utils/app_errors.dart';
 import '../../Utils/app_logger.dart';
 import '../../Utils/app_routes.dart';
+import '../../Utils/app_toast.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_notification.dart';
+import '../../services/block_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/load_more_failed.dart';
+import '../../widgets/scroll_when_small.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -29,11 +34,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _more = false;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _moreFailed = false; // waits for a tap on "retry"
   String? _error;
 
   // Sort / filter (top-right button).
   bool _oldestFirst = false;
   bool _unreadOnly = false;
+
+  /// Ignores answers that arrive after a new load (filter changed, refresh).
+  int _requestId = 0;
 
   bool get _filtered => _oldestFirst || _unreadOnly;
 
@@ -43,13 +52,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 400) _loadMore();
     });
+    BlockService.changed.addListener(_onBlockChange);
     _load();
   }
 
   @override
   void dispose() {
+    BlockService.changed.removeListener(_onBlockChange);
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Someone was blocked: their likes leave the list. The server's pages
+  /// move up too, so they are loaded again from the first one.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null || !change.blocked) return;
+    setState(() {
+      _items = [..._items.where((n) => n.actor?.id != change.userId)];
+    });
+    _load();
   }
 
   /// Applies the chosen sort and filter to what's loaded, so the list is
@@ -66,8 +88,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   /// Clears every unread dot here and the badge on the bell.
-  void _markAllRead() {
+  Future<void> _markAllRead() async {
     AppLogger.i('Mark all as read tapped', _tag);
+    final before = _items, more = _more, id = _requestId;
     setState(() {
       // "Unread only": everything just became read, so the list empties.
       _items = _unreadOnly
@@ -75,12 +98,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           : [for (final n in _items) n.read ? n : n.copyWith(read: true)];
       _more = _unreadOnly ? false : _more;
     });
-    NotificationService.markAllRead();
+    if (await NotificationService.markAllRead() || !mounted) return;
+
+    // Not saved: the dots come back, unless the list was loaded again.
+    if (id == _requestId) {
+      setState(() {
+        _items = before;
+        _more = more;
+      });
+    }
+    AppToast.error(context, tr("Couldn't save. Try again."));
   }
 
   Future<void> _load() async {
+    final id = ++_requestId;
     setState(() {
       _loading = true;
+      _loadingMore = _moreFailed = false;
       _error = null;
     });
     try {
@@ -89,7 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         oldestFirst: _oldestFirst,
         unreadOnly: _unreadOnly,
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       AppLogger.i('Notifications: ${r.items.length}', _tag);
       setState(() {
         _items = _view(r.items);
@@ -98,14 +132,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
     } catch (e) {
       AppLogger.e('Notifications load failed: $e', tag: _tag);
-      if (mounted) setState(() => _error = AppErrors.friendly(e));
+      if (mounted && id == _requestId) {
+        setState(() => _error = AppErrors.friendly(e));
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && id == _requestId) setState(() => _loading = false);
     }
   }
 
+  void _retryMore() {
+    setState(() => _moreFailed = false);
+    _loadMore();
+  }
+
   Future<void> _loadMore() async {
-    if (_loadingMore || _loading || !_more) return;
+    if (_loadingMore || _loading || _moreFailed || !_more) return;
+    final id = _requestId;
     setState(() => _loadingMore = true);
     try {
       final r = await NotificationService.page(
@@ -113,16 +155,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         oldestFirst: _oldestFirst,
         unreadOnly: _unreadOnly,
       );
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
+      // A new notification moves the pages: the last ones come again.
+      final seen = {for (final n in _items) n.id};
       setState(() {
-        _items = _view([..._items, ...r.items]);
+        _items = _view([
+          ..._items,
+          ...r.items.where((n) => !seen.contains(n.id)),
+        ]);
         _page++;
         _more = r.more;
       });
     } catch (e) {
       AppLogger.w('Notifications load-more failed: $e', _tag);
+      if (mounted && id == _requestId) setState(() => _moreFailed = true);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
   }
 
@@ -152,7 +200,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   trailing: on
-                      ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
+                      ? Icon(Icons.check_rounded, color: AppTheme.accentText(context))
                       : null,
                   onTap: () => setSheet(tap),
                 );
@@ -215,6 +263,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _oldestFirst = picked.oldest;
       _unreadOnly = picked.unread;
+      _items = []; // if it can't load, don't show the old filter's list
+      _more = false;
     });
     _load();
   }
@@ -258,33 +308,38 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_loading) {
       body = const Center(child: CircularProgressIndicator());
     } else if (_error != null && _items.isEmpty) {
-      body = Center(
+      body = ScrollWhenSmall(child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
+            const SizedBox(height: 14),
             Text(
               tr("Couldn't load notifications"),
+              textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurface),
             ),
             TextButton(onPressed: _load, child: Text(tr('Try again'))),
           ],
         ),
-      );
+      ));
     } else if (_items.isEmpty) {
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
           children: [
             const SizedBox(height: 120),
             Icon(
               Icons.notifications_none_rounded,
               size: 64,
-              color: scheme.primary,
+              color: AppTheme.accentText(context),
             ),
             const SizedBox(height: 12),
             Center(
               child: Text(
                 _unreadOnly ? tr("You're all caught up") : tr('No notifications yet'),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -298,6 +353,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 _unreadOnly
                     ? tr('No unread notifications.')
                     : tr("When someone likes your post, you'll see it here."),
+                textAlign: TextAlign.center,
                 style: TextStyle(color: subtext),
               ),
             ),
@@ -310,9 +366,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: ListView.builder(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: _items.length + (_loadingMore ? 1 : 0),
+          itemCount: _items.length + (_loadingMore || _moreFailed ? 1 : 0),
           itemBuilder: (_, i) {
             if (i == _items.length) {
+              if (_moreFailed) return LoadMoreFailed(onRetry: _retryMore);
               return const Padding(
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),

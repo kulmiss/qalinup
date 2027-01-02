@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../Utils/app_errors.dart';
 import '../../Utils/app_toast.dart';
 import '../../l10n/l10n.dart';
 import '../../services/api_service.dart';
 import '../../services/diagnostics_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 const _accent = Color(0xFF4255FF);
 
@@ -74,7 +76,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       if (!mounted) return;
       setState(() => _sending = false);
       AppToast.info(context, tr("Couldn't send"),
-          description: tr('Check your connection and try again.'));
+          description: AppErrors.friendly(e));
     }
   }
 
@@ -118,8 +120,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Describe what you were doing and what happened. '
-                  "We'll attach some technical details to help us fix it.",
+              tr("Describe what you were doing and what happened. We'll attach some technical details to help us fix it."),
               style: TextStyle(color: text.withValues(alpha: 0.6), height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -154,62 +155,65 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                       : Colors.black.withValues(alpha: 0.06),
                 ),
               ),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.info_outline_rounded,
-                        color: _accent),
-                    title: Text(
-                      tr('Technical details'),
-                      style: TextStyle(
-                        color: text,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    subtitle: Text(
-                      tr('Phone, app version, settings and recent logs'),
-                      style: TextStyle(
-                        color: text.withValues(alpha: 0.55),
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: _loading
-                        ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                        : Icon(
-                      _showDetails
-                          ? Icons.expand_less_rounded
-                          : Icons.expand_more_rounded,
-                      color: text.withValues(alpha: 0.5),
-                    ),
-                    onTap: _loading
-                        ? null
-                        : () => setState(() => _showDetails = !_showDetails),
-                  ),
-                  if (_showDetails && !_loading)
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.black26 : Colors.black12,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        pretty,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Icon(Icons.info_outline_rounded,
+                          color: AppTheme.accentText(context)),
+                      title: Text(
+                        tr('Technical details'),
                         style: TextStyle(
-                          color: text.withValues(alpha: 0.75),
-                          fontFamily: 'monospace',
-                          fontSize: 11,
-                          height: 1.4,
+                          color: text,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
+                      subtitle: Text(
+                        tr('Phone, app version, settings and recent logs'),
+                        style: TextStyle(
+                          color: text.withValues(alpha: 0.55),
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: _loading
+                          ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                          : Icon(
+                        _showDetails
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        color: text.withValues(alpha: 0.5),
+                      ),
+                      onTap: _loading
+                          ? null
+                          : () => setState(() => _showDetails = !_showDetails),
                     ),
-                ],
+                    if (_showDetails && !_loading)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.black26 : Colors.black12,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          pretty,
+                          style: TextStyle(
+                            color: text.withValues(alpha: 0.75),
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
 

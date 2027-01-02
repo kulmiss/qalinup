@@ -14,6 +14,8 @@ import '../../services/config_service.dart';
 import '../../Utils/constants.dart';
 import '../../Utils/app_routes.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/auto_text.dart';
 
 // =====================================================================
 // Ilays Plus — Quizlet Plus–style paywall, paid with mobile money
@@ -74,14 +76,34 @@ class PremiumPlan {
   String get price => '\$${amount.toStringAsFixed(2)}';
 
   String get period => isYearly
-      ? '/ year'
+      ? tr('/ year')
       : days >= 28
-      ? '/ month'
-      : '/ $days days';
+      ? tr('/ month')
+      : trf('/ {0} days', [days]);
 
   /// Yearly plans show their monthly price.
   String? get note =>
       isYearly ? trf('\${0} / month', [(amount / 12).toStringAsFixed(2)]) : null;
+}
+
+/// Why a payment failed, read from the message. The server sends it in the
+/// app's language (backend/lang/so.json), so both are looked for.
+enum PaymentProblem {
+  balance(['balance', 'haraag']),
+  pin(['pin']),
+  cancelled(['cancel', 'expired', 'joojiyay', 'wakhtig']),
+  number(['number', 'account', 'registered', 'lambar', 'akoon']),
+  connection(['internet', 'unavailable', 'connection', 'heli karo']),
+  other([]);
+
+  final List<String> words;
+
+  const PaymentProblem(this.words);
+
+  static PaymentProblem of(String message) {
+    final m = message.toLowerCase();
+    return values.firstWhere((p) => p.words.any(m.contains), orElse: () => other);
+  }
 }
 
 /// Result of a payment attempt: paid, failed or pending (no answer yet).
@@ -244,6 +266,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
   /// Reference of the payment in progress (shown in the WhatsApp message).
   String? _reference;
 
+  /// The try before this one. Its answer is not this one's answer.
+  String? _previous;
+
   /// Whether the paying dialog is on screen (so it's closed exactly once).
   bool _payDialogOpen = false;
 
@@ -274,6 +299,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (!mounted) return;
 
     setState(() => _busy = true);
+    _previous = _reference;
     _reference = null;
     _showPaying(plan, phone);
 
@@ -287,8 +313,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       final again = await _PaymentResultDialog.show(
         context,
         message:
-            "We couldn't confirm your payment yet. If money was taken from "
-            'your account, please contact us. Don\'t pay again.',
+            tr("We couldn't confirm your payment yet. If money was taken from your account, please contact us. Don't pay again."),
         unconfirmed: true,
         onHelp: _hasWhatsApp ? () => _openWhatsApp(plan: plan, phone: phone) : null,
       );
@@ -313,12 +338,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
         );
 
       case 'failed':
-        final error = outcome.message ?? 'Payment could not be completed. Please try again.';
+        final error = outcome.message ?? tr('Payment could not be completed. Please try again.');
 
         // A problem with the number itself: ask for it again next time.
-        final m = error.toLowerCase();
-        if (firstTime &&
-            (m.contains('number') || m.contains('phone') || m.contains('account'))) {
+        if (firstTime && PaymentProblem.of(error) == PaymentProblem.number) {
           _enteredPhone = null;
         }
 
@@ -395,6 +418,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
     return _poll(reference, _maxWait);
   }
 
+  _PayOutcome _notStarted() => _PayOutcome.failed(
+    tr("We couldn't start the payment. Check your internet and try again."),
+  );
+
   /// Asks the server every 2 seconds until the payment is paid or failed,
   /// or [maxWait] runs out (then 'pending').
   Future<_PayOutcome> _poll(String reference, Duration maxWait) async {
@@ -409,7 +436,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       try {
         final r = await ApiService().get(
           'subscription/payments/$ref',
-          forceRefresh: true,
+          useSaved: false, // an old answer says nothing about this payment
           requireAuth: true,
           timeout: const Duration(seconds: 10),
         );
@@ -417,6 +444,11 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
         // "latest" resolved to a real payment: follow that one from now on.
         final real = r['reference']?.toString() ?? '';
+        if (ref == 'latest' && real.isNotEmpty && real == _previous) {
+          // Still the last try: this one hasn't reached the server.
+          if (++misses >= 3) return _notStarted();
+          continue;
+        }
         if (real.isNotEmpty) {
           ref = real;
           _reference = real;
@@ -434,9 +466,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       } on ApiException catch (e) {
         // "latest" found nothing: the request never reached the server.
         if (e.statusCode == 404 && ref == 'latest' && ++misses >= 3) {
-          return _PayOutcome.failed(
-            tr("We couldn't start the payment. Check your internet and try again."),
-          );
+          return _notStarted();
         }
       } catch (_) {
         // A dropped check: just ask again.
@@ -699,7 +729,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
             ),
             TextButton(
               onPressed: _loadPlans,
-              style: TextButton.styleFrom(foregroundColor: _indigo),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.accentText(context)),
               child: Text(
                 tr('Try again'),
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -888,7 +918,11 @@ class _PlanCard extends StatelessWidget {
                                 plan.note ?? trf('{0} days access', [plan.days]),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Color.lerp(_indigo, Colors.white, t),
+                                  color: Color.lerp(
+                                    AppTheme.accentText(context),
+                                    Colors.white,
+                                    t,
+                                  ),
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -919,7 +953,7 @@ class _PlanCard extends StatelessWidget {
                         child: const Icon(
                           Icons.check_rounded,
                           size: 15,
-                          color: _indigo,
+                          color: _indigo, // on white, in both themes
                         ),
                       ),
                     ),
@@ -1109,7 +1143,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1123,8 +1157,8 @@ class _PhoneSheetState extends State<_PhoneSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${widget.plan.title} plan · ${widget.plan.price}\n'
-              "You'll get a prompt on your phone to enter your PIN.",
+              '${trf('{0} plan', [widget.plan.title])} · ${widget.plan.price}\n'
+              '${tr("You'll get a prompt on your phone to enter your PIN.")}',
               style: TextStyle(color: sub, fontSize: 14, height: 1.4),
             ),
             const SizedBox(height: 18),
@@ -1173,7 +1207,7 @@ class _PhoneSheetState extends State<_PhoneSheet> {
               Center(child: _WhatsAppHelp(onTap: widget.onHelp!)),
             ],
           ],
-        ),
+        )),
       ),
     );
   }
@@ -1266,9 +1300,9 @@ class _PayingDialogState extends State<_PayingDialog>
                       shape: BoxShape.circle,
                       color: _indigo.withValues(alpha: 0.12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.phonelink_ring_rounded,
-                      color: _indigo,
+                      color: AppTheme.accentText(context),
                       size: 38,
                     ),
                   ),
@@ -1357,7 +1391,7 @@ class _InfoRow extends StatelessWidget {
     final text = Theme.of(context).colorScheme.onSurface;
     final sub = _sub(context);
 
-    return Row(
+    return LayoutBuilder(builder: (_, box) => Row(
       children: [
         Expanded(
           child: Text(
@@ -1367,21 +1401,28 @@ class _InfoRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         if (icon != null) ...[
-          Icon(icon, size: 16, color: _indigo),
+          Icon(icon, size: 16, color: AppTheme.accentText(context)),
           const SizedBox(width: 6),
         ],
-        Text(
-          value,
-          style: TextStyle(
-            color: text,
-            fontSize: 15.5,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.4,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        // Big letters: the value gets smaller instead of being cut off.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: text,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
@@ -1426,43 +1467,38 @@ class _PaymentResultDialog extends StatelessWidget {
         const Color(0xFFFF8A00),
       );
     }
-    final m = message.toLowerCase();
-    if (m.contains('balance')) {
-      return (
+    return switch (PaymentProblem.of(message)) {
+      PaymentProblem.balance => (
         tr('Not enough balance'),
         Icons.account_balance_wallet_rounded,
         const Color(0xFFFF8A00),
-      );
-    }
-    if (m.contains('pin')) {
-      return (tr('Wrong PIN'), Icons.lock_rounded, const Color(0xFFFF4D67));
-    }
-    if (m.contains('cancel') || m.contains('expired')) {
-      return (
+      ),
+      PaymentProblem.pin => (
+        tr('Wrong PIN'),
+        Icons.lock_rounded,
+        const Color(0xFFFF4D67),
+      ),
+      PaymentProblem.cancelled => (
         tr('Payment cancelled'),
         Icons.cancel_rounded,
         const Color(0xFF586380),
-      );
-    }
-    if (m.contains('number') ||
-        m.contains('account') ||
-        m.contains('registered')) {
-      return (
+      ),
+      PaymentProblem.number => (
         tr('Check your number'),
         Icons.phone_disabled_rounded,
         const Color(0xFFFF8A00),
-      );
-    }
-    if (m.contains('internet') ||
-        m.contains('unavailable') ||
-        m.contains('connection')) {
-      return (
+      ),
+      PaymentProblem.connection => (
         tr('Connection problem'),
         Icons.wifi_off_rounded,
         const Color(0xFF586380),
-      );
-    }
-    return (tr('Payment failed'), Icons.error_rounded, const Color(0xFFFF4D67));
+      ),
+      PaymentProblem.other => (
+        tr('Payment failed'),
+        Icons.error_rounded,
+        const Color(0xFFFF4D67),
+      ),
+    };
   }
 
   @override
@@ -1585,7 +1621,7 @@ class _Hero extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Text(
+                          FitWords(
                             tr('Study smarter, ace your exams'),
                             style: TextStyle(
                               color: Colors.white,
@@ -1681,7 +1717,7 @@ class _FeatureRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.check_rounded, color: _indigo, size: 22),
+          Icon(Icons.check_rounded, color: AppTheme.accentText(context), size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -1730,7 +1766,7 @@ class _CompareTableState extends State<_CompareTable> {
       child: Icon(
         on ? Icons.check_circle_rounded : Icons.remove_rounded,
         size: 22,
-        color: on ? (plus ? _indigo : sub) : sub.withValues(alpha: 0.4),
+        color: on ? (plus ? AppTheme.accentText(context) : sub) : sub.withValues(alpha: 0.4),
       ),
     );
 
@@ -1740,7 +1776,7 @@ class _CompareTableState extends State<_CompareTable> {
         t,
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: plus ? _indigo : sub,
+          color: plus ? AppTheme.accentText(context) : sub,
           fontWeight: FontWeight.w900,
           fontSize: 13.5,
         ),
@@ -1908,7 +1944,7 @@ class _LinkButton extends StatelessWidget {
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: _indigo,
+        foregroundColor: AppTheme.accentText(context),
         visualDensity: VisualDensity.compact,
       ),
       child: Text(

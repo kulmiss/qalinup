@@ -7,19 +7,51 @@ import '../../Utils/app_routes.dart';
 import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
 import '../../models/study_set.dart';
+import '../../services/offline_queue.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/celebrate.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/keeps_round.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/study_set_widgets.dart';
 import 'test_options_screen.dart';
 import '../../widgets/dashed_border.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 // Files that imported these from here keep working.
 export 'test_options_screen.dart' show QType, TestSettings;
 
 const _wrongRed = Color(0xFFFF4D67);
+
+/// Is a typed answer the same as the right one? Capitals, spaces and
+/// punctuation don't matter, but signs that change the meaning do:
+/// "C++" isn't "C", "1.5" isn't "15" and "-5" isn't "5".
+bool sameAnswer(String typed, String right) {
+  String plain(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  String clean(String s) => plain(s)
+      .replaceAll('\u2212', '-') // the real minus sign
+      .replaceAllMapped(
+        RegExp(
+          r'(?<=\p{N})[.,](?=\p{N})' // 1.5
+          r'|(?<![\p{L}\p{N}])-(?=\p{N})' // -5
+          r'|(?<=[\p{L}\p{N}])#' // C#
+          r'|[+*/=<>^]'
+          r'|([^\p{L}\p{N}\s])',
+          unicode: true,
+        ),
+        (m) => m[1] == null ? m[0]! : '',
+      )
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (plain(typed) == plain(right)) return true;
+  final answer = clean(typed);
+  // Only signs left out ("?" for "!"): that's no answer.
+  return answer.isNotEmpty && answer == clean(right);
+}
 
 // =====================================================================
 // Test: multiple choice, true/false and written questions.
@@ -31,11 +63,15 @@ class TestScreen extends StatefulWidget {
   /// cardId -> answered right. Sent when you leave.
   final void Function(Map<int, bool> results, bool finished)? onResults;
 
+  /// What [onResults] would save, for a test that is still open.
+  final List<StudyItem> Function(Map<int, bool> results, bool finished)? roundItems;
+
   const TestScreen({
     super.key,
     required this.title,
     required this.cards,
     this.onResults,
+    this.roundItems,
   });
 
   @override
@@ -62,7 +98,12 @@ class _Question {
   });
 }
 
-class _TestScreenState extends State<TestScreen> {
+class _TestScreenState extends State<TestScreen> with KeepsRound {
+  @override
+  List<StudyItem> get openRound => _results.isEmpty
+      ? const []
+      : widget.roundItems?.call(_results, _completedOnce) ?? const [];
+
   TestSettings _settings = TestSettings.last;
   List<_Question> _qs = [];
   int _i = 0;
@@ -118,10 +159,13 @@ class _TestScreenState extends State<TestScreen> {
     _start();
   }
 
+  /// Wrong answers for [c]. Not the other definitions of the same term:
+  /// those are right too.
   List<String> _otherDefs(Flashcard c) =>
       widget.cards
+          .where((o) => o.term.trim() != c.term.trim())
           .map((o) => o.definition)
-          .where((d) => d != c.definition)
+          .where((d) => d.trim() != c.definition.trim())
           .toSet()
           .toList()
         ..shuffle();
@@ -176,6 +220,7 @@ class _TestScreenState extends State<TestScreen> {
   }
 
   void _grade(bool right) {
+    if (_answered) return; // tapped twice
     final q = _qs[_i];
     right ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
     setState(() {
@@ -203,20 +248,15 @@ class _TestScreenState extends State<TestScreen> {
     _grade(saidTrue == _qs[_i].isTrue);
   }
 
-  static String _norm(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-
   void _checkWritten() {
     if (_answered || _written.text.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
-    _grade(_norm(_written.text) == _norm(_qs[_i].card.definition));
+    _grade(sameAnswer(_written.text, _qs[_i].card.definition));
   }
 
   /// Written: "I was right" — count a near-miss as correct.
   void _override() {
+    if (_right) return; // tapped twice
     final q = _qs[_i];
     setState(() {
       _right = true;
@@ -227,6 +267,7 @@ class _TestScreenState extends State<TestScreen> {
   }
 
   void _next() {
+    if (!_answered) return; // tapped twice: don't skip a question
     if (_i == _qs.length - 1) {
       _completedOnce = true;
       setState(() => _done = true);
@@ -623,7 +664,7 @@ class _TestScreenState extends State<TestScreen> {
                             ),
                           ),
                           Text(
-                            'score',
+                            tr('score'),
                             style: TextStyle(
                               color: subtext,
                               fontWeight: FontWeight.w700,
@@ -741,7 +782,7 @@ class _TestScreenState extends State<TestScreen> {
           ),
         ),
         _BottomButtons(
-          mainLabel: 'New test',
+          mainLabel: tr('New test'),
           onMain: _start,
           onDone: () => Navigator.pop(context),
         ),
@@ -843,7 +884,7 @@ class _TermCard extends StatelessWidget {
                 child: Text(
                   tr('TERM'),
                   style: TextStyle(
-                    color: scheme.primary,
+                    color: AppTheme.accentText(context),
                     fontSize: 11,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.w900,
@@ -855,7 +896,7 @@ class _TermCard extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  type.label,
+                  tr(type.label),
                   style: TextStyle(
                     color: subtextOf(theme),
                     fontSize: 12,

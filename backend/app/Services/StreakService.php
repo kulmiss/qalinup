@@ -22,7 +22,7 @@ class StreakService
     public const FREEZES = 1;
     public const FREEZES_PLUS = 2;
 
-    /** Home looks back this far. */
+    /** Home looks back this far first; further only for a longer streak. */
     private const MAX_DAYS = 400;
 
     /** The streak on $today (0 = none). Today not studied yet doesn't break it. */
@@ -39,7 +39,8 @@ class StreakService
     public function summary(int $userId, string|Carbon $today): array
     {
         $today   = self::dayNumber($today);
-        $studied = array_flip($this->studyDays($userId, $today - self::MAX_DAYS));
+        $from    = $today - self::MAX_DAYS;
+        $studied = array_flip($this->studyDays($userId, $from));
         $freezes = $this->freezesPerWeek($userId);
 
         // A phone ahead of the server's date may already be in tomorrow.
@@ -61,6 +62,11 @@ class StreakService
                 $used[$week] = ($used[$week] ?? 0) + 1;
             }
             $day--;
+
+            if ($from !== null && $day <= $from) { // more than a year: load the rest
+                $from    = null;
+                $studied = array_flip($this->studyDays($userId));
+            }
         }
 
         $thisWeek = self::week($today);

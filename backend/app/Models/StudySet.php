@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasShareCode;
+use App\Support\LeftoverFiles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,6 +38,21 @@ class StudySet extends Model
         return $this->belongsToMany(\App\Models\Topic::class);
     }
 
+    protected static function booted(): void
+    {
+        // Back in the app, so no longer "hidden by reports": if its author
+        // deletes it later, closing old reports must not bring it back.
+        static::restoring(function (StudySet $item) {
+            $item->auto_hidden_at = null;
+        });
+
+        // Deleted for good (admin panel): its pictures must go too.
+        static::forceDeleting(function (StudySet $set) {
+            $files = LeftoverFiles::of(setIds: [$set->id]);
+            DB::afterCommit(fn () => $files->remove());
+        });
+    }
+
     // Relationships
     public function user(): BelongsTo
     {
@@ -52,6 +68,9 @@ class StudySet extends Model
      * Sets also open for everybody in a class they were added to, private
      * ones too. But someone else's set that is "only me" stays closed: the
      * class owner can only open up their OWN private sets.
+     *
+     * A block doesn't close this door, or a student couldn't do the homework
+     * any more. The student can leave, the teacher can remove them.
      */
     protected function orSharedWith(Builder $query, int $userId): void
     {

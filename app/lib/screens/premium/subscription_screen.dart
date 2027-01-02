@@ -19,6 +19,8 @@ import '../../services/api_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'premium_screen.dart' show formatSomaliPhone;
+import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 const _gold = Color(0xFFFFB300);
 const _goldDeep = Color(0xFFB7791F);
@@ -78,17 +80,7 @@ class _Period {
 // Helpers
 // =====================================================================
 
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-String _date(DateTime? d) {
-  if (d == null) return '—';
-  return AppLang.isSomali
-      ? '${d.day}/${d.month}/${d.year}'
-      : '${d.day} ${_months[d.month - 1]} ${d.year}';
-}
+String _date(DateTime? d) => d == null ? '—' : dateText(d);
 
 String _dateTime(DateTime? d) {
   if (d == null) return '—';
@@ -164,16 +156,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       _error = null;
     });
     try {
-      final res = await ApiService().get(
-        'subscription/history',
-        requireAuth: true,
-        forceRefresh: true,
-      );
+      const path = 'subscription/history';
+      var saved = false;
+      Object? res;
+      try {
+        res = await ApiService().get(path, requireAuth: true, useSaved: false);
+      } on ApiException catch (e) {
+        if (e.statusCode != null) rethrow;
+        saved = true; // no internet: the list from last time
+        res = await ApiService().get(path, requireAuth: true);
+      }
       final data = Map<String, dynamic>.from(res as Map);
 
-      // Keep the rest of the app in step (Plus badge, ads, locks).
+      // Keep the rest of the app in step (Plus badge, ads, locks). Not with
+      // the saved list: Plus can be newer than that.
       final sub = data['subscription'];
-      if (sub is Map && mounted) {
+      if (sub is Map && !saved && mounted) {
         await context.read<UserProvider>().setSubscription(Map<String, dynamic>.from(sub));
       }
 
@@ -436,7 +434,9 @@ class _PaymentTile extends StatelessWidget {
         style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurface),
       ),
       subtitle: Text(_dateTime(payment.createdAt)),
-      trailing: Column(
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -447,7 +447,7 @@ class _PaymentTile extends StatelessWidget {
           const SizedBox(height: 4),
           _Chip(label: _stateLabel(payment.state), color: color, small: true),
         ],
-      ),
+      )),
     );
   }
 }
@@ -753,7 +753,9 @@ class _Ticket extends StatelessWidget {
           ),
         );
 
-    return PhysicalShape(
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.1, // a ticket with a fixed size (also shared as a picture)
+      child: PhysicalShape(
       clipper: const _TicketClipper(notchY: _topHeight),
       color: Colors.white,
       elevation: 10,
@@ -862,6 +864,7 @@ class _Ticket extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -946,7 +949,7 @@ class _Chip extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: AppTheme.readable(Theme.of(context), color),
           fontSize: small ? 11.5 : 13,
           fontWeight: FontWeight.w800,
         ),
@@ -990,13 +993,17 @@ class _Card extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: scheme.onSurface.withValues(alpha: 0.08)),
       ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.08)),
-            children[i],
+      // Material: the tap effect of the rows shows on top of the card colour.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.08)),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1029,14 +1036,13 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
+    return ScrollWhenSmall(child: Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 56, color: scheme.primary),
+            Icon(Icons.cloud_off_rounded, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -1044,6 +1050,6 @@ class _ErrorState extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

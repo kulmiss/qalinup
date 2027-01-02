@@ -6,6 +6,7 @@ import '../../Utils/app_confetti.dart';
 import '../../Utils/constants.dart';
 import '../../l10n/l10n.dart';
 import '../../providers/user_provider.dart';
+import '../../Utils/app_theme.dart';
 
 // Same colors as the Plus paywall.
 const _navy = Color(0xFF0A092D);
@@ -86,12 +87,6 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
   void dispose() {
     _intro.dispose();
     super.dispose();
-  }
-
-  /// "12 Nov 2026"
-  String _date(DateTime d) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
   /// Fades and slides a part in, one after another.
@@ -192,7 +187,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                                     child: Text(
                                       trf('{0}Active until {1}', [
                                         widget.planName != null ? '${widget.planName} · ' : '',
-                                        _date(until),
+                                        dateText(until),
                                       ]),
                                       style: const TextStyle(
                                         color: _navy,
@@ -358,7 +353,13 @@ class _PerkRow extends StatelessWidget {
               color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(
+              icon,
+              color: theme.brightness == Brightness.dark
+                  ? AppTheme.readable(theme, color)
+                  : color,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(

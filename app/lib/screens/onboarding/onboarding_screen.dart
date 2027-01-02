@@ -238,7 +238,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: PageView(
                   controller: _pages,
                   physics: const NeverScrollableScrollPhysics(),
-                  onPageChanged: (i) => setState(() => _index = i),
+                  onPageChanged: (i) {
+                    setState(() => _index = i);
+                    if (i == 4 && _topics.isEmpty && !_topicsLoading) {
+                      setState(() => _topicsLoading = true);
+                      _loadTopics(); // there was no internet at the start
+                    }
+                  },
                   children: [
                     const _WelcomePage(),
                     _ChoicePage(
@@ -546,9 +552,11 @@ class _MiniCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 38)),
+              // The card has a fixed size, so the letters can't grow much.
+              Text(emoji, style: const TextStyle(fontSize: 38), textScaler: TextScaler.noScaling),
               Text(
                 label,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
                 style: TextStyle(
                   color: light ? Colors.white : const Color(0xFF1A1D28),
                   fontWeight: FontWeight.w800,

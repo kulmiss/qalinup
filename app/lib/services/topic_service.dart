@@ -21,11 +21,12 @@ class TopicService {
     return (n == null || n < 1) ? fallback : n;
   }
 
-  /// Featured + most-used topics. Cached for the session.
+  /// Featured + most-used topics. Cached for the session (not when there
+  /// was no internet: then it's asked again next time).
   static Future<List<Topic>> popular({bool refresh = false}) {
     if (!refresh && _popular != null) return Future.value(_popular!);
     return _loading ??= _fetch(null).then((list) {
-      _popular = list;
+      if (list.isNotEmpty) _popular = list;
       return list;
     }).whenComplete(() => _loading = null);
   }

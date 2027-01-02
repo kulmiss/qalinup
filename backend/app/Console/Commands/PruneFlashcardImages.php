@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 class PruneFlashcardImages extends Command
 {
     protected $signature = 'flashcards:prune-images
-                            {--days=7 : Only delete files older than this}
+                            {--days=30 : Only delete files older than this}
                             {--dry-run : List what would be deleted}';
 
     protected $description = 'Delete flashcard images no card uses';

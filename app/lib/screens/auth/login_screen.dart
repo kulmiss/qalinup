@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -14,6 +15,8 @@ import '../../dialogs/appearance_bottom_sheet.dart';
 import '../../l10n/l10n.dart';
 import '../../main.dart';
 import '../../services/api_service.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/auto_text.dart';
 
 // import '../services/push_service.dart'; // uncomment if you have it
 
@@ -86,7 +89,6 @@ class _LoginScreenState extends State<LoginScreen> {
   /// English / Soomaali picker (same as in Settings).
   void _openLanguage() {
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
 
     Widget option(String code, String label) {
       final selected = AppLang.code == code;
@@ -95,11 +97,11 @@ class _LoginScreenState extends State<LoginScreen> {
           label,
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: selected ? accent : theme.colorScheme.onSurface,
+            color: selected ? AppTheme.accentText(context) : theme.colorScheme.onSurface,
           ),
         ),
         trailing: selected
-            ? Icon(Icons.check_circle_rounded, color: accent)
+            ? Icon(Icons.check_circle_rounded, color: AppTheme.accentText(context))
             : null,
         onTap: () {
           Navigator.pop(context);
@@ -114,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -130,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
               option('en', 'English'),
               option('so', 'Soomaali'),
             ],
-          ),
+          )),
         ),
       ),
     );
@@ -324,6 +326,9 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        systemOverlayStyle: theme.brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
@@ -463,7 +468,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(width: 10),
                         Flexible(
-                          child: Text(
+                          child: AutoText(
                             _googleSignInReady
                                 ? tr('Continue with Google')
                                 : tr('Preparing Google...'),
@@ -510,7 +515,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(width: 10),
                         Flexible(
-                          child: Text(
+                          child: AutoText(
                             tr('Continue with Apple'),
                             style: TextStyle(
                               fontSize: 16,
@@ -541,7 +546,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           text: tr('Terms of Service'),
                           recognizer: _termsTap,
                           style: TextStyle(
-                            color: colorScheme.primary,
+                            color: AppTheme.accentText(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -550,7 +555,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           text: tr('Privacy Policy'),
                           recognizer: _privacyTap,
                           style: TextStyle(
-                            color: colorScheme.primary,
+                            color: AppTheme.accentText(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../Utils/app_errors.dart';
 import '../Utils/app_logger.dart';
 import '../l10n/l10n.dart';
+import '../Utils/app_theme.dart';
+
+export '../l10n/counts.dart';
 
 /// Small parts shared by the class screens.
 class ClassCard extends StatelessWidget {
@@ -57,7 +60,7 @@ class ClassIcon extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, color: color, size: 24),
+      child: Icon(icon, color: AppTheme.accentText(context), size: 24),
     );
   }
 }
@@ -87,7 +90,7 @@ class ClassMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 52, color: scheme.primary),
+          Icon(icon, size: 52, color: AppTheme.accentText(context)),
           const SizedBox(height: 14),
           Text(
             title,
@@ -125,10 +128,6 @@ TextStyle classTitle(BuildContext context) => TextStyle(
 );
 
 String studentsText(int n) => n == 1 ? tr('1 student') : trf('{0} students', [n]);
-
-String setsText(int n) => n == 1 ? tr('1 set') : trf('{0} sets', [n]);
-
-String cardsText(int n) => n == 1 ? tr('1 card') : trf('{0} cards', [n]);
 
 /// "Are you sure?" with a red button. True when they are.
 Future<bool> confirmClassAction(

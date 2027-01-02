@@ -51,7 +51,10 @@ class AiCardController extends Controller
     }
 
     /**
-     * POST /api/v1/ai/cards  multipart: file, language? (en|so), max_cards?
+     * POST /api/v1/ai/cards  multipart: file, language? (en|so), max_cards?, client_id?
+     *
+     * client_id: the app's own id (uuid) for this file. When the answer got
+     * lost and the app sends it again, it gets the same cards, counted once.
      */
     public function store(Request $request): JsonResponse
     {
@@ -67,6 +70,7 @@ class AiCardController extends Controller
             'file'      => ['bail', 'required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:' . ($isPdf ? self::MAX_PDF_KB : self::MAX_IMAGE_KB)],
             'language'  => 'nullable|string|in:en,so',
             'max_cards' => 'nullable|integer|min:1|max:' . self::MAX_CARDS,
+            'client_id' => 'bail|nullable|string|uuid',
         ], [
             'file.required' => 'Choose a photo or a PDF.',
             'file.file'     => 'Choose a photo or a PDF.',
@@ -98,6 +102,13 @@ class AiCardController extends Controller
 
     private function read(Request $request, User $user, bool $isPdf): JsonResponse
     {
+        $sent = $request->filled('client_id')
+            ? "ai-cards-made:{$user->id}:" . strtolower($request->input('client_id'))
+            : null;
+        if ($sent && ($cards = Cache::get($sent))) {
+            return $this->made($cards, $user);
+        }
+
         $usage = $this->usage($user);
         if ($usage['remaining_this_month'] < 1) {
             return $this->limitReached($usage);
@@ -153,11 +164,19 @@ class AiCardController extends Controller
             'input_tokens'  => $made['input_tokens'],
             'output_tokens' => $made['output_tokens'],
         ]);
+        if ($sent) {
+            rescue(fn () => Cache::put($sent, $made['cards'], now()->addDay()));
+        }
         $this->note($request, self::SCOPE, 'Cards made', $log + ['cards' => count($made['cards'])]);
 
+        return $this->made($made['cards'], $user);
+    }
+
+    private function made(array $cards, User $user): JsonResponse
+    {
         return response()->json([
             'status' => true,
-            'data'   => ['cards' => $made['cards']] + $this->usage($user),
+            'data'   => ['cards' => $cards] + $this->usage($user),
         ]);
     }
 

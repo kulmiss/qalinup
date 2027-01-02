@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SupportReport;
+use App\Support\MaxLetters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -19,7 +20,7 @@ class SupportReportController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'note'   => ['required', 'string', 'min:5', 'max:1000'],
+            'note'   => ['required', 'string', 'min:5', new MaxLetters(1000)],
             'report' => ['nullable', 'array'],
             // Read below as text: anything else is refused, not crashed on.
             'report.logs'                => ['nullable', 'string'],
@@ -36,7 +37,8 @@ class SupportReportController extends Controller
         // Trim the logs if they're huge, then cap the whole thing.
         $logs = (string) Arr::get($report, 'logs', '');
         if (strlen($logs) > 20000) {
-            $report['logs'] = substr($logs, -20000);
+            // Can cut an emoji or arrow in half: drop the broken half.
+            $report['logs'] = preg_replace('/^[\x80-\xBF]+/', '', substr($logs, -20000));
         }
         if (strlen(json_encode($report)) > self::REPORT_MAX_BYTES) {
             // Keep the useful summary, drop the logs if still too big.

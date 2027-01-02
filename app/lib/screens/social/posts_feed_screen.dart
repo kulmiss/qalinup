@@ -8,6 +8,7 @@ import '../../models/feed_item.dart';
 import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/config_service.dart';
 import '../../services/topic_service.dart';
 import '../../widgets/ad_widgets.dart';
@@ -16,6 +17,9 @@ import '../../widgets/home_feed_set_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/topic_picker.dart';
 import '../../l10n/l10n.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/load_more_failed.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// Endless feed of everyone's public posts. With a topic selected it shows
 /// everything tagged with it: posts AND flashcard sets.
@@ -41,6 +45,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
   String? _nextBefore;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _moreFailed = false; // waits for a tap on "retry"
   bool _showToTop = false;
   String? _error;
 
@@ -62,6 +67,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       'Posts feed opened${_filter != null ? " (#${_filter!.slug})" : ""}',
       _tag,
     );
+    BlockService.changed.addListener(_onBlockChange);
     TopicService.popular().then((list) {
       if (mounted) setState(() => _topics = list);
     });
@@ -70,8 +76,33 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
 
   @override
   void dispose() {
+    BlockService.changed.removeListener(_onBlockChange);
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Someone was blocked: their posts and sets go, the rest stays in place.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null || !change.blocked) return;
+    // A page asked for before the block can still have them: ask again.
+    final reload = _loading;
+    _requestId++;
+    setState(() {
+      _loadingMore = false;
+      _items = [..._items.where((i) => i.authorId != change.userId)];
+    });
+    reload || _items.isEmpty ? _load() : _fillScreen();
+  }
+
+  /// Few posts left: they don't fill the screen, so nobody can scroll to
+  /// get the next page.
+  void _fillScreen() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients && _scroll.position.extentAfter < 1200) {
+        _loadMore();
+      }
+    });
   }
 
   Future<FeedPage> _fetch({String? before}) async {
@@ -92,6 +123,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
 
   Future<void> _load({bool refresh = false}) async {
     final id = ++_requestId;
+    _loadingMore = _moreFailed = false; // its answer is ignored now
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -118,7 +150,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       AppLogger.e('Posts feed load failed: $e', tag: _tag);
       if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
@@ -129,8 +161,13 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
     }
   }
 
+  void _retryMore() {
+    setState(() => _moreFailed = false);
+    _loadMore();
+  }
+
   Future<void> _loadMore() async {
-    if (_loadingMore || _loading || _nextBefore == null) return;
+    if (_loadingMore || _loading || _moreFailed || _nextBefore == null) return;
     final id = _requestId;
     setState(() => _loadingMore = true);
 
@@ -146,8 +183,9 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
       });
     } catch (e) {
       AppLogger.e('Posts feed load-more failed: $e', tag: _tag);
+      if (mounted && id == _requestId) setState(() => _moreFailed = true);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && id == _requestId) setState(() => _loadingMore = false);
     }
   }
 
@@ -245,13 +283,13 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
         ],
       );
     } else if (_error != null) {
-      body = Center(
+      body = ScrollWhenSmall(child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.wifi_off_rounded, size: 56, color: accent),
+              Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
               const SizedBox(height: 14),
               Text(
                 tr("Couldn't load posts"),
@@ -279,7 +317,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
             ],
           ),
         ),
-      );
+      ));
     } else {
       body = RefreshIndicator(
         color: accent,
@@ -297,7 +335,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   padding: const EdgeInsets.only(top: 80),
                   child: Column(
                     children: [
-                      Icon(Icons.article_outlined, size: 56, color: accent),
+                      Icon(Icons.article_outlined, size: 56, color: AppTheme.accentText(context)),
                       const SizedBox(height: 12),
                       Text(
                         _filter == null
@@ -321,6 +359,7 @@ class _PostsFeedScreenState extends State<PostsFeedScreen> {
                   ),
                 );
               }
+              if (_moreFailed) return LoadMoreFailed(onRetry: _retryMore);
               if (_nextBefore == null) {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),

@@ -10,6 +10,7 @@ use App\Services\PaymentService;
 use App\Services\PushService;
 use App\Services\WaafiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SubscriptionTest extends TestCase
@@ -52,6 +53,45 @@ class SubscriptionTest extends TestCase
         $this->assertDatabaseHas('payments', ['user_id' => $user->id, 'phone' => '615000001', 'status' => 'pending']);
     }
 
+    public function test_one_number_gets_at_most_10_payment_requests_an_hour(): void
+    {
+        // Different accounts, same number. "61500000x" is somebody's phone.
+        $ask = fn (string $phone, array $headers = []) => $this->asAppUser(User::factory()->create())
+            ->postJson('/api/v1/subscription/subscribe', ['plan_id' => $this->plan->id, 'phone' => $phone, 'async' => true], $headers)
+            ->assertOk();
+
+        for ($i = 0; $i < 10; $i++) {
+            $ask('615000009')->assertJsonPath('status', true);
+        }
+        $ask('615000009')->assertJsonPath('status', false)
+            ->assertJsonPath('message', 'Too many payment requests for this number. Please try again in an hour.');
+        $this->assertStringContainsString('saacad', $ask('615000009', ['X-App-Locale' => 'so'])->json('message'));
+        $this->assertSame(10, Payment::where('phone', '615000009')->count());
+
+        // Other numbers are fine, and this one is too after an hour.
+        $ask('615000008')->assertJsonPath('status', true);
+        $this->travel(61)->minutes();
+        $ask('615000009')->assertJsonPath('status', true);
+    }
+
+    public function test_following_an_open_payment_does_not_count_as_a_request(): void
+    {
+        $user = User::factory()->create();
+        $body = ['plan_id' => $this->plan->id, 'phone' => '615000007', 'async' => true];
+
+        for ($i = 0; $i < 15; $i++) {
+            $this->travel(13)->seconds(); // stays under 5 a minute
+            $this->pendingPaymentIsFresh($user);
+            $this->asAppUser($user)->postJson('/api/v1/subscription/subscribe', $body)->assertOk()->assertJsonPath('status', true);
+        }
+        $this->assertSame(1, Payment::where('user_id', $user->id)->count());
+    }
+
+    private function pendingPaymentIsFresh(User $user): void
+    {
+        Payment::where('user_id', $user->id)->update(['created_at' => now()]);
+    }
+
     public function test_price_comes_from_the_server(): void
     {
         $user = User::factory()->create();
@@ -88,6 +128,35 @@ class SubscriptionTest extends TestCase
         $user->refresh();
         $this->assertNull($user->phone);
         $this->assertTrue($user->is_premium);
+    }
+
+    public function test_two_accounts_paying_from_one_number_at_the_same_moment_both_get_plus(): void
+    {
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $payment = $this->pendingPayment($second, '611111111');
+
+        // The other payment links the number just after this one checked it.
+        User::updating(function (User $user) use ($first, $second) {
+            if ($user->id === $second->id && $user->isDirty('phone')) {
+                DB::table('users')->where('id', $first->id)->update(['phone' => '611111111']);
+            }
+        });
+
+        $this->assertTrue(app(PaymentService::class)->markPaid($payment, 'TX-1', 'Approved'));
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertTrue($second->fresh()->is_premium);
+        $this->assertNull($second->fresh()->phone);
+    }
+
+    public function test_payment_confirmed_while_the_account_is_deleted_is_no_error(): void
+    {
+        $user = User::factory()->create();
+        $payment = $this->pendingPayment($user, '615000005');
+        $user->delete();
+
+        $this->assertFalse(app(PaymentService::class)->markPaid($payment, 'TX-1', 'Approved'));
     }
 
     public function test_failed_never_undoes_paid(): void

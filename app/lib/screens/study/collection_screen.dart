@@ -8,11 +8,15 @@ import '../../l10n/l10n.dart';
 import '../../models/post.dart';
 import '../../models/study_set.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/config_service.dart';
 import '../../widgets/home_bottom_nav_bar.dart';
 import '../../widgets/post_card.dart';
 import 'create_set_screen.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
+import '../../widgets/scroll_when_small.dart';
 
 // ---------------- Palette (light + dark) ----------------
 class _Pal {
@@ -73,6 +77,10 @@ class _Pal {
           );
   }
 }
+
+/// [item] back at its old place, also when the list was loaded again since.
+List<T> _putBack<T>(List<T> list, int index, T item, bool Function(T) same) =>
+    list.any(same) ? list : ([...list]..insert(index.clamp(0, list.length), item));
 
 /// "Today", "This week", "This month" or "Older" for a date.
 String _dateLabel(DateTime? date) {
@@ -149,7 +157,7 @@ class _CollectionScreenState extends State<CollectionScreen>
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: AutoText(
                     tr('Your library'),
                     style: TextStyle(
                       fontSize: 26,
@@ -285,11 +293,13 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     super.initState();
     _load();
     CollectionScreen.refreshTick.addListener(_onRefresh);
+    BlockService.changed.addListener(_onRefresh);
   }
 
   @override
   void dispose() {
     CollectionScreen.refreshTick.removeListener(_onRefresh);
+    BlockService.changed.removeListener(_onRefresh);
     super.dispose();
   }
 
@@ -297,7 +307,11 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -311,18 +325,14 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
     );
 
     try {
-      final res = await ApiService().get(
-        'study-sets/recent',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('study-sets/recent');
+      final list = res
           .map((e) => _RecentSet.fromJson(e as Map<String, dynamic>))
           .toList();
 
       AppLogger.i('Loaded ${list.length} recent sets', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _items = list;
           _error = null;
@@ -330,14 +340,16 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       }
     } catch (e) {
       AppLogger.e('Recent sets load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _items.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -370,7 +382,7 @@ class _RecentSetsTabState extends State<_RecentSetsTab>
       );
     }
 
-    final q = _query.toLowerCase();
+    final q = _query.trim().toLowerCase();
     final filtered = _items
         .where((r) => q.isEmpty || r.set.title.toLowerCase().contains(q))
         .toList();
@@ -461,7 +473,11 @@ class _StudySetsTabState extends State<_StudySetsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     // Full-screen spinner only on first load; pull-to-refresh keeps the list.
     if (!refresh) {
       setState(() {
@@ -476,18 +492,14 @@ class _StudySetsTabState extends State<_StudySetsTab>
       // Always fresh: these are the user's own, editable sets, so a
       // 10-min cached list could show edits or deletions undone.
       // (ApiService still falls back to cache when offline.)
-      final res = await ApiService().get(
-        'study-sets',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('study-sets');
+      final list = res
           .map((e) => StudySet.fromJson(e as Map<String, dynamic>))
           .toList();
 
       AppLogger.i('Loaded ${list.length} study sets', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _sets = list;
           _error = null;
@@ -495,14 +507,16 @@ class _StudySetsTabState extends State<_StudySetsTab>
       }
     } catch (e) {
       AppLogger.e('Study sets load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _sets.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -549,18 +563,18 @@ class _StudySetsTabState extends State<_StudySetsTab>
 
     // Optimistic: remove now, put it back if the server refuses.
     final index = _sets.indexWhere((s) => s.id == set.id);
-    setState(() => _sets = [..._sets]..removeAt(index));
+    setState(() => _sets = _sets.where((s) => s.id != set.id).toList());
     AppLogger.i('Deleting set ${set.id}', _tag);
 
     try {
-      await ApiService().delete('study-sets/${set.id}', requireAuth: true);
+      await ApiService().deleteForGood('study-sets/${set.id}');
       AppLogger.i('Set ${set.id} deleted', _tag);
       if (!mounted) return;
       AppToast.success(context, tr('Study set deleted'));
     } catch (e) {
       AppLogger.e('Delete set ${set.id} failed: $e', tag: _tag);
       if (!mounted) return;
-      setState(() => _sets = [..._sets]..insert(index, set));
+      setState(() => _sets = _putBack(_sets, index, set, (s) => s.id == set.id));
       AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
@@ -596,7 +610,7 @@ class _StudySetsTabState extends State<_StudySetsTab>
       );
     }
 
-    final q = _query.toLowerCase();
+    final q = _query.trim().toLowerCase();
     final filtered = _sets
         .where((s) => _filter == 'all' || s.visibleTo == _filter)
         .where((s) => q.isEmpty || s.title.toLowerCase().contains(q))
@@ -685,11 +699,13 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     super.initState();
     _load();
     CollectionScreen.refreshTick.addListener(_onRefresh);
+    BlockService.changed.addListener(_onRefresh);
   }
 
   @override
   void dispose() {
     CollectionScreen.refreshTick.removeListener(_onRefresh);
+    BlockService.changed.removeListener(_onRefresh);
     super.dispose();
   }
 
@@ -697,7 +713,11 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -708,18 +728,14 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
     AppLogger.i(refresh ? 'Refreshing saved sets' : 'Loading saved sets', _tag);
 
     try {
-      final res = await ApiService().get(
-        'study-sets/saved',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('study-sets/saved');
+      final list = res
           .map((e) => StudySet.fromJson(e as Map<String, dynamic>))
           .toList();
 
       AppLogger.i('Loaded ${list.length} saved sets', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _sets = list;
           _error = null;
@@ -727,14 +743,16 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       }
     } catch (e) {
       AppLogger.e('Saved sets load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _sets.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -766,7 +784,7 @@ class _SavedSetsTabState extends State<_SavedSetsTab>
       );
     }
 
-    final q = _query.toLowerCase();
+    final q = _query.trim().toLowerCase();
     final filtered = _sets
         .where((s) => q.isEmpty || s.title.toLowerCase().contains(q))
         .toList();
@@ -847,7 +865,11 @@ class _PostsTabState extends State<_PostsTab>
     if (mounted) _load(refresh: true);
   }
 
+  int _requestId = 0; // an older answer can come later
+
   Future<void> _load({bool refresh = false}) async {
+    final id = ++_requestId;
+    refresh = refresh && !_loading; // the first load still shows its spinner
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -861,18 +883,14 @@ class _PostsTabState extends State<_PostsTab>
       // Always fresh: these are the user's own, editable posts, so a
       // 10-min cached list could show edits or deletions undone.
       // (ApiService still falls back to cache when offline.)
-      final res = await ApiService().get(
-        'posts',
-        requireAuth: true,
-        forceRefresh: true,
-      );
-      final list = (res as List)
+      final res = await ApiService().getAll('posts');
+      final list = res
           .map((e) => Post.fromJson(e as Map<String, dynamic>))
           .toList();
 
       AppLogger.i('Loaded ${list.length} posts', _tag);
 
-      if (mounted) {
+      if (mounted && id == _requestId) {
         setState(() {
           _posts = list;
           _error = null;
@@ -880,14 +898,16 @@ class _PostsTabState extends State<_PostsTab>
       }
     } catch (e) {
       AppLogger.e('Posts load failed (refresh: $refresh): $e', tag: _tag);
-      if (!mounted) return;
+      if (!mounted || id != _requestId) return;
       if (refresh && _posts.isNotEmpty) {
-        AppToast.error(context, tr("Couldn't refresh"), description: tr('Check your connection and try again.'));
+        AppToast.error(context, tr("Couldn't refresh"), description: AppErrors.friendly(e));
       } else {
         setState(() => _error = AppErrors.friendly(e));
       }
     } finally {
-      if (mounted && !refresh) setState(() => _loading = false);
+      if (mounted && id == _requestId && !refresh) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -897,7 +917,7 @@ class _PostsTabState extends State<_PostsTab>
     // Show the new post straight away, no refetch needed.
     if (post != null && mounted) {
       AppLogger.i('Post ${post.id} created, added to top of list', _tag);
-      setState(() => _posts = [post, ..._posts]);
+      setState(() => _posts = [post, ..._posts.where((p) => p.id != post.id)]);
     } else {
       AppLogger.i('Post composer closed without posting', _tag);
     }
@@ -939,18 +959,18 @@ class _PostsTabState extends State<_PostsTab>
 
     // Optimistic: remove now, put it back if the server refuses.
     final index = _posts.indexWhere((p) => p.id == post.id);
-    setState(() => _posts = [..._posts]..removeAt(index));
+    setState(() => _posts = _posts.where((p) => p.id != post.id).toList());
     AppLogger.i('Deleting post ${post.id}', _tag);
 
     try {
-      await ApiService().delete('posts/${post.id}', requireAuth: true);
+      await ApiService().deleteForGood('posts/${post.id}');
       AppLogger.i('Post ${post.id} deleted', _tag);
       if (!mounted) return;
       AppToast.success(context, tr('Post deleted'));
     } catch (e) {
       AppLogger.e('Delete post ${post.id} failed: $e', tag: _tag);
       if (!mounted) return;
-      setState(() => _posts = [..._posts]..insert(index, post));
+      setState(() => _posts = _putBack(_posts, index, post, (p) => p.id == post.id));
       AppToast.error(context, tr("Couldn't delete"), description: AppErrors.friendly(e));
     }
   }
@@ -1074,7 +1094,7 @@ class _ComposerPrompt extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: p.accent.withValues(alpha: 0.12),
                 ),
-                child: Icon(Icons.edit_rounded, color: p.accent, size: 20),
+                child: Icon(Icons.edit_rounded, color: AppTheme.accentText(context), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1099,7 +1119,7 @@ class _ComposerPrompt extends StatelessWidget {
               IconButton(
   tooltip: tr('Add image'),
                 onPressed: onTap,
-                icon: Icon(Icons.image_outlined, color: p.accent),
+                icon: Icon(Icons.image_outlined, color: AppTheme.accentText(context)),
               ),
             ],
           ),
@@ -1168,7 +1188,7 @@ class _FilterDropdown extends StatelessWidget {
           PopupMenuItem(
             value: e.key,
             child: Text(
-              e.value,
+              tr(e.value),
               style: TextStyle(
                 color: p.text,
                 fontWeight: e.key == value ? FontWeight.w800 : FontWeight.w500,
@@ -1184,7 +1204,7 @@ class _FilterDropdown extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _options[value]!,
+                tr(_options[value]!),
                 style: TextStyle(
                   color: p.text,
                   fontWeight: FontWeight.w700,
@@ -1252,8 +1272,7 @@ class _StudySetCard extends StatelessWidget {
     final p = _Pal.of(context);
     // Grey while in progress, cyan when not started or fully mastered.
     final grey = set.inProgress;
-    final terms =
-        '${set.flashcardsCount} ${set.flashcardsCount == 1 ? 'term' : 'terms'}';
+    final terms = termsText(set.flashcardsCount);
     final meta = TextStyle(
       fontSize: 13,
       color: p.subtext,
@@ -1306,7 +1325,7 @@ class _StudySetCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     AutoText(
-                      trf('Flashcard set · {0} · by {1}', [terms, set.authorName ?? 'You']),
+                      trf('Flashcard set · {0} · by {1}', [terms, set.authorName ?? tr('You')]),
                       style: meta,
                     ),
                   ],
@@ -1378,13 +1397,13 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = _Pal.of(context);
-    return Center(
+    return ScrollWhenSmall(child: Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: p.accent),
+            Icon(icon, size: 56, color: AppTheme.accentText(context)),
             const SizedBox(height: 14),
             Text(
               title,
@@ -1405,6 +1424,6 @@ class _EmptyState extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

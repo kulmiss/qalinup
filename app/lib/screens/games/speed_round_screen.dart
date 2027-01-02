@@ -20,6 +20,7 @@ import '../../widgets/dashed_border.dart';
 import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
+import '../../Utils/app_theme.dart';
 
 const _indigo = Color(0xFF4255FF);
 const _purple = Color(0xFF7B61FF);
@@ -92,6 +93,9 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   /// Round lengths the player can pick, in seconds.
   static const _durations = [30, 60, 90, 120];
   static const _penaltySeconds = 2;
+
+  /// The question and its 4 answers need this much room.
+  static const _minPlayHeight = 460.0;
 
   /// Best score per set and round length ("12-60"), for this app session.
   static final Map<String, int> _best = {};
@@ -192,10 +196,16 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
         : _pool;
     final card = choices[_rng.nextInt(choices.length)];
 
-    // 3 wrong terms with different text.
+    // 3 wrong terms with different text. Not the terms of cards with the
+    // same definition: those would be right too.
     final wrong =
         _pool
-            .where((c) => c.id != card.id && c.term.trim() != card.term.trim())
+            .where(
+              (c) =>
+                  c.id != card.id &&
+                  c.term.trim() != card.term.trim() &&
+                  c.definition.trim() != card.definition.trim(),
+            )
             .map((c) => c.term.trim())
             .toSet()
             .toList()
@@ -339,18 +349,22 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
   );
 
   Future<void> _boardRequest(Future<dynamic> Function() call, String what) async {
+    // Slow internet: "Play again" can be done before this answer comes. By
+    // then it's about an older round.
+    final run = _run;
+    bool current() => mounted && identical(run, _run);
     setState(() {
       _boardLoading = true;
       _boardError = false;
     });
     try {
       final res = await call();
-      _applyBoard(Map<String, dynamic>.from(res as Map));
+      if (current()) _applyBoard(Map<String, dynamic>.from(res as Map));
     } catch (e) {
       AppLogger.e('Leaderboard $what failed for set ${widget.setId}: $e', tag: _tag);
-      if (mounted) setState(() => _boardError = true);
+      if (current()) setState(() => _boardError = true);
     } finally {
-      if (mounted) setState(() => _boardLoading = false);
+      if (current()) setState(() => _boardLoading = false);
     }
   }
 
@@ -421,7 +435,16 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
             padding: const EdgeInsets.all(20),
             child: switch (_phase) {
               _Phase.ready => _options(context),
-              _Phase.playing => _playing(context),
+              // A low window (two apps on one screen): it scrolls.
+              _Phase.playing => LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  physics: box.maxHeight < _minPlayHeight ? null : const NeverScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: max(box.maxHeight, _minPlayHeight),
+                    child: _playing(context),
+                  ),
+                ),
+              ),
               _Phase.done => CelebrateOnShow(
                 enabled: _score > 0,
                 child: _summary(context),
@@ -863,19 +886,25 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
       children: [
         Row(
           children: [
-            Text(
-              tr('Leaderboard'),
-              style: TextStyle(
-                color: text,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(width: 8),
+            // On two lines when it doesn't fit (Somali, big font size).
             Expanded(
-              child: Text(
-                trf('{0} rounds', [_label(_seconds)]),
-                style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    tr('Leaderboard'),
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    trf('{0} rounds', [_label(_seconds)]),
+                    style: TextStyle(color: sub, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
@@ -887,7 +916,7 @@ class _SpeedRoundScreenState extends State<SpeedRoundScreen> {
               )
             else if (_players > 0)
               Text(
-                '$_players ${_players == 1 ? 'player' : 'players'}',
+                '$_players ${tr(_players == 1 ? 'player' : 'players')}',
                 style: TextStyle(color: sub, fontWeight: FontWeight.w600),
               ),
           ],
@@ -943,7 +972,7 @@ class _DurationChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        height: 64,
+        height: 44 + MediaQuery.textScalerOf(context).scale(20),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? null : card,
@@ -980,12 +1009,16 @@ class _DurationChip extends StatelessWidget {
                   : theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 4),
-            AutoText(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : theme.colorScheme.onSurface,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: AutoText(
+                label,
+                minScale: 0.6,
+                style: TextStyle(
+                  color: selected ? Colors.white : theme.colorScheme.onSurface,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ],
@@ -1072,6 +1105,7 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = AppTheme.readable(Theme.of(context), color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -1083,11 +1117,11 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 16, color: textColor),
             const SizedBox(width: 4),
             Text(
               text,
-              style: TextStyle(color: color, fontWeight: FontWeight.w900),
+              style: TextStyle(color: textColor, fontWeight: FontWeight.w900),
             ),
           ],
         ),
@@ -1345,7 +1379,7 @@ class _EntryRow extends StatelessWidget {
               me ? tr('You') : entry.user.name,
               isPremium: entry.user.isPremium,
               style: TextStyle(
-                color: me ? scheme.primary : scheme.onSurface,
+                color: me ? AppTheme.accentText(context) : scheme.onSurface,
                 fontWeight: me ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -1353,7 +1387,7 @@ class _EntryRow extends StatelessWidget {
           Text(
             trf('{0} pts', [entry.score]),
             style: TextStyle(
-              color: me ? scheme.primary : subtextOf(theme),
+              color: me ? AppTheme.accentText(context) : subtextOf(theme),
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

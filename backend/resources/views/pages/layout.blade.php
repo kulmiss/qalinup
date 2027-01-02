@@ -1,332 +1,66 @@
-<!DOCTYPE html>
-<html lang="en">
+{{--
+    Text pages: Help, About, Terms, Privacy, Delete account (and pages/so/*).
+    Sections: title, heading, lead, content. The app opens these too, so the
+    classes the app colours (subtitle, faq-content, footer-note) keep their names.
+--}}
+@extends('site.layout')
 
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>@yield('title') – {{ $appName }}</title>
-    <style>
-        /*
-         * Colours come from these variables. Inside the app, HtmlViewerPage
-         * overrides them with the app's light/dark theme, so the page always
-         * matches. In a normal browser these defaults are used.
-         */
-        :root {
-            --primary-color: #4255FF;
-            --bg-color: #F6F7FB;
-            --card-bg: #FFFFFF;
-            --text-main: #1A1D28;
-            --text-muted: #586380;
-            --border-color: #E3E6EF;
-        }
+@section('description', trim($__env->yieldContent('title')) . ' – ' . $appName)
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg-color: #0A092D;
-                --card-bg: #1A1D33;
-                --text-main: #F2F3F8;
-                --text-muted: #A3A8C3;
-                --border-color: #2A2F4A;
-            }
-        }
+@section('nav')
+    <a href="/#review">{{ app()->getLocale() === 'so' ? 'Sida uu u shaqeeyo' : 'How it works' }}</a>
+    <a href="/#plus">Plus</a>
+@endsection
 
-        * {
-            box-sizing: border-box;
-        }
+@section('frame-style')
+    .head { position: relative; overflow: hidden; background: var(--brand); color: #fff; padding: clamp(36px, 6vw, 72px) 0 clamp(76px, 9vw, 116px); }
+    .head h1 { font-size: clamp(2.125rem, 5vw, 3.5rem); max-width: 18ch; }
+    .head::before, .head::after { content: ""; position: absolute; right: max(4vw, (100vw - 1080px) / 2); top: 22%; width: 200px; height: 260px; border-radius: 34px; background: #1fc58a; transform: rotate(-12deg); }
+    .head::after { background: var(--sun); transform: rotate(9deg) translate(26px, 8px); }
+    @media (max-width: 1020px) { .head::before, .head::after { display: none; } }
+    .subtitle { font-size: 1.1875rem; max-width: 58ch; margin-top: 14px; }
+    .read { max-width: 860px; margin: -48px auto 0; padding: 0 clamp(18px, 4vw, 40px) clamp(48px, 7vw, 88px); }
+    .box, details { background: var(--card); border: 1px solid var(--line); border-radius: 32px; padding: clamp(22px, 3vw, 34px); margin-bottom: 14px; position: relative; }
+    .box h2 { font-size: 1.5rem; margin-bottom: 10px; }
+    .box ul, .box ol { padding-left: 1.25em; }
+    .box li { margin: 6px 0; }
+    .box li::marker { color: var(--blue); font-weight: 800; }
+    .read a { color: var(--blue); font-weight: 700; }
+    details { padding: 0; }
+    summary { padding: 18px clamp(20px, 3vw, 30px); font-weight: 800; font-size: 1.1875rem; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; align-items: center; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-size: 1.75rem; line-height: 1; color: var(--blue); }
+    details[open] summary::after { content: "–"; }
+    .faq-content { padding: 0 clamp(20px, 3vw, 30px) 22px; }
+    .footer-note { margin: 24px 4px 0; color: var(--sub); }
+    .get { max-width: 860px; margin: 0 auto clamp(48px, 7vw, 88px); padding: 0 clamp(18px, 4vw, 40px); }
+    .get div { background: var(--sun); color: #15143a; border-radius: 36px; padding: clamp(24px, 4vw, 40px); display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; justify-content: space-between; }
+    .get b { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+    .get .btn { background: #15143a; color: #fff; }
+    .get .btn:hover { background: #2a2968; }
+    .in-app .head::before, .in-app .head::after { display: none; }
+    .in-app .head { background: none; color: inherit; padding: 4px 0 18px; }
+    .in-app .head h1 { font-size: 1.625rem; }
+    .in-app .head .subtitle { font-size: 1rem; }
+    .in-app .head .wrap, .in-app .read { padding: 0; margin-top: 0; }
+@endsection
 
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            margin: 0;
-            padding: 16px;
-            background: var(--bg-color);
-            color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            font-size: 15px;
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .page {
-            max-width: 720px;
-            margin: 0 auto;
-        }
-
-        /* ---------- Hero ---------- */
-        .hero {
-            position: relative;
-            overflow: hidden;
-            border-radius: 24px;
-            padding: 26px 22px 24px;
-            margin-bottom: 20px;
-            background: linear-gradient(135deg, #4255FF 0%, #7B5CFF 100%);
-            box-shadow: 0 12px 30px rgba(66, 85, 255, 0.28);
-        }
-
-        .hero::before,
-        .hero::after {
-            content: "";
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.12);
-        }
-
-        .hero::before {
-            width: 160px;
-            height: 160px;
-            right: -40px;
-            top: -50px;
-        }
-
-        .hero::after {
-            width: 100px;
-            height: 100px;
-            right: 60px;
-            bottom: -50px;
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        /* Divs, not h1/p, so the app's text colours don't override the white. */
-        .hero-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.2);
-            color: #FFFFFF;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-        }
-
-        .hero-title {
-            position: relative;
-            margin-top: 14px;
-            color: #FFFFFF;
-            font-size: 28px;
-            font-weight: 900;
-            line-height: 1.15;
-            letter-spacing: -0.5px;
-        }
-
-        .hero-lead {
-            position: relative;
-            margin-top: 8px;
-            color: rgba(255, 255, 255, 0.88);
-            font-size: 15px;
-        }
-
-        /* ---------- Cards & sections ---------- */
-        .card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 18px;
-            margin-bottom: 14px;
-        }
-
-        .group-label {
-            margin: 26px 4px 10px;
-            color: var(--text-muted);
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        h2 {
-            margin: 0 0 8px;
-            font-size: 18px;
-            font-weight: 800;
-            color: var(--text-main);
-        }
-
-        p {
-            margin: 0 0 10px;
-            color: var(--text-muted);
-        }
-
-        p:last-child {
-            margin-bottom: 0;
-        }
-
-        ul {
-            margin: 0;
-            padding-left: 20px;
-        }
-
-        li {
-            margin-bottom: 6px;
-            color: var(--text-muted);
-        }
-
-        li strong,
-        p strong {
-            color: var(--text-main);
-        }
-
-        a {
-            color: var(--primary-color);
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .muted-small {
-            color: var(--text-muted);
-            font-size: 13px;
-            margin: 4px 4px 0;
-        }
-
-        /* ---------- Chips (table of contents) ---------- */
-        .chips {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding: 2px 2px 10px;
-            margin-bottom: 6px;
-            scrollbar-width: none;
-        }
-
-        .chips::-webkit-scrollbar {
-            display: none;
-        }
-
-        .chip {
-            flex-shrink: 0;
-            padding: 8px 14px;
-            border-radius: 999px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            font-size: 13px;
-            white-space: nowrap;
-        }
-
-        /* ---------- Numbered sections ---------- */
-        .section {
-            display: flex;
-            gap: 14px;
-            scroll-margin-top: 16px;
-        }
-
-        .badge {
-            flex-shrink: 0;
-            width: 38px;
-            height: 38px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            background: color-mix(in srgb, var(--primary-color) 12%, transparent);
-        }
-
-        .section-body {
-            flex: 1;
-            min-width: 0;
-        }
-
-        /* ---------- "At a glance" grid ---------- */
-        .glance {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 6px;
-        }
-
-        .glance-item {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 18px;
-            padding: 14px;
-        }
-
-        .glance-emoji {
-            font-size: 24px;
-        }
-
-        .glance-title {
-            margin-top: 6px;
-            font-weight: 800;
-            font-size: 14px;
-            color: var(--text-main);
-        }
-
-        .glance-text {
-            margin-top: 2px;
-            font-size: 13px;
-            line-height: 1.45;
-            color: var(--text-muted);
-        }
-
-        /* ---------- Contact card ---------- */
-        .contact {
-            text-align: center;
-            padding: 24px 18px;
-        }
-
-        .contact-emoji {
-            font-size: 34px;
-        }
-
-        .contact-title {
-            margin-top: 6px;
-            font-size: 18px;
-            font-weight: 900;
-            color: var(--text-main);
-        }
-
-        .btn {
-            display: inline-block;
-            margin-top: 14px;
-            padding: 12px 22px;
-            border-radius: 14px;
-            border: 2px solid var(--primary-color);
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        /* ---------- Footer ---------- */
-        .foot {
-            margin: 28px 0 8px;
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 12px;
-        }
-
-        @media (max-width: 380px) {
-            .glance {
-                grid-template-columns: 1fr;
-            }
-
-            .hero-title {
-                font-size: 24px;
-            }
-        }
-    </style>
-    @stack('head')
-</head>
-
-<body>
-    <main class="page">
-        <header class="hero">
-            <div class="hero-pill">@yield('eyebrow')</div>
-            <div class="hero-title" role="heading" aria-level="1">@yield('heading')</div>
-            <div class="hero-lead">@yield('lead')</div>
-        </header>
-
-        @yield('content')
-
-        <div class="foot">
-            © {{ date('Y') }} Kulmiss · {{ $appName }}<br>
-            <a href="mailto:info@kulmiss.com">info@kulmiss.com</a>
+@section('main')
+    <main>
+        <div class="head">
+            <div class="wrap">
+                <h1>@yield('heading')</h1>
+                <p class="subtitle">@yield('lead')</p>
+            </div>
+        </div>
+        <div class="read">
+            @yield('content')
         </div>
     </main>
-
-    @stack('scripts')
-</body>
-
-</html>
+    <aside class="get">
+        <div>
+            <b>{{ __('emails.open.store', ['app' => $appName]) }}</b>
+            @include('landing.store')
+        </div>
+    </aside>
+@endsection

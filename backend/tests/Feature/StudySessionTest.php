@@ -64,6 +64,16 @@ class StudySessionTest extends TestCase
         $this->send(['local_date' => '2026-12-23'])->assertStatus(422);
     }
 
+    /** The app was left open overnight, or the phone's clock was corrected. */
+    public function test_a_very_long_or_negative_time_does_not_lose_the_session(): void
+    {
+        foreach ([[90_000, 86_400, 'flashcards'], [-40, 0, 'test'], [null, 0, 'match']] as [$sent, $saved, $mode]) {
+            $this->send(['duration_seconds' => $sent, 'mode' => $mode])->assertCreated();
+            $this->assertSame($saved, (int) StudySession::where('mode', $mode)->sole()->duration_seconds);
+        }
+        $this->send(['duration_seconds' => 'long'])->assertStatus(422);
+    }
+
     public function test_the_same_client_id_is_saved_once(): void
     {
         $id = (string) Str::uuid();

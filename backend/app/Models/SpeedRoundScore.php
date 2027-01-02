@@ -20,4 +20,10 @@ class SpeedRoundScore extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /** This set's scores as $userId sees them: without blocked people. */
+    public function scopeBoard($query, int $setId, int $userId)
+    {
+        return UserBlock::hide($query->where('study_set_id', $setId), 'user_id', $userId);
+    }
 }

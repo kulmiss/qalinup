@@ -16,6 +16,9 @@ class FeedItem {
   /// Stable key across both kinds (a post and a set can share an id).
   String get key => type == 'post' ? 'post-${post!.id}' : 'set-${set!.id}';
 
+  /// Who made it.
+  int get authorId => post?.userId ?? set!.userId;
+
   /// Returns null for unknown types, so a future server type can't crash
   /// an older app.
   static FeedItem? fromJson(Map<String, dynamic> json) {

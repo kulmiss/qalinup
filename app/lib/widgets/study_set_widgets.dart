@@ -11,6 +11,8 @@ import 'flip_card.dart';
 import 'post_card.dart';
 import 'topic_picker.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
+import '../l10n/counts.dart';
 
 // ===================== card_group =====================
 
@@ -229,7 +231,7 @@ class ModeGroup extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: FitWords(
                     tr('Study modes'),
                     style: TextStyle(
                       color: scheme.onSurface,
@@ -246,7 +248,7 @@ class ModeGroup extends StatelessWidget {
                       all ? tr('All played 🎉') : trf('{0} of {1} played', [done, modes.length]),
                       key: ValueKey(done),
                       style: TextStyle(
-                        color: masteredGreen,
+                        color: AppTheme.readable(theme, masteredGreen),
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
@@ -353,7 +355,11 @@ class _ModeRow extends StatelessWidget {
                         color: accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(mode.icon, color: accent, size: 22),
+                      child: Icon(
+                        mode.icon,
+                        color: AppTheme.readable(Theme.of(context), accent),
+                        size: 22,
+                      ),
                     ),
                     if (done || locked)
                       Positioned(
@@ -520,7 +526,8 @@ class TermTile extends StatelessWidget {
         },
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          // Less space above and right: the star brings its own (tap area).
+          padding: const EdgeInsets.fromLTRB(18, 8, 8, 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: borderOf(theme)),
@@ -528,26 +535,45 @@ class TermTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      card.term,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: scheme.onSurface,
+              LayoutBuilder(
+                builder: (context, box) {
+                  // Small phone or big text: the tag goes under the term.
+                  final narrow =
+                      box.maxWidth < MediaQuery.textScalerOf(context).scale(240);
+                  final row = Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            card.term,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  StatusTag(group: group),
-                  const SizedBox(width: 2),
-                  _StarButton(starred: starred, onTap: onStar, idle: subtext),
-                ],
+                      if (!narrow) ...[
+                        const SizedBox(width: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: StatusTag(group: group),
+                        ),
+                      ],
+                      _StarButton(starred: starred, onTap: onStar, idle: subtext),
+                    ],
+                  );
+                  if (!narrow) return row;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [row, StatusTag(group: group)],
+                  );
+                },
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 2),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -570,6 +596,7 @@ class TermTile extends StatelessWidget {
                       radius: 12,
                     ),
                   ],
+                  const SizedBox(width: 10),
                 ],
               ),
             ],
@@ -592,28 +619,33 @@ class _StarButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 6),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        transitionBuilder: (c, a) => ScaleTransition(
-          scale: Tween(
-            begin: 0.6,
-            end: 1.0,
-          ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
-          child: c,
-        ),
-        child: Icon(
-          starred ? Icons.star_rounded : Icons.star_border_rounded,
-          key: ValueKey(starred),
-          size: 24,
-          color: starred ? starGold : idle,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: starred,
+    label: tr('Starred'),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          transitionBuilder: (c, a) => ScaleTransition(
+            scale: Tween(
+              begin: 0.6,
+              end: 1.0,
+            ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
+            child: c,
+          ),
+          child: Icon(
+            starred ? Icons.star_rounded : Icons.star_border_rounded,
+            key: ValueKey(starred),
+            size: 24,
+            color: starred ? starGold : idle,
+          ),
         ),
       ),
-    ),
+      ),
   );
 }
 
@@ -625,7 +657,9 @@ class StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = group.color(subtextOf(Theme.of(context)));
+    final theme = Theme.of(context);
+    final color = group.color(subtextOf(theme));
+    final textColor = AppTheme.readable(theme, color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -639,12 +673,12 @@ class StatusTag extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(group.icon, size: 12, color: color),
+            Icon(group.icon, size: 12, color: textColor),
             const SizedBox(width: 4),
             Text(
               tr(group.label),
               style: TextStyle(
-                color: color,
+                color: textColor,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
@@ -850,7 +884,7 @@ class ProgressRow extends StatelessWidget {
                       Text(
                         '$count',
                         style: TextStyle(
-                          color: color,
+                          color: AppTheme.readable(theme, color),
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
                         ),
@@ -880,14 +914,15 @@ class ProgressRow extends StatelessWidget {
             const SizedBox(width: 10),
             if (onStudy != null)
               SizedBox(
-                height: 32,
+                height: 40,
                 child: FilledButton.tonal(
                   onPressed: onStudy,
                   style: FilledButton.styleFrom(
                     backgroundColor: color.withValues(alpha: 0.14),
-                    foregroundColor: color,
+                    foregroundColor: AppTheme.readable(theme, color),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     textStyle: const TextStyle(
+                      fontFamily: 'Hurme',
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
@@ -916,14 +951,17 @@ void showCardPreview(BuildContext context, Flashcard card) {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            // Taller when there's an image to show.
-            height: card.hasImage ? 440 : 340,
-            child: FlipCard(
-              front: card.term,
-              back: card.definition,
-              backImageUrl: card.imageUrl,
-              fontSize: 26,
+          // Lower on a small phone, so the close button stays on the screen.
+          Flexible(
+            child: SizedBox(
+              // Taller when there's an image to show.
+              height: card.hasImage ? 440 : 340,
+              child: FlipCard(
+                front: card.term,
+                back: card.definition,
+                backImageUrl: card.imageUrl,
+                fontSize: 26,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -993,7 +1031,7 @@ class StickyStudyButton extends StatelessWidget {
                       onPressed: onPressed,
                       icon: const Icon(Icons.style_rounded),
                       label: AutoText(
-                        trf('Study {0} {1}', [count, count == 1 ? 'card' : 'cards']),
+                        trf('Study {0}', [cardsText(count)]),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -1064,7 +1102,7 @@ class SetHeader extends StatelessWidget {
                 ),
                 MetaDot(color: subtext),
                 Text(
-                  '$count ${count == 1 ? 'term' : 'terms'}',
+                  termsText(count),
                   style: TextStyle(color: subtext, fontWeight: FontWeight.w700),
                 ),
                 MetaDot(color: subtext),

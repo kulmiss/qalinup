@@ -16,7 +16,7 @@ class LogoutDialog extends StatelessWidget {
     final ok = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Log out',
+      barrierLabel: tr('Log out'),
       barrierColor: Colors.black.withValues(alpha: 0.45),
       transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, _, _) => const LogoutDialog(),
@@ -108,6 +108,7 @@ class LogoutDialog extends StatelessWidget {
 
                     Text(
                       tr('Log out?'),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text,
                         fontSize: 22,
@@ -254,4 +255,4 @@ class _Avatar extends StatelessWidget {
       ),
     );
   }
-}
+}

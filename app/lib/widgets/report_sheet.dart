@@ -6,6 +6,7 @@ import '../Utils/app_toast.dart';
 import '../services/api_service.dart';
 import '../l10n/l10n.dart';
 import 'auto_text.dart';
+import '../Utils/app_theme.dart';
 
 /// What can be reported. Values match the API's `type` field.
 enum ReportTarget { post, set }
@@ -52,7 +53,7 @@ class _ReportSheetState extends State<_ReportSheet> {
   String? _reason;
   bool _sending = false;
 
-  String get _what => widget.type == ReportTarget.post ? 'post' : tr('flashcard set');
+  String get _what => widget.type == ReportTarget.post ? tr('post') : tr('flashcard set');
 
   @override
   void dispose() {
@@ -133,13 +134,13 @@ class _ReportSheetState extends State<_ReportSheet> {
                           _reason == e.key
                               ? Icons.radio_button_checked_rounded
                               : Icons.radio_button_unchecked_rounded,
-                          color: _reason == e.key ? scheme.primary : subtext,
+                          color: _reason == e.key ? AppTheme.accentText(context) : subtext,
                           size: 22,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            e.value,
+                            tr(e.value),
                             style: TextStyle(
                               color: scheme.onSurface,
                               fontWeight: FontWeight.w600,

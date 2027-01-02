@@ -404,24 +404,6 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
     super.dispose();
   }
 
-  static String _date(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final until = widget.until;
@@ -509,7 +491,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                 Text(
                                   until == null
                                       ? tr('Premium is active')
-                                      : trf('Active until {0}', [_date(until)]),
+                                      : trf('Active until {0}', [dateText(until)]),
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.7),
                                     fontSize: 13,
@@ -537,7 +519,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                 ),
                               ),
                               child: Text(
-                                trf('{0} {1} left', [daysLeft, daysLeft == 1 ? 'day' : 'days']),
+                                daysLeft == 1 ? tr('1 day left') : trf('{0} days left', [daysLeft]),
                                 style: const TextStyle(
                                   color: Color(0xFFFFCA28),
                                   fontSize: 12,

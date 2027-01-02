@@ -152,10 +152,10 @@ class ClassService {
   static Future<StudyClass> newCode(int id) => _post('classes/$id/code/reset');
 
   static Future<void> delete(int id) =>
-      ApiService().delete('classes/$id', requireAuth: true);
+      ApiService().deleteForGood('classes/$id');
 
   static Future<void> leave(int id) =>
-      ApiService().post('classes/$id/leave', const {}, requireAuth: true);
+      ApiService.orGone(ApiService().post('classes/$id/leave', const {}, requireAuth: true));
 
   static Future<void> addSet(int id, int setId) =>
       _post('classes/$id/sets', {'study_set_id': setId});
@@ -177,7 +177,7 @@ class ClassService {
 
   /// My own sets, to pick from.
   static Future<List<StudySet>> mySets() async => [
-    for (final s in await _get('study-sets') as List)
+    for (final s in await ApiService().getAll('study-sets'))
       StudySet.fromJson(Map<String, dynamic>.from(s as Map)),
   ];
 }

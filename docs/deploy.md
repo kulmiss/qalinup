@@ -46,6 +46,37 @@ php artisan optimize:clear && php artisan optimize
 
 To remove these features from the database: `php artisan migrate:rollback --step=6`. This deletes review dates, daily goals and classes. Never run it while the new code is live, because that code needs these tables. The old code works with or without them.
 
+### Block user (Dec 2026): once
+
+`php artisan migrate --force` adds the table `user_blocks`. Run it right after `git pull`: until then the feed, profiles and search give errors. The old app works fine with the new backend; release the new app after it.
+
+### Photo clean-up: once
+
+After the deploy that adds it, clean the photos that are already on the server (new ones are cleaned on upload). Back up `storage/app/public` first.
+
+```
+php artisan photos:clean --dry-run    # only counts
+php artisan photos:clean
+```
+
+### Website pages (ready-made files)
+
+- The first visitor makes a page, and it's saved in `backend/public/ready/`. After that the web server sends the file itself, without PHP. That's why the pages open fast.
+- `php artisan optimize:clear` (in every deploy) deletes the files, so the new version shows. Saving a setting in Nova does it too, and so does the cron job, once an hour. By hand: `php artisan pages:clear`.
+- The folder `backend/public/ready` must be writable. If it isn't, everything still works, only slower.
+- It's on when `APP_ENV=production` and only for the address in `APP_URL`. To switch it off: `READY_PAGES=false` in `.env`, then `php artisan optimize:clear && php artisan optimize`.
+- On Nginx the rules in `.htaccess` don't work: the pages then come from PHP, as before.
+- **Deploy this website only when the app is on Google Play:** its buttons open the store page.
+- **WhatsApp button for Plus:** shown when Nova → Settings → `support` has a `whatsapp` number, for example `{"whatsapp": "+252 61 1234567"}`. The app uses the same number.
+
+### http goes to https
+
+- `backend/public/.htaccess` sends website visitors from `http://` to `https://`. cPanel's "Force HTTPS Redirect" switch is locked on this server, and isn't needed.
+- Not sent on: the API, sent forms and `/.well-known/` (SSL renewal needs it). Other addresses (localhost, a test site) stay on http too.
+- **The SSL certificate must always be valid.** Check: `https://ilays.kulmiss.com` opens without a warning.
+- If the domain changes, change it in that file too. On Nginx, make the same rule in the site's config.
+- Check after a deploy: `curl -I http://ilays.kulmiss.com/faq` shows `301` and `https://ilays.kulmiss.com/faq`. `curl -I https://ilays.kulmiss.com/faq` shows `200`.
+
 ### Rollback
 
 ```

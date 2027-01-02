@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/study_set.dart';
 import 'auto_text.dart';
 import 'dashed_border.dart';
+import '../Utils/app_theme.dart';
 
 /// "Quick quiz" on the Discover tab: 3 multiple-choice questions taken
 /// from one flashcard set (data comes from GET /home → quick_quiz).
@@ -120,7 +121,15 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
 
   int get _score => _results.where((r) => r).length;
 
-  List<QuizQuestion> get _qs => widget.quiz.questions;
+  late List<QuizQuestion> _qs = widget.quiz.questions;
+
+  /// Home was refreshed. The same set can come with other questions: a round that
+  /// is being played stays as it is, they are for the next one.
+  @override
+  void didUpdateWidget(QuickQuizCard old) {
+    super.didUpdateWidget(old);
+    if (_index == 0 && _picked == null) _qs = widget.quiz.questions;
+  }
 
   QuizQuestion get _q => _qs[_index];
 
@@ -159,6 +168,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
   void _restart() {
     AppLogger.i('Quiz set ${widget.quiz.set.id} restarted', _tag);
     setState(() {
+      _qs = widget.quiz.questions;
       _index = 0;
       _picked = null;
       _results.clear();
@@ -505,7 +515,7 @@ class _QuickQuizCardState extends State<QuickQuizCard> {
           onPressed: widget.onOpenSet,
           child: Text(
             tr('Open full set'),
-            style: TextStyle(color: c.accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppTheme.accentText(context), fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -579,7 +589,7 @@ class _OptionTileState extends State<_OptionTile> {
       _ => Text(
         widget.letter,
         style: TextStyle(
-          color: widget.state == _OptionState.idle ? c.accent : fg,
+          color: widget.state == _OptionState.idle ? AppTheme.accentText(context) : fg,
           fontSize: 14,
           fontWeight: FontWeight.w900,
         ),

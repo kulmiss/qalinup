@@ -8,6 +8,8 @@ use App\Models\Report;
 use App\Models\StudySet;
 use App\Support\ApiLogging;
 use App\Support\ResolvesAppConfig;
+use App\Support\MaxLetters;
+use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -32,7 +34,7 @@ class ReportController extends Controller
             'type'    => 'required|in:post,set',
             'id'      => 'required|integer',
             'reason'  => 'required|in:' . implode(',', Report::REASONS),
-            'details' => 'nullable|string|max:500',
+            'details' => ['nullable', 'string', new MaxLetters(500)],
         ]);
 
         if ($validator->fails()) {
@@ -63,7 +65,7 @@ class ReportController extends Controller
             }
 
             // Reporting twice just updates your earlier report.
-            $report = Report::updateOrCreate(
+            $report = Race::run(fn () => Report::updateOrCreate(
                 [
                     'reporter_id'     => $me,
                     'reportable_type' => $model,
@@ -74,7 +76,7 @@ class ReportController extends Controller
                     'details' => $request->details,
                     'status'  => 'pending',
                 ],
-            );
+            ));
 
             // One row per reporter (unique index), so this counts people.
             $pending   = $item->reports()->where('status', 'pending')->count();

@@ -7,6 +7,7 @@ use App\Models\Config;
 use App\Models\Post;
 use App\Models\StudySet;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Services\InterestService;
 use App\Support\ApiLogging;
 use Illuminate\Http\Request;
@@ -54,7 +55,8 @@ class SearchController extends Controller
             $like = '%' . addcslashes($q, '%_\\') . '%';
 
             // Public from visible (non-admin) authors, or anything of your own.
-            $visible = fn ($query) => $query->where(
+            // People who blocked each other never find each other.
+            $visible = fn ($query) => $query->notBlockedFor($me)->where(
                 fn ($w) => $w->where(fn ($p) => $p->where('visible_to', 'everyone')->fromVisibleAuthors())
                     ->orWhere('user_id', $me)
             );
@@ -76,6 +78,7 @@ class SearchController extends Controller
                 ? $visible(Post::query())
                     ->where('body', 'like', $like)
                     ->with(self::AUTHOR)
+                    ->withLikeInfo($me)
                     ->latest()
                     ->limit($limit)
                     ->get()
@@ -84,6 +87,7 @@ class SearchController extends Controller
             $users = in_array($type, ['all', 'users'])
                 ? User::select('id', 'name', 'photo', 'premium_until')
                     ->visibleToPublic()
+                    ->tap(fn ($u) => UserBlock::hide($u, 'users.id', $me))
                     ->where('name', 'like', $like)
                     ->orderBy('name')
                     ->limit($limit)

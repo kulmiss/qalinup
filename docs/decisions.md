@@ -7,6 +7,7 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **No free trial.** The server always sends `trial_available: false`. The app button says "Upgrade to Plus".
 - **The phone number is locked only after a successful payment.** Typing a number doesn't link it. `PaymentService::markPaid` links it, unless another account owns it. `POST /user/phone` refuses (old apps only).
 - **Plus confirmed later is still delivered.** If the app stops waiting, the Waafi webhook can still turn Plus on, and the app switches to Plus when the "Plus is on" push arrives (Dec 2026).
+- **One phone number gets at most 10 payment requests an hour,** whichever account sends them (Dec 2026).
 
 ## Accounts and security (Nov 2026)
 
@@ -14,6 +15,11 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **Nova two-factor login is enabled.** Each admin turns it on under User Security.
 - **The old login without a Firebase ID token is removed.**
 - **Security headers** on every response (nosniff, frame options, referrer policy, HSTS on HTTPS). `X-Powered-By` is hidden (Dec 2026).
+
+- **Admin panel (Dec 2026):** a new password signs the admin out on every other browser. Password reset emails only go to admins.
+- **Uploaded photos** are saved without their hidden notes (place, phone model). The picture itself doesn't change (Dec 2026).
+- **Every rate limit in `routes/api.php` has its own name.** Without a name, all limits share one counter (Dec 2026).
+- **Website visitors on http go to https,** by a rule in `backend/public/.htaccess`. The API is left out, so an old app or a payment callback never breaks on it (Dec 2026).
 
 ## Sharing (Nov 2026)
 
@@ -47,6 +53,23 @@ Why things work the way they do. Add a line (with the date) when you decide some
 - **Someone else's set in a class** closes for everybody when its owner makes it private. A teacher can only open up their own private sets.
 - **Students never edit through a class,** and private class sets don't show up in search or on share pages.
 - **Joining tells the student** that the teacher will see their name and what they study in the class. A class link (`/c/{code}`) fills in the code, but the person still has to say yes.
+
+## Blocking people (Dec 2026)
+
+- **A block works both ways:** neither sees the other's profile, posts, sets, likes in notifications or search results. Links opened in the app don't work either. The blocked person is never told.
+- **Nothing is deleted.** After an unblock everything is back, saved sets too.
+- **Leaderboards:** the two don't see each other, and the ranks close up without a gap. No "beat your score" pushes between them.
+- **Classes you are both in keep working,** or a student couldn't do homework. New joins across a block are refused: the blocked person sees "No class has this code", the one who blocked is told to unblock first.
+- **Admins can't be blocked.** They are hidden from everyone anyway.
+- New lists of other people's things must use `notBlockedFor()` or `UserBlock::hide()`.
+
+## Website (Dec 2026)
+
+- **One design for every public page:** `resources/views/site/layout.blade.php`. The app opens Help, Terms, Privacy and About too: there the header, footer and buttons are hidden and the app's own colours are used.
+- **The front page starts with 5 cards to try** (the owner picked this design). The first screen has no pictures, so it shows at once. The waiting days on the page (1, 3, 8, 20, 50) are counted by the app's own `ReviewScheduler`.
+- **No sessions or cookies on the public pages** (`routes/site.php`), so they can be saved as files. See `docs/deploy.md`.
+- **No Admin Login link** on the website. The address `/admin` still works.
+- No made-up reviews, ratings or user numbers. Names in the pictures are examples, and the page says so.
 
 ## API compatibility (always)
 

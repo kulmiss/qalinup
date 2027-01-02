@@ -11,6 +11,7 @@ import '../../Utils/app_toast.dart';
 import '../../Utils/constants.dart';
 import '../../dialogs/quit_game_dialog.dart';
 import '../../l10n/l10n.dart';
+import '../../models/pair_tile.dart';
 import '../../models/study_set.dart';
 import '../../models/user_summary.dart';
 import '../../providers/user_provider.dart';
@@ -24,6 +25,7 @@ import '../../widgets/one_time_hint.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/study_set_widgets.dart';
 import '../../widgets/auto_text.dart';
+import '../../Utils/app_theme.dart';
 
 const _wrongRed = Color(0xFFFF4D67);
 const _silver = Color(0xFF9AA3B5);
@@ -58,14 +60,6 @@ class MatchScreen extends StatefulWidget {
   State<MatchScreen> createState() => _MatchScreenState();
 }
 
-class _Tile {
-  final int cardId;
-  final String text;
-  final bool isTerm;
-
-  const _Tile(this.cardId, this.text, this.isTerm);
-}
-
 /// One leaderboard row.
 class _Score {
   final int rank;
@@ -92,9 +86,9 @@ class _MatchScreenState extends State<MatchScreen> {
   static const _tag = 'MatchScreen';
   static const _pairs = 6;
 
-  List<_Tile> _tiles = [];
+  List<PairTile> _tiles = [];
   final Set<int> _cleared = {};
-  Set<int> _flash = {}; // just matched: green for a moment
+  final Set<int> _flash = {}; // just matched: green for a moment
   int? _selected;
   Set<int> _wrong = {};
   int _wrongTick = 0; // bumps to re-trigger the shake
@@ -187,12 +181,12 @@ class _MatchScreenState extends State<MatchScreen> {
     final pick = ([...widget.cards]..shuffle()).take(_pairs);
     _tiles = [
       for (final c in pick) ...[
-        _Tile(c.id, c.term, true),
-        _Tile(c.id, c.definition, false),
+        PairTile(c.id, c.term, true),
+        PairTile(c.id, c.definition, false),
       ],
     ]..shuffle();
     _cleared.clear();
-    _flash = {};
+    _flash.clear();
     _selected = null;
     _wrong = {};
     _newBest = false;
@@ -225,17 +219,18 @@ class _MatchScreenState extends State<MatchScreen> {
       return;
     }
     final a = _tiles[sel], b = _tiles[k];
-    if (a.cardId == b.cardId && a.isTerm != b.isTerm) {
+    if (PairTile.isPair(_tiles, sel, k)) {
       HapticFeedback.lightImpact();
       setState(() {
-        _flash = {sel, k};
+        _flash.addAll([sel, k]);
         _selected = null;
       });
       Future.delayed(const Duration(milliseconds: 280), () {
         if (!mounted) return;
         setState(() {
+          // Only this pair: the next one may already be glowing.
           _cleared.addAll([sel, k]);
-          _flash = {};
+          _flash.removeAll([sel, k]);
         });
         _results[a.cardId] = !_missed.contains(a.cardId);
         if (_finished) _finish();
@@ -298,23 +293,26 @@ class _MatchScreenState extends State<MatchScreen> {
   // ----------------------------------------------------------- leaderboard
 
   Future<void> _submitScore() async {
+    // Slow internet: "Play again" can be done before this answer comes. By
+    // then it's about an older game.
+    final run = _run, ms = _lastMs;
+    bool current() => mounted && identical(run, _run);
     setState(() {
       _boardLoading = true;
       _boardError = false;
     });
     try {
-      final run = await (_run ?? Future.value(null));
       final res = await ApiService().post(
         'study-sets/${widget.setId}/match-scores',
-        {'time_ms': _lastMs, 'run': run},
+        {'time_ms': ms, 'run': await run},
         requireAuth: true,
       );
-      _applyBoard(Map<String, dynamic>.from(res));
+      if (current()) _applyBoard(Map<String, dynamic>.from(res));
     } catch (e) {
       AppLogger.e('Score submit failed for set ${widget.setId}: $e', tag: _tag);
-      if (mounted) setState(() => _boardError = true);
+      if (current()) setState(() => _boardError = true);
     } finally {
-      if (mounted) setState(() => _boardLoading = false);
+      if (current()) setState(() => _boardLoading = false);
     }
   }
 
@@ -522,11 +520,15 @@ class _MatchScreenState extends State<MatchScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
           child: Row(
             children: [
-              Text(
-                trf('{0} / {1} matched', [done, pairs]),
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w800,
+              // Big font sizes: leaves room for the bar.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 120),
+                child: AutoText(
+                  trf('{0} / {1} matched', [done, pairs]),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -950,7 +952,7 @@ class _ScoreRow extends StatelessWidget {
               me ? tr('You') : score.user.name,
               isPremium: score.user.isPremium,
               style: TextStyle(
-                color: me ? scheme.primary : scheme.onSurface,
+                color: me ? AppTheme.accentText(context) : scheme.onSurface,
                 fontWeight: me ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -958,7 +960,7 @@ class _ScoreRow extends StatelessWidget {
           Text(
             time,
             style: TextStyle(
-              color: me ? scheme.primary : subtextOf(theme),
+              color: me ? AppTheme.accentText(context) : subtextOf(theme),
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -971,7 +973,7 @@ class _ScoreRow extends StatelessWidget {
 
 /// One Match tile with enhanced UI badges and feedback animations.
 class _MatchTile extends StatelessWidget {
-  final _Tile tile;
+  final PairTile tile;
   final bool cleared, matched, selected, wrong;
   final int shakeKey;
   final VoidCallback onTap;
@@ -1061,7 +1063,7 @@ class _MatchTile extends StatelessWidget {
                     style: TextStyle(
                       color:
                           activeColor ??
-                          (tile.isTerm ? scheme.primary : subtextOf(theme)),
+                          (tile.isTerm ? AppTheme.accentText(context) : subtextOf(theme)),
                       fontSize: 8,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.5,
@@ -1071,12 +1073,11 @@ class _MatchTile extends StatelessWidget {
               ),
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: FitWords(
                     tile.text,
                     textAlign: TextAlign.center,
                     maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: activeColor ?? scheme.onSurface,
                       fontSize: tile.isTerm ? 14.5 : 13,
@@ -1195,12 +1196,12 @@ class _Pill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: 18, color: AppTheme.readable(Theme.of(context), color)),
           const SizedBox(width: 6),
           Text(
             text,
             style: TextStyle(
-              color: color,
+              color: AppTheme.readable(Theme.of(context), color),
               fontWeight: FontWeight.w900,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

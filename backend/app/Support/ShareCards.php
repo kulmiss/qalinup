@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 class ShareCards
 {
     /** Bump to redraw every picture (e.g. after a design change). */
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     public static function set(StudySet $set): array
     {

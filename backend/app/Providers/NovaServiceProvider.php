@@ -6,8 +6,10 @@ use App\Models\Report;
 use App\Models\SupportReport;
 use App\Models\User;
 use App\Nova;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 use Laravel\Nova\Menu\MenuItem;
 use Laravel\Nova\Menu\MenuSection;
@@ -21,6 +23,12 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
      */
     public function boot(): void
     {
+        // Wrong two-factor codes: 5 a minute per admin, whatever the address.
+        // Set before parent::boot(), which builds the routes.
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)
+            ->by('2fa|' . ($request->session()->get('login.id') ?: $request->ip())));
+        config(['fortify.limiters.two-factor' => 'two-factor']);
+
         parent::boot();
 
         NovaApp::footer(function ($request) {
@@ -123,7 +131,8 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     {
         NovaApp::routes()
             ->withAuthenticationRoutes(default: true)
-            ->withPasswordResetRoutes()
+            // Says the same for every email, so nobody can find out who has an account.
+            ->withPasswordResetRoutes(['nova:auth', 'throttle:10,1,nova-reset'], preventsEmailEnumeration: true)
             ->withoutEmailVerificationRoutes()
             ->register();
     }

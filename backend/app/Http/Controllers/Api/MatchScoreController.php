@@ -7,6 +7,7 @@ use App\Models\GameRun;
 use App\Models\MatchScore;
 use App\Models\StudySet;
 use App\Services\LeaderboardNotifier;
+use App\Support\Race;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -69,28 +70,32 @@ class MatchScoreController extends Controller
             return response()->json(['status' => false, 'message' => 'Score not possible.'], 422);
         }
 
-        $score = MatchScore::firstOrNew([
-            'study_set_id' => $studySet->id,
-            'user_id'      => $userId,
-        ]);
+        [$score, $oldMs, $improved] = Race::run(function () use ($studySet, $userId, $time) {
+            $score = MatchScore::lockForUpdate()->firstOrNew([
+                'study_set_id' => $studySet->id,
+                'user_id'      => $userId,
+            ]);
 
-        $oldMs = $score->exists ? $score->time_ms : null;
+            $oldMs    = $score->exists ? $score->time_ms : null;
+            $improved = !$score->exists || $time < $score->time_ms;
+
+            if ($improved) {
+                $score->time_ms = $time;
+            }
+            $score->plays = $score->exists ? $score->plays + 1 : 1;
+
+            // updated_at = when this best time was set (the tie-breaker:
+            // first to reach a time ranks higher). A slower play only counts
+            // the play, so it must not move you down among equal times.
+            $score->timestamps = $improved;
+            $score->save();
+            $score->timestamps = true;
+
+            return [$score, $oldMs, $improved];
+        });
 
         // "New best" only when beating your own earlier time.
-        $newBest  = $score->exists && $time < $score->time_ms;
-        $improved = !$score->exists || $time < $score->time_ms;
-
-        if ($improved) {
-            $score->time_ms = $time;
-        }
-        $score->plays = $score->exists ? $score->plays + 1 : 1;
-
-        // updated_at = when this best time was set (the tie-breaker:
-        // first to reach a time ranks higher). A slower play only counts
-        // the play, so it must not move you down among equal times.
-        $score->timestamps = $improved;
-        $score->save();
-        $score->timestamps = true;
+        $newBest = $improved && $oldMs !== null;
 
         // Tell the players you just passed (after the response is sent).
         if ($improved) {
@@ -115,7 +120,7 @@ class MatchScoreController extends Controller
         // One fixed order everywhere: fastest, then first to reach that
         // time, then id, so every rank is unique and never shuffles.
         $top = MatchScore::with('user:id,name,photo,premium_until')
-            ->where('study_set_id', $set->id)
+            ->board($set->id, $userId)
             ->orderBy('time_ms')
             ->orderBy('updated_at')
             ->orderBy('id')
@@ -130,7 +135,7 @@ class MatchScoreController extends Controller
 
         if (!$meRow && $mine) {
             // Everyone ahead of you in that same order.
-            $myRank = MatchScore::where('study_set_id', $set->id)
+            $myRank = MatchScore::board($set->id, $userId)
                 ->where(fn ($q) => $q
                     ->where('time_ms', '<', $mine->time_ms)
                     ->orWhere(fn ($t) => $t
@@ -148,7 +153,7 @@ class MatchScoreController extends Controller
             'scores'     => $rows->values(),
             'my_rank'    => $myRank,
             'my_best_ms' => $mine?->time_ms,
-            'total'      => MatchScore::where('study_set_id', $set->id)->count(),
+            'total'      => MatchScore::board($set->id, $userId)->count(),
         ];
     }
 

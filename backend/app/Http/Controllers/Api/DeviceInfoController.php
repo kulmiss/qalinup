@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Services\EmailService;
 use App\Http\Controllers\Controller;
 use App\Models\UserDevice;
+use App\Support\Race;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -44,16 +45,18 @@ class DeviceInfoController extends Controller
         $user = $request->user();
         $now = now();
 
-        $device = UserDevice::firstOrNew([
-            'user_id'    => $user->id,
-            'device_uid' => $data['device_uid'],
-        ]);
+        Race::run(function () use ($request, $user, $data, $now) {
+            $device = UserDevice::firstOrNew([
+                'user_id'    => $user->id,
+                'device_uid' => $data['device_uid'],
+            ]);
 
-        $device->fill($data);
-        $device->country = $this->country($request) ?? $device->country;
-        $device->first_seen_at ??= $now;
-        $device->last_seen_at = $now;
-        $device->save();
+            $device->fill($data);
+            $device->country = $this->country($request) ?? $device->country;
+            $device->first_seen_at ??= $now;
+            $device->last_seen_at = $now;
+            $device->save();
+        });
 
         // Back after a long break: "welcome back" email (at most monthly).
         $wasAway = $user->last_active_at

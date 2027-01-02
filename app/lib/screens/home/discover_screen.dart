@@ -20,9 +20,11 @@ import '../../models/topic.dart';
 import '../../models/user_summary.dart';
 import '../../services/ad_service.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../services/card_progress_service.dart';
 import '../../services/config_service.dart';
 import '../../services/study_events.dart';
+import '../../widgets/load_more_failed.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/auto_text.dart';
 import '../../widgets/home_feed_set_card.dart';
@@ -33,6 +35,9 @@ import '../../widgets/home_sponsored_card.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/today_card.dart';
 import '../../widgets/topic_picker.dart';
+import '../../Utils/app_theme.dart';
+import '../../l10n/counts.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// A creator shown in the "Top creators" row.
 class _Creator {
@@ -64,8 +69,6 @@ class _JumpBack {
     int.tryParse('${m['learning_count'] ?? 0}') ?? 0,
   );
 }
-
-String _plural(int n, String word) => '$n ${n == 1 ? word : '${word}s'}';
 
 // =====================================================================
 // Personalized mixing
@@ -116,7 +119,8 @@ FlashDeck? _deckFrom(
 
 /// Builds a 3-question quiz from one set, favouring cards you
 /// haven't mastered. Null if the set is too small.
-QuickQuiz? _quizFrom(
+@visibleForTesting
+QuickQuiz? quizFrom(
   StudySet set,
   List<Flashcard> cards,
   Map<int, String> status,
@@ -127,16 +131,23 @@ QuickQuiz? _quizFrom(
 
   final questions = <QuizQuestion>[];
   for (final c in ordered.take(3)) {
+    final right = c.definition.trim();
     final wrong =
         ordered
-            .where((o) => o.id != c.id && o.definition != c.definition)
-            .map((o) => o.definition)
+            .where(
+              (o) =>
+                  o.id != c.id &&
+                  o.definition.trim() != right &&
+                  // Another meaning of the same term is right too.
+                  o.term.trim() != c.term.trim(),
+            )
+            .map((o) => o.definition.trim())
             .toSet()
             .toList()
           ..shuffle(r);
     if (wrong.isEmpty) continue;
-    final options = [c.definition, ...wrong.take(3)]..shuffle(r);
-    questions.add(QuizQuestion(c.term, options, options.indexOf(c.definition)));
+    final options = [right, ...wrong.take(3)]..shuffle(r);
+    questions.add(QuizQuestion(c.term, options, options.indexOf(right)));
   }
   return questions.isEmpty ? null : QuickQuiz(set, questions);
 }
@@ -262,6 +273,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     super.initState();
     _scroll.addListener(_onScroll);
     StudyEvents.saved.addListener(_onStudySaved);
+    BlockService.changed.addListener(_onBlockChange);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         final today = _today;
@@ -291,6 +303,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     _refreshSoon();
   }
 
+  /// Someone was blocked (their posts go at once) or unblocked: the rows,
+  /// games and creators can all change, so everything is loaded again.
+  void _onBlockChange() {
+    final change = BlockService.changed.value;
+    if (!mounted || change == null) return;
+    if (change.blocked) {
+      setState(() {
+        _items = [..._items.where((i) => i.authorId != change.userId)];
+        _rebuildBlocks();
+      });
+    }
+    _load(refresh: true);
+  }
+
   /// One refresh after the last save (a round saves several things).
   /// Behind another screen it waits until you're back on home.
   void _refreshSoon() {
@@ -312,6 +338,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   void dispose() {
     AppRoutes.routeObserver.unsubscribe(this);
     StudyEvents.saved.removeListener(_onStudySaved);
+    BlockService.changed.removeListener(_onBlockChange);
     _studiedTimer?.cancel();
     _lifecycle.dispose();
     _scroll.removeListener(_onScroll);
@@ -640,7 +667,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final match = pick(
       (s, c, st) => MatchGame.fromCards(s, c, status: st, random: r),
     );
-    final quiz = pick((s, c, st) => _quizFrom(s, c, st, r));
+    final quiz = pick((s, c, st) => quizFrom(s, c, st, r));
     final deck = pick((s, c, st) => _deckFrom(s, c, st, r));
 
     AppLogger.i(
@@ -679,6 +706,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   Future<void> _load({bool refresh = false}) async {
     final gen = ++_gen;
     _loadMoreFailed = false;
+    refresh = refresh && !_loading; // the first load still shows its skeleton
     if (refresh) {
       HapticFeedback.selectionClick();
       _seed = DateTime.now().millisecondsSinceEpoch;
@@ -845,13 +873,13 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     if (_error != null) {
       return ColoredBox(
         color: c.bg,
-        child: withBar(Center(
+        child: withBar(ScrollWhenSmall(child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.wifi_off_rounded, size: 56, color: _accent),
+                Icon(Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
                 const SizedBox(height: 14),
                 Text(
                   tr("Couldn't load home"),
@@ -876,7 +904,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ],
             ),
           ),
-        )),
+        ))),
       );
     }
 
@@ -1025,7 +1053,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                     ? trf('🔥 {0}-day streak. Keep it going!', [_streak])
                     : inProgress == 0
                     ? tr("Here's something good to study today")
-                    : trf('You have {0} in progress', [_plural(inProgress, 'set')]),
+                    : trf('You have {0} in progress', [setsText(inProgress)]),
                 style: TextStyle(color: c.subtext, fontWeight: FontWeight.w600),
               ),
             ],
@@ -1064,7 +1092,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         else if (_jumpBackIn.isNotEmpty) ...[
           _SectionTitle(tr('Jump back in'), c),
           _Carousel(
-            height: 252,
+            height: 172 + MediaQuery.textScalerOf(context).scale(80),
             children: [
               for (final j in _jumpBackIn)
                 _JumpBackTile(
@@ -1169,7 +1197,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           trf('Because you like {0}', [topic.name]),
           onSeeAll: () => _openTopic(topic),
           _Carousel(
-            height: 206,
+            height: 144 + MediaQuery.textScalerOf(context).scale(62),
             children: [
               for (final s in _topTopicSets)
                 _SetTile(
@@ -1186,7 +1214,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         return section(
           tr('What others are studying'),
           _Carousel(
-            height: 206,
+            height: 144 + MediaQuery.textScalerOf(context).scale(62),
             children: [
               for (final s in _othersStudying)
                 _StudyingTile(
@@ -1205,7 +1233,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ? tr('Popular flashcard sets')
               : tr('Popular sets for you'),
           _Carousel(
-            height: 206,
+            height: 144 + MediaQuery.textScalerOf(context).scale(62),
             children: [
               for (final s in _popularSets)
                 _SetTile(
@@ -1222,7 +1250,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         return section(
           tr('Top creators'),
           _Carousel(
-            height: 120,
+            height: 84 + MediaQuery.textScalerOf(context).scale(36),
             spacing: 6,
             children: [
               for (final cr in _creators)
@@ -1243,7 +1271,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         padding: const EdgeInsets.fromLTRB(32, 30, 32, 0),
         child: Column(
           children: [
-            const Icon(Icons.travel_explore_rounded, size: 48, color: _accent),
+            Icon(Icons.travel_explore_rounded, size: 48, color: AppTheme.accentText(context)),
             const SizedBox(height: 10),
             Text(
               tr('Public posts and sets from others will show up here.'),
@@ -1255,20 +1283,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       );
     }
     if (_loadMoreFailed) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Center(
-          child: TextButton.icon(
-            onPressed: _retryLoadMore,
-            style: TextButton.styleFrom(foregroundColor: _accent),
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(
-              tr("Couldn't load more. Tap to retry"),
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
-      );
+      return LoadMoreFailed(onRetry: _retryLoadMore);
     }
     if (_loadingMore || _nextBefore != null) {
       return const Padding(
@@ -1304,7 +1319,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
             OutlinedButton.icon(
               onPressed: _openPostsFeed,
               style: OutlinedButton.styleFrom(
-                foregroundColor: _accent,
+                foregroundColor: AppTheme.accentText(context),
                 side: const BorderSide(color: _accent, width: 1.5),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
@@ -1380,7 +1395,9 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      padding: actionLabel == null
+          ? const EdgeInsets.fromLTRB(16, 24, 16, 12)
+          : const EdgeInsets.fromLTRB(16, 14, 16, 2),
       child: Row(
         children: [
           Expanded(
@@ -1397,21 +1414,25 @@ class _SectionTitle extends StatelessWidget {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onAction,
-              child: Row(
-                children: [
-                  Text(
-                    actionLabel!,
-                    style: const TextStyle(
-                      color: _accent,
-                      fontWeight: FontWeight.w700,
+              child: Padding(
+                // Easier to tap; the title row gets this space back above.
+                padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
+                child: Row(
+                  children: [
+                    Text(
+                      actionLabel!,
+                      style: TextStyle(
+                        color: AppTheme.accentText(context),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: _accent,
-                    size: 20,
-                  ),
-                ],
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.accentText(context),
+                      size: 20,
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -1565,7 +1586,7 @@ class _StartHereCard extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: onExplore,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: _accent,
+                          foregroundColor: AppTheme.accentText(context),
                           side: BorderSide(color: c.border, width: 1.5),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -1675,7 +1696,7 @@ class _JumpBackTile extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _termsLabel(total),
+                              termsText(total),
                               style: TextStyle(
                                 color: c.subtext,
                                 fontSize: 13,
@@ -1697,8 +1718,8 @@ class _JumpBackTile extends StatelessWidget {
                         ),
                         child: Text(
                           '$pct%',
-                          style: const TextStyle(
-                            color: _masteredGreen,
+                          style: TextStyle(
+                            color: AppTheme.readable(Theme.of(context), _masteredGreen),
                             fontSize: 14,
                             fontWeight: FontWeight.w900,
                           ),
@@ -1841,7 +1862,7 @@ class _StatusChip extends StatelessWidget {
         Text(
           '$count $label',
           style: TextStyle(
-            color: color,
+            color: AppTheme.readable(Theme.of(context), color),
             fontSize: 12,
             fontWeight: FontWeight.w800,
           ),
@@ -1854,8 +1875,6 @@ class _StatusChip extends StatelessWidget {
 // =====================================================================
 // Set tiles (What others are studying / Popular flashcard sets)
 // =====================================================================
-
-String _termsLabel(int n) => '$n ${n == 1 ? 'term' : 'terms'}';
 
 /// Quizlet-style card: big rounded corners; soft shadow in light mode,
 /// a thin slate border in dark mode. Ripple clipped to the corners.
@@ -2095,7 +2114,7 @@ class _StudyingTile extends StatelessWidget {
     set: set,
     onTap: onTap,
     onAuthorTap: onAuthorTap,
-    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : 'Trending',
+    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : tr('Trending'),
   );
 }
 
@@ -2112,7 +2131,7 @@ class _SetTile extends StatelessWidget {
     set: set,
     onTap: onTap,
     onAuthorTap: onAuthorTap,
-    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : 'Popular',
+    pill: set.topics.isNotEmpty ? set.topics.first.hashtag : tr('Popular'),
     pillIcon: Icons.local_fire_department_rounded,
   );
 }
@@ -2145,7 +2164,9 @@ class _CreatorTile extends StatelessWidget {
               ),
             ),
             Text(
-              '${creator.setsCount} ${creator.setsCount == 1 ? 'set' : 'sets'}',
+              setsText(creator.setsCount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.subtext,
                 fontSize: 11,

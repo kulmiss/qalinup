@@ -307,6 +307,7 @@ const Map<String, String> soStrings = {
   'I was right': 'Waan saxnaa',
   'See results': 'Arag natiijooyinka',
   'Continue': 'Sii wad',
+  'New test': 'Imtixaan cusub',
   'Set up your test': 'Diyaarso imtixaankaaga',
   'Choose how many questions and which kinds.':
       'Dooro immisa su\'aalood iyo noocyada aad rabto.',
@@ -549,6 +550,7 @@ const Map<String, String> soStrings = {
   'Libraries that power {0}': 'Maktabadaha uu {0} ku shaqeeyo',
   'Made with ❤️ by Kulmiss': 'Kulmiss ayaa ❤️ ku sameeyay',
   'Page not found': 'Bogga lama helin',
+  'User not found': 'Isticmaalaha lama helin',
   'Nothing to show': 'Wax la tuso ma jiro',
   'Unable to open this page': 'Boggan lama furi karo',
   'The page could not be loaded. Please check your connection and try again.': 'Boggu wuu soo bixi waayay. Fadlan hubi internet-kaaga oo mar kale isku day.',
@@ -880,6 +882,8 @@ const Map<String, String> soStrings = {
   'Review your cards': 'Dib u eeg kaararkaaga',
   'Because you like {0}': 'Maadaama aad jeceshahay {0}',
   'What others are studying': 'Waxa ardayda kale baranayaan',
+  'Popular': 'Caan ah',
+  'Trending': 'Hadda caan ah',
   'Popular flashcard sets': 'Xirmooyinka ugu caansan',
   'Popular sets for you': 'Xirmooyin caan ah oo kugu habboon',
   'Top creators': 'Sameeyayaasha ugu firfircoon',
@@ -942,6 +946,8 @@ const Map<String, String> soStrings = {
   'Posts ({0})': 'Qoraallo ({0})',
   // Speed Round results
   'points': 'dhibcood',
+  'score': 'dhibco',
+  'an achievement': 'guul',
   'NEW BEST': 'RIKOODH CUSUB',
   'player': 'ciyaartoy',
   'players': 'ciyaartoy',
@@ -1080,8 +1086,8 @@ const Map<String, String> soStrings = {
   '1 set': '1 xirmo',
   '{0} sets': '{0} xirmo',
   '1 card': '1 kaar',
-  'Join my class "{0}" on Ilays. Code: {1}\n{2}':
-      'Ku soo biir fasalkayga "{0}" ee Ilays. Koodhka: {1}\n{2}',
+  'Join my class "{0}" on {3}. Code: {1}\n{2}':
+      'Ku soo biir fasalkayga "{0}" ee {3}. Koodhka: {1}\n{2}',
   'Rename class': 'Beddel magaca fasalka',
   'Make a new code?': 'Ma samaysaa koodh cusub?',
   'The old code and link stop working. Students who already joined stay in the class.':
@@ -1127,6 +1133,73 @@ const Map<String, String> soStrings = {
   'You have no sets yet': 'Weli xirmo ma lihid',
   'Create a flashcard set first, then add it here.':
       'Marka hore samee xirmo kaarar, ka dibna halkan ku dar.',
+  // Counts and small words that were still English.
+  '1 term': '1 erey',
+  '{0} terms': '{0} erey',
+  '1 post': '1 qoraal',
+  '{0} posts': '{0} qoraal',
+  '1 question': '1 su\'aal',
+  '{0} questions': '{0} su\'aalood',
+  'Study {0}': 'Baro {0}',
+  '1 day left': '1 maalin ayaa kuu haray',
+  '{0} days left': '{0} maalmood ayaa kuu haray',
+  '/ year': '/ sannadkii',
+  '/ month': '/ bishii',
+  '/ {0} days': '/ {0} maalmood',
+  'post': 'qoraal',
+  'sets': 'xirmo',
+  'cards': 'kaar',
+  'posts': 'qoraal',
+  'photos': 'sawir',
+  'likes': 'like',
+  'topics': 'mawduuc',
+  'sessions': 'jeer',
+  'days': 'maalmood',
+  'learners': 'arday',
+  'Describe what you were doing and what happened. We\'ll attach some technical details to help us fix it.':
+      'Sharrax waxaad samaynaysay iyo waxa dhacay. Waxaan ku lifaaqi doonnaa faahfaahin farsamo si aan u saxno.',
   'Your students can also open the private sets you add here. They can\'t change them.':
       'Ardaydaadu waxay sidoo kale furi karaan xirmooyinka qarsoon ee aad halkan ku darto. Ma beddeli karaan.',
+  // Blocking
+  'Block': 'Xannib',
+  'Block user': 'Xannib isticmaalaha',
+  'Block {0}?': 'Ma xannibaysaa {0}?',
+  "You won't see each other's posts, sets or profile. They are not told. Classes you are both in keep working. You can unblock them in Settings.":
+      'Isma arki doontaan qoraalladiinna, xirmooyinkiinna iyo bogagiinna. Qofkaas lama ogeysiin doono. Fasallada aad ku wada jirtaan way sii shaqaynayaan. Xannibaadda waxaad ka qaadi kartaa Habaynta.',
+  '{0} is blocked': '{0} waa la xannibay',
+  "Couldn't block": 'Lama xannibi karin',
+  'Unblock': 'Ka qaad',
+  '{0} is unblocked': 'Xannibaadda waa laga qaaday {0}',
+  "Couldn't unblock": 'Xannibaadda lama qaadi karin',
+  'Blocked people': 'Dadka la xannibay',
+  "People you don't want to see": 'Dadka aadan rabin inaad aragto',
+  "Couldn't load the list": 'Liiska lama soo rari karin',
+  'Nobody is blocked': 'Cidna lama xannibin',
+  'To block someone, open the menu on their profile or post.':
+      'Si aad qof u xannibto, ka fur liiska boggiisa ama qoraalkiisa.',
+
+  // Report reasons
+  'Spam or advertising': 'Spam ama xayeysiis',
+  'Inappropriate or offensive': 'Aan habboonayn ama aflagaaddo ah',
+  'Bullying or harassment': 'Cagajugleyn ama dhibaatayn',
+  'Wrong or misleading answers': 'Jawaabo khaldan ama marin-habaabin ah',
+  'Copied without permission': "La koobiyeeyay oggolaansho la'aan",
+
+  // Payment and name
+  "We couldn't confirm your payment yet. If money was taken from your account, please contact us. Don't pay again.":
+      'Weli ma xaqiijin karin lacag-bixintaada. Haddii lacag lagaa jaray, fadlan nala soo xiriir. Mar kale ha bixin.',
+  'Payment could not be completed. Please try again.':
+      'Lacag-bixinta lama dhammaystiri karin. Fadlan isku day mar kale.',
+  '{0} plan': 'Qorshaha {0}',
+  "You'll get a prompt on your phone to enter your PIN.":
+      'Taleefankaaga waxaa kuu soo bixi doona codsi aad PIN-kaaga ku geliso.',
+  'Your name will be "{0}".': 'Magacaagu wuxuu noqon doonaa "{0}".',
+  'You can only change it once.': 'Hal mar oo keliya ayaad beddeli kartaa.',
+  'Confirm': 'Xaqiiji',
+
+  // Post times, short
+  'now': 'hadda',
+  '{0}m': '{0} daq',
+  '{0}h': '{0} saac',
+  '{0}d': '{0} maalin',
 };

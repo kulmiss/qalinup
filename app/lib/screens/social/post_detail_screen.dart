@@ -6,9 +6,12 @@ import '../../Utils/app_routes.dart';
 import '../../l10n/l10n.dart';
 import '../../models/post.dart';
 import '../../services/api_service.dart';
+import '../../services/block_service.dart';
 import '../../widgets/ad_widgets.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/post_card.dart';
+import '../../Utils/app_theme.dart';
+import '../../widgets/scroll_when_small.dart';
 
 /// One post on its own page — opened from notifications and pushes.
 class PostDetailScreen extends StatefulWidget {
@@ -21,12 +24,20 @@ class PostDetailScreen extends StatefulWidget {
   State<PostDetailScreen> createState() => _PostDetailScreenState();
 }
 
-class _PostDetailScreenState extends State<PostDetailScreen> {
+class _PostDetailScreenState extends State<PostDetailScreen>
+    with ClosesWhenBlocked {
   static const _tag = 'PostDetailScreen';
+
+  @override
+  int? get authorId => _post?.userId;
 
   Post? _post;
   bool _loading = true;
   String? _error;
+
+  /// The server says there is no such post. Anything else (no internet) says
+  /// nothing about the post.
+  bool _gone = false;
 
   @override
   void initState() {
@@ -50,7 +61,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       setState(() => _post = Post.fromJson(Map<String, dynamic>.from(res)));
     } catch (e) {
       AppLogger.w('Post ${widget.postKey} unavailable: $e', _tag);
-      if (mounted) setState(() => _error = AppErrors.friendly(e));
+      if (!mounted) return;
+      setState(() {
+        _error = AppErrors.friendly(e);
+        _gone = e is ApiException && e.statusCode == 404;
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -66,21 +81,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     Widget body;
     if (_loading) {
-      body = const Padding(
+      body = const SingleChildScrollView(
         padding: EdgeInsets.all(16),
         child: PostCardSkeleton(),
       );
     } else if (_post == null) {
-      body = Center(
+      body = ScrollWhenSmall(child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.hide_source_rounded, size: 56, color: scheme.primary),
+              Icon(_gone ? Icons.hide_source_rounded : Icons.wifi_off_rounded, size: 56, color: AppTheme.accentText(context)),
               const SizedBox(height: 12),
               Text(
-                tr("This post isn't available"),
+                _gone ? tr("This post isn't available") : tr("Couldn't load"),
                 style: TextStyle(
                   color: scheme.onSurface,
                   fontSize: 18,
@@ -89,7 +104,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                tr('It may have been deleted or made private.'),
+                _gone ? tr('It may have been deleted or made private.') : _error ?? '',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: subtext),
               ),
@@ -100,7 +115,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             ],
           ),
         ),
-      );
+      ));
     } else {
       final p = _post!;
       body = RefreshIndicator(
