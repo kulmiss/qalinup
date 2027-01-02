@@ -107,7 +107,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                       child: Text(
                         tr('Set Options'),
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 17,
                           fontWeight: FontWeight.bold,
                           color: theme.textTheme.titleLarge?.color,
                         ),
@@ -125,7 +125,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     Flexible(
                       child: Text(
                         tr('Visible to'),
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                       ),
                     ),
                   ],
@@ -169,7 +169,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     Flexible(
                       child: Text(
                         tr('Editable by'),
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                       ),
                     ),
                   ],
@@ -236,7 +236,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                               style: TextStyle(
                                 color: Colors.redAccent,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontSize: 14,
                               ),
                             ),
                           ),
@@ -263,7 +263,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
                     ),
                     child: AutoText(
                       tr('Done'),
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -280,7 +280,7 @@ class _SetOptionsDialogState extends State<SetOptionsDialog> {
         padding: const EdgeInsets.only(top: 8, left: 4),
         child: Text(
           tr(text),
-          style: TextStyle(color: theme.hintColor, fontSize: 12.5, height: 1.35),
+          style: TextStyle(color: theme.hintColor, fontSize: 12, height: 1.35),
         ),
       );
 }

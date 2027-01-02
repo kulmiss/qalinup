@@ -468,7 +468,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 17,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -923,7 +923,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                 style: TextStyle(
                   color: onSurface,
                   fontWeight: FontWeight.w700,
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
               const SizedBox(width: 4),
@@ -966,7 +966,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                 unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 13,
+                  fontSize: 12,
                 ),
                 tabs: [
                   Tab(
@@ -995,7 +995,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
                 child: Text(
                   tr('Cards'),
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: theme.colorScheme.onSurface,
                   ),
@@ -1093,7 +1093,7 @@ class _StudySetDetailScreenState extends State<StudySetDetailScreen>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: SizedBox(
-              height: 50,
+              height: 48,
               child: OutlinedButton.icon(
                 onPressed: () => _openCards(starredOnly: isStarredTab),
                 icon: const Icon(Icons.view_agenda_outlined, size: 20),

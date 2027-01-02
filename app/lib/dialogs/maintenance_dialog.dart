@@ -239,7 +239,7 @@ class _TimeBox extends StatelessWidget {
               value,
               key: ValueKey(value),
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.w900,
                 color: Colors.white,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -314,7 +314,7 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
           child: Text(
             widget.label,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: sub,
             ),

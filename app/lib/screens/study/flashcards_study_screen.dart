@@ -282,7 +282,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
                           front: next.term,
                           back: next.definition,
                           backImageUrl: next.imageUrl,
-                          fontSize: 22,
+                          fontSize: 18,
                           radius: 36,
                         ),
                       ),
@@ -344,7 +344,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
                 : tr("You're doing brilliantly!"),
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 24,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               height: 1.25,
             ),
@@ -354,7 +354,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
             allKnown
                 ? tr('Try another round to lock it in.')
                 : tr('Keep focusing on the tough terms.'),
-            style: TextStyle(color: subtext, fontSize: 15),
+            style: TextStyle(color: subtext, fontSize: 14),
           ),
           const SizedBox(height: 28),
 
@@ -394,7 +394,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
                         '${(pct * 100).round()}%',
                         style: TextStyle(
                           color: scheme.onSurface,
-                          fontSize: 26,
+                          fontSize: 21,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -428,7 +428,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
 
           if (!allKnown) ...[
             SizedBox(
-              height: 56,
+              height: 48,
               child: FilledButton(
                 onPressed: () => _restart(onlyLearning: true),
                 child: AutoText(
@@ -439,7 +439,7 @@ class _FlashcardsStudyScreenState extends State<FlashcardsStudyScreen>
             const SizedBox(height: 10),
           ],
           SizedBox(
-            height: 56,
+            height: 48,
             child: OutlinedButton(
               onPressed: () => _restart(),
               child: AutoText(tr('Restart flashcards')),
@@ -597,7 +597,7 @@ class _SwipeCardState extends State<_SwipeCard>
                   front: widget.card.term,
                   back: widget.card.definition,
                   backImageUrl: widget.card.imageUrl,
-                  fontSize: 22,
+                  fontSize: 18,
                   radius: 36,
                 ),
               ),
@@ -633,7 +633,7 @@ class _SwipeCardState extends State<_SwipeCard>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: tint,
-                            fontSize: 34,
+                            fontSize: 27,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.5,
                           ),
@@ -693,7 +693,7 @@ class _CountBubble extends StatelessWidget {
       child: Text(
         label,
         textAlign: alignEnd ? TextAlign.end : TextAlign.start,
-        style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 13),
+        style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 12),
       ),
     );
 

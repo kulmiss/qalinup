@@ -82,7 +82,7 @@ class AppTheme {
         titleTextStyle: const TextStyle(
           fontFamily: 'Hurme',
           color: Colors.white,
-          fontSize: 18,
+          fontSize: 16,
           fontWeight: FontWeight.bold,
         ),
         systemOverlayStyle: SystemUiOverlayStyle(
@@ -132,14 +132,14 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 14,
           ),
         ),
       ),
@@ -148,21 +148,21 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           elevation: 2,
           shadowColor: appAccent.withValues(alpha: 0.3),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 14,
           ),
         ),
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -170,7 +170,7 @@ class AppTheme {
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 14,
           ),
         ),
       ),
@@ -180,8 +180,8 @@ class AppTheme {
         filled: true,
         fillColor: colorScheme.surfaceContainerLow,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+          horizontal: 16,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -216,7 +216,7 @@ class AppTheme {
         contentTextStyle: const TextStyle(
           fontFamily: 'Hurme',
           color: Colors.white,
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
         actionTextColor: const Color(0xFF8C9BFF),
@@ -226,26 +226,32 @@ class AppTheme {
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 26,
           fontWeight: FontWeight.bold,
           color: Color(0xFF282E3E),
         ),
         headlineMedium: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 22,
           fontWeight: FontWeight.bold,
           color: Color(0xFF282E3E),
         ),
         titleLarge: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           color: Color(0xFF282E3E),
         ),
         titleMedium: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: Color(0xFF282E3E),
         ),
-        bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFF282E3E)),
-        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFF586380)),
+        bodyLarge: TextStyle(fontFamily: 'Hurme', fontSize: 15, color: Color(0xFF282E3E)),
+        bodyMedium: TextStyle(fontFamily: 'Hurme', fontSize: 13, color: Color(0xFF586380)),
+        headlineSmall: TextStyle(fontSize: 20),
+        labelLarge: TextStyle(fontSize: 13),
       ),
     );
   }
@@ -309,7 +315,7 @@ class AppTheme {
         titleTextStyle: const TextStyle(
           fontFamily: 'Hurme',
           color: Colors.white,
-          fontSize: 18,
+          fontSize: 16,
           fontWeight: FontWeight.bold,
         ),
         systemOverlayStyle: SystemUiOverlayStyle(
@@ -362,14 +368,14 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 14,
           ),
         ),
       ),
@@ -378,14 +384,14 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           elevation: 2,
           shadowColor: Colors.black.withValues(alpha: 0.4),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 14,
           ),
         ),
       ),
@@ -398,7 +404,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: accentText,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -406,7 +412,7 @@ class AppTheme {
           textStyle: const TextStyle(
             fontFamily: 'Hurme',
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 14,
           ),
         ),
       ),
@@ -416,8 +422,8 @@ class AppTheme {
         filled: true,
         fillColor: const Color(0xFF191C32),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+          horizontal: 16,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -452,7 +458,7 @@ class AppTheme {
         contentTextStyle: const TextStyle(
           fontFamily: 'Hurme',
           color: Colors.white,
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
         actionTextColor: const Color(0xFF8C9BFF),
@@ -462,26 +468,32 @@ class AppTheme {
       textTheme: const TextTheme(
         headlineLarge: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 26,
           fontWeight: FontWeight.bold,
           color: Colors.white,
         ),
         headlineMedium: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 22,
           fontWeight: FontWeight.bold,
           color: Colors.white,
         ),
         titleLarge: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
         titleMedium: TextStyle(
           fontFamily: 'Hurme',
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: Color(0xFFF9FAFB),
         ),
-        bodyLarge: TextStyle(fontFamily: 'Hurme', color: Color(0xFFE2E8F0)),
-        bodyMedium: TextStyle(fontFamily: 'Hurme', color: Color(0xFFB6BAD4)),
+        bodyLarge: TextStyle(fontFamily: 'Hurme', fontSize: 15, color: Color(0xFFE2E8F0)),
+        bodyMedium: TextStyle(fontFamily: 'Hurme', fontSize: 13, color: Color(0xFFB6BAD4)),
+        headlineSmall: TextStyle(fontSize: 20),
+        labelLarge: TextStyle(fontSize: 13),
       ),
     );
   }

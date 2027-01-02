@@ -152,13 +152,13 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                         tr('Choose your avatar'),
                         style: TextStyle(
                           color: scheme.onSurface,
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
                       Text(
                         trf('{0} options · tap shuffle for more', [avatars.length]),
-                        style: TextStyle(color: subtext, fontSize: 13.5),
+                        style: TextStyle(color: subtext, fontSize: 12.5),
                       ),
                     ],
                   ),
@@ -215,7 +215,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
           Padding(
             padding: EdgeInsets.fromLTRB(20, 4, 20, 12 + widget.bottomInset),
             child: SizedBox(
-              height: 54,
+              height: 48,
               child: FilledButton(
                 onPressed: _picked == null || _saving ? null : _save,
                 style: FilledButton.styleFrom(
@@ -232,7 +232,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                     : AutoText(
                         tr('Save picture'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),

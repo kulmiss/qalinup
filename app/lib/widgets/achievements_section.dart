@@ -275,7 +275,7 @@ class _AchievementsSectionState extends State<AchievementsSection> {
             tr('Achievements'),
             style: TextStyle(
               color: _Q.text(context),
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -416,7 +416,7 @@ class _SummaryCard extends StatelessWidget {
                   trf('{0} of {1} badges', [done, total]),
                   style: TextStyle(
                     color: _Q.text(context),
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -497,7 +497,7 @@ class _MedalTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: a.unlocked ? _Q.text(context) : _Q.sub(context),
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
                 height: 1.2,
               ),
@@ -673,7 +673,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                                   trf('{0} of {1} earned', [unlocked, _items.length]),
                                   style: TextStyle(
                                     color: _Q.text(context),
-                                    fontSize: 20,
+                                    fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -766,7 +766,7 @@ class _FilterTabs extends StatelessWidget {
                     labels[i],
                     style: TextStyle(
                       color: i == selected ? _Q.text(context) : _Q.sub(context),
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -812,7 +812,7 @@ class _CountRing extends StatelessWidget {
             '${(value * 100).round()}%',
             style: TextStyle(
               color: _Q.text(context),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -847,7 +847,7 @@ class _CategorySection extends StatelessWidget {
                     tr(category.name),
                     style: TextStyle(
                       color: _Q.text(context),
-                      fontSize: 17,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -911,7 +911,7 @@ class _GridTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: a.unlocked ? _Q.text(context) : sub,
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
               height: 1.2,
             ),
@@ -926,7 +926,7 @@ class _GridTile extends StatelessWidget {
               color: a.unlocked
                   ? AppTheme.readable(Theme.of(context), _Category.of(a.metric).color)
                   : sub,
-              fontSize: 12.5,
+              fontSize: 12,
               height: 1.25,
               fontWeight: FontWeight.w700,
             ),
@@ -1204,7 +1204,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                   tr(cat.name),
                   style: TextStyle(
                     color: cat.color,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1215,7 +1215,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: text,
-                  fontSize: 24,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1223,7 +1223,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
               Text(
                 a.description,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: sub, fontSize: 15, height: 1.35),
+                style: TextStyle(color: sub, fontSize: 14, height: 1.35),
               ),
               const SizedBox(height: 22),
               if (a.unlocked)
@@ -1283,7 +1283,7 @@ void showAchievementSheet(BuildContext context, Achievement a) {
                       tr('Got it'),
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

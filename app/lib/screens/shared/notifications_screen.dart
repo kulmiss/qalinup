@@ -342,7 +342,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -462,7 +462,7 @@ class _NotificationTile extends StatelessWidget {
                   ),
                   child: Text(
                     n.bubble,
-                    style: const TextStyle(fontSize: 22),
+                    style: const TextStyle(fontSize: 18),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -474,7 +474,7 @@ class _NotificationTile extends StatelessWidget {
                         n.headline,
                         style: TextStyle(
                           color: scheme.onSurface,
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           height: 1.3,
                         ),
@@ -489,7 +489,7 @@ class _NotificationTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: subtext,
-                            fontSize: 13,
+                            fontSize: 12,
                             height: 1.3,
                           ),
                         ),
@@ -595,7 +595,7 @@ class _NotificationTile extends StatelessWidget {
                       ),
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 15,
+                        fontSize: 14,
                         height: 1.3,
                       ),
                     ),
@@ -605,7 +605,7 @@ class _NotificationTile extends StatelessWidget {
                         '"$excerpt"',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: subtext, fontSize: 13),
+                        style: TextStyle(color: subtext, fontSize: 12),
                       ),
                     ],
                     const SizedBox(height: 4),

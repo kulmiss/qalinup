@@ -302,7 +302,7 @@ class _PostCardState extends State<PostCard> {
                                 style: TextStyle(
                                   color: c.text,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 16.5,
+                                  fontSize: 15,
                                   letterSpacing: -0.1,
                                 ),
                               ),
@@ -313,7 +313,7 @@ class _PostCardState extends State<PostCard> {
                                     _shortAgo(post.createdAt),
                                     style: TextStyle(
                                       color: c.subtext,
-                                      fontSize: 13.5,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -545,7 +545,7 @@ class _PostGalleryState extends State<_PostGallery> {
                   '${_page + 1}/${widget.urls.length}',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -641,7 +641,7 @@ class _ActionChip extends StatelessWidget {
                   style: TextStyle(
                     color: c.text,
                     fontWeight: FontWeight.w700,
-                    fontSize: 14.5,
+                    fontSize: 13,
                   ),
                 ),
               ],
@@ -726,7 +726,7 @@ class _LikeButton extends StatelessWidget {
                     style: TextStyle(
                       color: fg,
                       fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
+                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -780,7 +780,7 @@ class _PostMenu extends StatelessWidget {
             Icon(icon, size: 20, color: color ?? c.text),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(label, style: TextStyle(color: color ?? c.text, fontSize: 15)),
+              child: Text(label, style: TextStyle(color: color ?? c.text, fontSize: 14)),
             ),
           ],
         ),
@@ -892,7 +892,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(color: widget.color, fontSize: 17, height: 1.5);
+    final style = TextStyle(color: widget.color, fontSize: 15, height: 1.5);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -932,7 +932,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
                     style: TextStyle(
                       color: AppTheme.accentText(context),
                       fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -1040,7 +1040,7 @@ class _ImageError extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             tr("Couldn't load image"),
-            style: TextStyle(color: c.subtext, fontSize: 13),
+            style: TextStyle(color: c.subtext, fontSize: 12),
           ),
         ],
       ),
@@ -1235,7 +1235,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                         '${_index + 1} / ${widget.imageUrls.length}',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

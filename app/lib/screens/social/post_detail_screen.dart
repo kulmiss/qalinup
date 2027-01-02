@@ -98,7 +98,7 @@ class _PostDetailScreenState extends State<PostDetailScreen>
                 _gone ? tr("This post isn't available") : tr("Couldn't load"),
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),

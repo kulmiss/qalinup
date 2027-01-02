@@ -336,7 +336,7 @@ class _ClassScreenState extends State<ClassScreen> {
                 text,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -384,7 +384,7 @@ class _ClassScreenState extends State<ClassScreen> {
             _class.joinCode ?? '',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 30,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
               letterSpacing: 5,
             ),
@@ -556,7 +556,7 @@ class _ClassScreenState extends State<ClassScreen> {
                     trf('{0} still learning', [p.learning]),
                     PostCard.ago(p.lastStudiedAt),
                   ].where((t) => t.isNotEmpty).join(' · '),
-            style: classSubtext(context).copyWith(fontSize: 13),
+            style: classSubtext(context).copyWith(fontSize: 12),
           ),
         ],
       ),

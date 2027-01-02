@@ -364,7 +364,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   tr('Explore topics'),
                   style: TextStyle(
                     color: text,
-                    fontSize: 17,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -491,7 +491,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   title,
                   style: TextStyle(
                     color: text,
-                    fontSize: 17,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -571,7 +571,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                   t.hashtag,
                                   style: TextStyle(
                                     color: text,
-                                    fontSize: 16,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -580,7 +580,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                   _usage(t),
                                   style: TextStyle(
                                     color: subtext,
-                                    fontSize: 13,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -622,7 +622,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           isPremium: u.isPremium,
                           style: TextStyle(
                             color: text,
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -692,7 +692,7 @@ class _SearchScreenState extends State<SearchScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: text,
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),

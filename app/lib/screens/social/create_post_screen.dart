@@ -460,7 +460,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 tr('Who can see this post?'),
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -643,10 +643,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       maxLength: _maxChars,
                       keyboardType: TextInputType.multiline,
                       textCapitalization: TextCapitalization.sentences,
-                      style: TextStyle(color: text, fontSize: 17, height: 1.4),
+                      style: TextStyle(color: text, fontSize: 15, height: 1.4),
                       decoration: InputDecoration(
                         hintText: tr('What do you want to share?'),
-                        hintStyle: TextStyle(color: subtext, fontSize: 17),
+                        hintStyle: TextStyle(color: subtext, fontSize: 15),
                         filled: false,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -681,7 +681,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           labelStyle: TextStyle(
                             color: text,
                             fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                           backgroundColor: accent.withValues(alpha: 0.10),
                           side: BorderSide.none,
@@ -816,7 +816,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           labelStyle: TextStyle(
                             color: text,
                             fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                           backgroundColor: accent.withValues(alpha: 0.10),
                           side: BorderSide.none,

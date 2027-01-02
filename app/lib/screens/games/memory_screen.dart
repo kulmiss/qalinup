@@ -254,7 +254,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
         const SizedBox(height: 10),
         Text(
           tr('Find each term and its definition'),
-          style: TextStyle(color: sub, fontSize: 13),
+          style: TextStyle(color: sub, fontSize: 12),
         ),
       ],
     );
@@ -303,7 +303,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                       maxLines: 5,
                       style: TextStyle(
                         color: tone ?? theme.colorScheme.onSurface,
-                        fontSize: t.isTerm ? 15 : 12.5,
+                        fontSize: t.isTerm ? 14 : 12,
                         fontWeight: t.isTerm ? FontWeight.w800 : FontWeight.w500,
                         height: 1.25,
                       ),
@@ -362,7 +362,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
           perfect ? tr('Perfect memory! 🎉') : tr('All pairs found!'),
           style: TextStyle(
             color: text,
-            fontSize: 24,
+            fontSize: 20,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -380,12 +380,12 @@ class _MemoryScreenState extends State<MemoryScreen> {
         const SizedBox(height: 8),
         Text(
           trf('Best possible: {0} moves', [pairs]),
-          style: TextStyle(color: sub, fontSize: 13),
+          style: TextStyle(color: sub, fontSize: 12),
         ),
         const SizedBox(height: 32),
         SizedBox(
           width: double.infinity,
-          height: 54,
+          height: 48,
           child: FilledButton(
             onPressed: () => setState(_deal),
             style: FilledButton.styleFrom(
@@ -396,7 +396,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
             ),
             child: AutoText(
               tr('Play again'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
           ),
         ),

@@ -559,7 +559,7 @@ class _MatchScreenState extends State<MatchScreen> {
               tr('Tap a term, then its definition'),
               style: TextStyle(
                 color: subtextOf(theme),
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -630,7 +630,7 @@ class _MatchScreenState extends State<MatchScreen> {
                         _newBest ? tr('New best time! 🔥') : tr('All matched!'),
                         style: TextStyle(
                           color: scheme.onSurface,
-                          fontSize: 24,
+                          fontSize: 20,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -676,7 +676,7 @@ class _MatchScreenState extends State<MatchScreen> {
                               tr('Leaderboard'),
                               style: TextStyle(
                                 color: scheme.onSurface,
-                                fontSize: 18,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -846,7 +846,7 @@ class _ChallengeDialog extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 21,
+                  fontSize: 18,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -863,7 +863,7 @@ class _ChallengeDialog extends StatelessWidget {
               const SizedBox(height: 22),
               SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 48,
                 child: FilledButton.icon(
                   onPressed: onChallenge,
                   style: FilledButton.styleFrom(
@@ -874,7 +874,7 @@ class _ChallengeDialog extends StatelessWidget {
                   icon: const Icon(Icons.bolt_rounded),
                   label: AutoText(
                     tr('Challenge a friend'),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -1080,7 +1080,7 @@ class _MatchTile extends StatelessWidget {
                     maxLines: 4,
                     style: TextStyle(
                       color: activeColor ?? scheme.onSurface,
-                      fontSize: tile.isTerm ? 14.5 : 13,
+                      fontSize: tile.isTerm ? 13 : 12,
                       fontWeight: tile.isTerm
                           ? FontWeight.w800
                           : FontWeight.w600,
@@ -1144,7 +1144,7 @@ class _BottomButtons extends StatelessWidget {
         children: [
           Expanded(
             child: SizedBox(
-              height: 54,
+              height: 48,
               child: OutlinedButton.icon(
                 onPressed: onChallenge,
                 style: OutlinedButton.styleFrom(shape: shape),
@@ -1159,14 +1159,14 @@ class _BottomButtons extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: SizedBox(
-              height: 54,
+              height: 48,
               child: FilledButton.icon(
                 onPressed: onPlayAgain,
                 style: FilledButton.styleFrom(shape: shape),
                 icon: const Icon(Icons.replay_rounded),
                 label: AutoText(
                   tr('Play again'),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
@@ -1246,7 +1246,7 @@ class _StatBox extends StatelessWidget {
                   value,
                   style: TextStyle(
                     color: theme.colorScheme.onSurface,
-                    fontSize: 22,
+                    fontSize: 18,
                     fontWeight: FontWeight.w900,
                   ),
                 ),

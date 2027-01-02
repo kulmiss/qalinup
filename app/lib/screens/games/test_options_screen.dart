@@ -134,7 +134,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                     tr('Set up your test'),
                     style: TextStyle(
                       color: scheme.onSurface,
-                      fontSize: 28,
+                      fontSize: 22,
                       fontWeight: FontWeight.w900,
                       height: 1.2,
                     ),
@@ -142,7 +142,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                   const SizedBox(height: 6),
                   Text(
                     tr('Choose how many questions and which kinds.'),
-                    style: TextStyle(color: subtext, fontSize: 15),
+                    style: TextStyle(color: subtext, fontSize: 14),
                   ),
                   const SizedBox(height: 28),
 
@@ -163,7 +163,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                       tr('Number of questions'),
                                       style: TextStyle(
                                         color: scheme.onSurface,
-                                        fontSize: 16,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
@@ -173,7 +173,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                           : trf('max {0}', [_max]),
                                       style: TextStyle(
                                         color: subtext,
-                                        fontSize: 13,
+                                        fontSize: 12,
                                       ),
                                     ),
                                   ],
@@ -198,7 +198,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: scheme.onSurface,
-                                      fontSize: 22,
+                                      fontSize: 18,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -277,7 +277,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                                     tr('Turn on at least one question type'),
                                     style: TextStyle(
                                       color: _wrongRed,
-                                      fontSize: 13,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -296,7 +296,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 48,
                 child: FilledButton(
                   onPressed: _types.isEmpty ? null : _startTest,
                   style: FilledButton.styleFrom(
@@ -307,7 +307,7 @@ class _TestOptionsScreenState extends State<TestOptionsScreen> {
                   child: AutoText(
                     trf('Start test · {0}', [questionsText(_count)]),
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -457,13 +457,13 @@ class _TypeSwitch extends StatelessWidget {
                       tr(type.label),
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
                       tr(type.subtitle),
-                      style: TextStyle(color: subtextOf(theme), fontSize: 13),
+                      style: TextStyle(color: subtextOf(theme), fontSize: 12),
                     ),
                   ],
                 ),

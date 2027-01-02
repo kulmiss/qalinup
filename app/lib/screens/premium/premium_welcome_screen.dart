@@ -152,7 +152,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 28,
+                                    fontSize: 22,
                                     fontWeight: FontWeight.w900,
                                     height: 1.15,
                                   ),
@@ -167,7 +167,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.75),
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     height: 1.4,
                                   ),
                                 ),
@@ -191,7 +191,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                                       ]),
                                       style: const TextStyle(
                                         color: _navy,
-                                        fontSize: 13,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w900,
                                       ),
                                     ),
@@ -216,7 +216,7 @@ class _PremiumWelcomeScreenState extends State<PremiumWelcomeScreen>
                               tr('Everything in Plus'),
                               style: TextStyle(
                                 color: theme.colorScheme.onSurface,
-                                fontSize: 18,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -304,7 +304,7 @@ class _CardStack extends StatelessWidget {
               ),
               child: label == null
                   ? null
-                  : Text(label, style: const TextStyle(fontSize: 38)),
+                  : Text(label, style: const TextStyle(fontSize: 32)),
             ),
           ),
         );
@@ -371,13 +371,13 @@ class _PerkRow extends StatelessWidget {
                   style: TextStyle(
                     color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
-                    fontSize: 15.5,
+                    fontSize: 14,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   tr(body),
-                  style: TextStyle(color: sub, fontSize: 13, height: 1.3),
+                  style: TextStyle(color: sub, fontSize: 12, height: 1.3),
                 ),
               ],
             ),
@@ -414,7 +414,7 @@ class _LipButtonState extends State<_LipButton> {
       onTapCancel: () => setState(() => _down = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
-        height: 56,
+        height: 48,
         width: double.infinity,
         alignment: Alignment.center,
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
@@ -429,7 +429,7 @@ class _LipButtonState extends State<_LipButton> {
           widget.label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 17,
+            fontSize: 15,
             fontWeight: FontWeight.w800,
           ),
         ),

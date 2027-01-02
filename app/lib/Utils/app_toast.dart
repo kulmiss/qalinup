@@ -309,7 +309,7 @@ class _ToastCard extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14.5,
+            fontSize: 13,
             height: 1.25,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.1,
@@ -323,7 +323,7 @@ class _ToastCard extends StatelessWidget {
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 12,
               height: 1.35,
               fontWeight: FontWeight.w500,
               color: textColor.withValues(alpha: 0.62),
@@ -481,7 +481,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                     trf('{0} Plus', [Constants.appNameStill]),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 17,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: -0.2,
                                     ),
@@ -494,7 +494,7 @@ class _PremiumToastCardState extends State<_PremiumToastCard>
                                       : trf('Active until {0}', [dateText(until)]),
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.7),
-                                    fontSize: 13,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),

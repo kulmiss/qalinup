@@ -120,7 +120,7 @@ class WallDialogShell extends StatelessWidget {
                           title,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: 18,
                             fontWeight: FontWeight.w900,
                             color: text,
                           ),
@@ -130,7 +130,7 @@ class WallDialogShell extends StatelessWidget {
                           message,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 14.5,
+                            fontSize: 13,
                             height: 1.45,
                             color: sub,
                           ),
@@ -215,7 +215,7 @@ class _WallButtonState extends State<WallButton> {
       onTapCancel: () => setState(() => _down = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
-        height: 56,
+        height: 48,
         width: double.infinity,
         transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
         decoration: BoxDecoration(
@@ -238,7 +238,7 @@ class _WallButtonState extends State<WallButton> {
                 widget.label,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
               ),

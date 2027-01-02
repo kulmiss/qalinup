@@ -114,7 +114,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
               tr('What went wrong?'),
               style: TextStyle(
                 color: text,
-                fontSize: 20,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -167,7 +167,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         style: TextStyle(
                           color: text,
                           fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                          fontSize: 13,
                         ),
                       ),
                       subtitle: Text(
@@ -220,7 +220,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
             const SizedBox(height: 20),
 
             SizedBox(
-              height: 54,
+              height: 48,
               child: FilledButton.icon(
                 onPressed: _sending || _loading ? null : _send,
                 style: FilledButton.styleFrom(
@@ -243,7 +243,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                 label: AutoText(
                   _sending ? tr('Sending...') : tr('Send report'),
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

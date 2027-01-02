@@ -105,7 +105,7 @@ class HomeBottomNavBar extends StatelessWidget {
           child: SizedBox.expand(
             child: Icon(
               icon,
-              size: 36, // huge
+              size: 26,
               color: isSel ? selected : idle,
             ),
           ),
@@ -119,7 +119,7 @@ class HomeBottomNavBar extends StatelessWidget {
             id: 'create',
             message: tr('Tap + to make your first flashcard set'),
             preferBelow: false,
-            verticalOffset: 40,
+            verticalOffset: 34,
             delay: const Duration(milliseconds: 1500),
             child: cell,
           ),
@@ -128,7 +128,7 @@ class HomeBottomNavBar extends StatelessWidget {
             after: 'create',
             message: tr('Your sets, saved sets and posts live here'),
             preferBelow: false,
-            verticalOffset: 40,
+            verticalOffset: 34,
             delay: const Duration(milliseconds: 2500),
             child: cell,
           ),
@@ -145,7 +145,7 @@ class HomeBottomNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 74,
+          height: 60,
           child: Row(
             children: [
               item(0, Icons.home_outlined, tr('Home')),
@@ -184,7 +184,7 @@ class _CreateRow extends StatelessWidget {
         title,
         style: TextStyle(
           color: scheme.onSurface,
-          fontSize: 16,
+          fontSize: 14,
           fontWeight: FontWeight.w700,
         ),
       ),

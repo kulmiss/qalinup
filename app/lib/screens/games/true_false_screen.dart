@@ -237,7 +237,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: text,
-                          fontSize: 24,
+                          fontSize: 20,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -259,7 +259,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: text,
-                          fontSize: 18,
+                          fontSize: 16,
                           height: 1.35,
                         ),
                       ),
@@ -284,7 +284,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
         Text(
           tr('Does this definition match the term?'),
           textAlign: TextAlign.center,
-          style: TextStyle(color: sub, fontSize: 13),
+          style: TextStyle(color: sub, fontSize: 12),
         ),
         const SizedBox(height: 14),
 
@@ -354,7 +354,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
                 '$_score/$total',
                 style: TextStyle(
                   color: text,
-                  fontSize: 30,
+                  fontSize: 24,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -366,19 +366,19 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
           title,
           style: TextStyle(
             color: text,
-            fontSize: 24,
+            fontSize: 20,
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           trf('You answered {0} of {1} correctly.', [_score, total]),
-          style: TextStyle(color: sub, fontSize: 15),
+          style: TextStyle(color: sub, fontSize: 14),
         ),
         const SizedBox(height: 32),
         SizedBox(
           width: double.infinity,
-          height: 54,
+          height: 48,
           child: FilledButton(
             onPressed: () => setState(_build),
             style: FilledButton.styleFrom(
@@ -389,7 +389,7 @@ class _TrueFalseScreenState extends State<TrueFalseScreen> {
             ),
             child: AutoText(
               tr('Play again'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
           ),
         ),
@@ -421,7 +421,7 @@ class _AnswerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 60,
+      height: 48,
       child: FilledButton.icon(
         onPressed: onTap,
         style: FilledButton.styleFrom(
@@ -434,7 +434,7 @@ class _AnswerButton extends StatelessWidget {
         icon: Icon(icon, size: 24),
         label: AutoText(
           label,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
       ),
     );

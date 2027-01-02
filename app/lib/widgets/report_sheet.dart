@@ -110,7 +110,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                 trf('Report {0}', [_what]),
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 20,
+                  fontSize: 17,
                   fontWeight: FontWeight.w800,
                 ),
               ),

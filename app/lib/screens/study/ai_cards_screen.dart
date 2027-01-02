@@ -251,7 +251,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: scheme.onSurface,
-                fontSize: 20,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -262,7 +262,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface.withValues(alpha: 0.65),
-                  fontSize: 15,
+                  fontSize: 14,
                   height: 1.4,
                 ),
               ),
@@ -333,7 +333,7 @@ class _AiCardsScreenState extends State<AiCardsScreen> {
               tr('AI can make mistakes. Check the cards before you add them.'),
               style: TextStyle(
                 color: scheme.onSurface.withValues(alpha: 0.65),
-                fontSize: 14,
+                fontSize: 13,
               ),
             ),
           );

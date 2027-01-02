@@ -299,7 +299,7 @@ class _ProfileActionButton extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      height: 75.0,
+      height: 56.0,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
@@ -319,7 +319,7 @@ class _ProfileActionButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  fontSize: 18,
+                  fontSize: 16,
                   color: foregroundColor,
                 ),
               ),
@@ -339,7 +339,7 @@ class _ProfileActionButton extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ),

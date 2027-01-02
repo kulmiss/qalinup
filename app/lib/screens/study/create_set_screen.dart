@@ -1098,7 +1098,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                                   labelStyle: TextStyle(
                                     color: scheme.onSurface,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+                                    fontSize: 12,
                                   ),
                                   backgroundColor: scheme.primary.withValues(
                                     alpha: 0.10,
@@ -1131,7 +1131,7 @@ class _CreateSetScreenState extends State<CreateSetScreen> {
                       child: Text(
                         tr('Flashcards'),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: accent,
                         ),

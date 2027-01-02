@@ -189,7 +189,7 @@ class _ThemeOption extends StatelessWidget {
                       label,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        fontSize: 16,
+                        fontSize: 14,
                         color: selected
                             ? AppTheme.accentText(context)
                             : theme.colorScheme.onSurface,
@@ -199,7 +199,7 @@ class _ThemeOption extends StatelessWidget {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         color: theme.colorScheme.onSurface.withValues(
                           alpha: 0.55,
                         ),

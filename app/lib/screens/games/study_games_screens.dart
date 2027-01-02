@@ -492,7 +492,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
           q.shown,
           style: TextStyle(
             color: theme.colorScheme.onSurface,
-            fontSize: 17,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             height: 1.4,
           ),
@@ -551,7 +551,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
         onChanged: (_) => setState(() {}),
         style: TextStyle(
           color: scheme.onSurface,
-          fontSize: 16,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
         decoration: InputDecoration(
@@ -659,7 +659,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
                             '${(pct * 100).round()}%',
                             style: TextStyle(
                               color: scheme.onSurface,
-                              fontSize: 40,
+                              fontSize: 32,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -682,7 +682,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 26,
+                  fontSize: 21,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -714,7 +714,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
                   tr('Review your mistakes'),
                   style: TextStyle(
                     color: scheme.onSurface,
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -743,7 +743,7 @@ class _TestScreenState extends State<TestScreen> with KeepsRound {
                                     c.term,
                                     style: TextStyle(
                                       color: scheme.onSurface,
-                                      fontSize: 16,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -826,7 +826,7 @@ class _AnswerReveal extends StatelessWidget {
             text,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               height: 1.35,
             ),
@@ -911,7 +911,7 @@ class _TermCard extends StatelessWidget {
             term,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 26,
+              fontSize: 21,
               fontWeight: FontWeight.w900,
               height: 1.25,
             ),
@@ -978,7 +978,7 @@ class _FeedbackBar extends StatelessWidget {
                       : tr('Not quite — see the right answer'),
                   style: TextStyle(
                     color: color,
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -997,7 +997,7 @@ class _FeedbackBar extends StatelessWidget {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            height: 52,
+            height: 48,
             child: FilledButton(
               onPressed: onNext,
               style: FilledButton.styleFrom(
@@ -1009,7 +1009,7 @@ class _FeedbackBar extends StatelessWidget {
               child: AutoText(
                 last ? tr('See results') : tr('Continue'),
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1112,7 +1112,7 @@ class _OptionTile extends StatelessWidget {
                       text,
                       style: TextStyle(
                         color: scheme.onSurface,
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         height: 1.35,
                       ),
@@ -1152,7 +1152,7 @@ class _BottomButtons extends StatelessWidget {
         children: [
           Expanded(
             child: SizedBox(
-              height: 54,
+              height: 48,
               child: OutlinedButton(
                 onPressed: onDone,
                 style: OutlinedButton.styleFrom(shape: shape),
@@ -1167,7 +1167,7 @@ class _BottomButtons extends StatelessWidget {
           Expanded(
             flex: 2,
             child: SizedBox(
-              height: 54,
+              height: 48,
               child: FilledButton.icon(
                 onPressed: onMain,
                 style: FilledButton.styleFrom(shape: shape),
@@ -1175,7 +1175,7 @@ class _BottomButtons extends StatelessWidget {
                 label: Text(
                   mainLabel,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1259,7 +1259,7 @@ class _StatBox extends StatelessWidget {
                   value,
                   style: TextStyle(
                     color: theme.colorScheme.onSurface,
-                    fontSize: 22,
+                    fontSize: 18,
                     fontWeight: FontWeight.w900,
                   ),
                 ),

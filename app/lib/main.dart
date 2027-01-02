@@ -224,7 +224,7 @@ class _BuildErrorBox extends StatelessWidget {
           tr('Something went wrong here.'),
           textAlign: TextAlign.center,
           textDirection: TextDirection.ltr,
-          style: TextStyle(color: Color(0xFF586380), fontSize: 14),
+          style: TextStyle(color: Color(0xFF586380), fontSize: 13),
         ),
       ),
     );

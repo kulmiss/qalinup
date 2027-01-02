@@ -160,7 +160,7 @@ class _CollectionScreenState extends State<CollectionScreen>
                   child: AutoText(
                     tr('Your library'),
                     style: TextStyle(
-                      fontSize: 26,
+                      fontSize: 21,
                       fontWeight: FontWeight.w800,
                       color: p.text,
                     ),
@@ -197,11 +197,11 @@ class _CollectionScreenState extends State<CollectionScreen>
                   unselectedLabelColor: p.subtext,
                   labelStyle: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                    fontSize: 14,
                   ),
                   unselectedLabelStyle: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                    fontSize: 14,
                   ),
                   tabs: [
                     for (var i = 0; i < _tabLabels.length; i++)
@@ -1208,7 +1208,7 @@ class _FilterDropdown extends StatelessWidget {
                 style: TextStyle(
                   color: p.text,
                   fontWeight: FontWeight.w700,
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
               const SizedBox(width: 4),
@@ -1274,7 +1274,7 @@ class _StudySetCard extends StatelessWidget {
     final grey = set.inProgress;
     final terms = termsText(set.flashcardsCount);
     final meta = TextStyle(
-      fontSize: 13,
+      fontSize: 12,
       color: p.subtext,
       fontWeight: FontWeight.w700,
     );
@@ -1318,7 +1318,7 @@ class _StudySetCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: p.text,
                       ),
@@ -1409,7 +1409,7 @@ class _EmptyState extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: p.text,
               ),

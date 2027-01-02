@@ -301,7 +301,7 @@ class _StatusCard extends StatelessWidget {
                   trf('{0} Plus', [Constants.appNameStill]),
                   style: TextStyle(
                     color: scheme.onSurface,
-                    fontSize: 20,
+                    fontSize: 17,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -328,7 +328,7 @@ class _StatusCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 50,
+            height: 48,
             child: FilledButton(
               onPressed: onGetPlus,
               style: FilledButton.styleFrom(
@@ -338,7 +338,7 @@ class _StatusCard extends StatelessWidget {
                 active
                     ? tr('Extend membership')
                     : trf('Upgrade to {0} Plus', [Constants.appNameStill]),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
             ),
           ),
@@ -349,7 +349,7 @@ class _StatusCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: scheme.onSurface.withValues(alpha: 0.6),
-                fontSize: 12.5,
+                fontSize: 12,
               ),
             ),
           ],
@@ -373,14 +373,14 @@ class _Stat extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.6), fontSize: 13),
+          style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.6), fontSize: 12),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           style: TextStyle(
             color: scheme.onSurface,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -596,13 +596,13 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
             Text(
               tr('Still waiting for confirmation. If money was taken from your account, please contact us. Don\'t pay again.'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: subtext, fontSize: 14),
+              style: TextStyle(color: subtext, fontSize: 13),
             ),
           ],
           const SizedBox(height: 16),
           if (_paid)
             SizedBox(
-              height: 52,
+              height: 48,
               child: FilledButton.icon(
                 onPressed: _sharing ? null : _share,
                 icon: _sharing
@@ -620,7 +620,7 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
             ),
           if (!_paid && _whatsApp.isNotEmpty)
             SizedBox(
-              height: 52,
+              height: 48,
               child: OutlinedButton.icon(
                 onPressed: () => _openSupport(context, payment: payment),
                 icon: const Icon(Icons.support_agent_rounded),
@@ -735,7 +735,7 @@ class _Ticket extends StatelessWidget {
             children: [
               Expanded(
                 flex: 4,
-                child: Text(label, style: const TextStyle(color: muted, fontSize: 13)),
+                child: Text(label, style: const TextStyle(color: muted, fontSize: 12)),
               ),
               Expanded(
                 flex: 6,
@@ -744,7 +744,7 @@ class _Ticket extends StatelessWidget {
                   textAlign: TextAlign.end,
                   style: const TextStyle(
                     color: ink,
-                    fontSize: 13.5,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -779,7 +779,7 @@ class _Ticket extends StatelessWidget {
                         trf('{0} Plus', [Constants.appNameStill]),
                         style: const TextStyle(
                           color: ink,
-                          fontSize: 17,
+                          fontSize: 15,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.2,
                         ),
@@ -803,7 +803,7 @@ class _Ticket extends StatelessWidget {
                       payment.price,
                       style: const TextStyle(
                         color: ink,
-                        fontSize: 44,
+                        fontSize: 36,
                         fontWeight: FontWeight.w900,
                         height: 1,
                       ),
@@ -845,7 +845,7 @@ class _Ticket extends StatelessWidget {
                   Text(
                     tr(payment.message!),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: muted, fontSize: 13),
+                    style: const TextStyle(color: muted, fontSize: 12),
                   ),
                 ],
                 if (paid) ...[
@@ -854,7 +854,7 @@ class _Ticket extends StatelessWidget {
                     tr('Thank you for learning with us!'),
                     style: const TextStyle(
                       color: _goldDeep,
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -950,7 +950,7 @@ class _Chip extends StatelessWidget {
         label,
         style: TextStyle(
           color: AppTheme.readable(Theme.of(context), color),
-          fontSize: small ? 11.5 : 13,
+          fontSize: small ? 11.5 : 12,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -971,7 +971,7 @@ class _SectionTitle extends StatelessWidget {
         text,
         style: TextStyle(
           color: Theme.of(context).colorScheme.onSurface,
-          fontSize: 17,
+          fontSize: 15,
           fontWeight: FontWeight.w800,
         ),
       ),

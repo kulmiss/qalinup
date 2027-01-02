@@ -158,7 +158,7 @@ class _Message extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: scheme.onSurface,
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -168,7 +168,7 @@ class _Message extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: theme.textTheme.bodyMedium?.color ?? scheme.onSurfaceVariant,
-              fontSize: 15,
+              fontSize: 14,
               height: 1.35,
             ),
           ),
